@@ -1711,6 +1711,88 @@
       ]
     },
     {
+      "id": "D-002",
+      "path": "records/D-002.html",
+      "title": "Mission du 19/10/2026 : Pro Scientific Soccer, moteur unifié et arbitrages PO",
+      "summary": "Décisions de Guillaume (moteur unique, ressources CC0, commits sans push, progression RPG horizontale) et arbitrages PO pris par Claude par délégation pour la mission du 19/10/2026 sur sprint-8.",
+      "tags": [
+        "decision",
+        "mission",
+        "pro-scientific-soccer",
+        "renommage",
+        "moteur",
+        "unifie",
+        "manager",
+        "arene",
+        "ia",
+        "rpg",
+        "progression",
+        "horizontale",
+        "cc0",
+        "licences",
+        "git",
+        "sprint-8",
+        "w-046",
+        "w-053"
+      ],
+      "kind": "decision",
+      "status": "accepted",
+      "sha256": "cb86c857538337023b6ea1372f8216100b48820405504976b9e2d284befd1ea5",
+      "chars": 4116,
+      "size": 6545,
+      "mtime_ns": 1792440655202624300,
+      "revision": 1,
+      "owner": "Guillaume",
+      "reviewed": "2026-10-19",
+      "review_by": "2027-01-31",
+      "review_trigger": "Nouvelle demande de Guillaume ou recette signalant une perte d'intérêt tactique du mode Manager",
+      "review_digest": "a822248568805f382206fb0a011aa13ecf3ce58b249cf48ca47ee18862639768",
+      "requires": [],
+      "supersedes": [],
+      "components": [
+        "manager-engine",
+        "arena-sim",
+        "arena-render",
+        "ui",
+        "audio",
+        "i18n"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "sprint-8 : e147a94, cadrage de la mission avant tout changement de code, 19/10/2026",
+      "environment": "Session de travail Claude Code (bureau), Windows 11, branche sprint-8",
+      "evidence_digest": "80a4cc030e47a2c84955a7c85b00ae9e42b7c5a1c4ab13c25b2dac19882a2120",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Décisions exprimées par le PO."
+        }
+      ],
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../../Vision/Vision.md",
+          "check": "Réponses de Guillaume aux quatre questions de cadrage dans la session de travail",
+          "by": "Guillaume",
+          "date": "2026-10-19",
+          "waiver": "",
+          "for": "A1",
+          "text": "Moteur : « Un seul moteur (Recommandé) » ; ressources : « Libres CC0 + code (Recommandé) » ; Git : « Commit par lot, sans push (Recommandé) » ; RPG : « Progression horizontale (Recommandé) ». Consigne complémentaire : « il faut travailler sur la branche sprint-8 »."
+        }
+      ],
+      "body_digest": "c65a28490e2acfc74dfa77d2f869b98391a1c8eb4834e4ceedf6001d0d775a3c",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "../../Vision/Vision.md"
+      ],
+      "anchors": [
+        "D-002"
+      ]
+    },
+    {
       "id": "TD-001",
       "path": "records/TD-001.html",
       "title": "Données partagées absentes du dépôt Git",
