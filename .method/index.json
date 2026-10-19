@@ -621,7 +621,7 @@
       "id": "roadmap",
       "path": "docs/roadmap.html",
       "title": "Product roadmap",
-      "summary": "Plan Lab League v3 : jalons M0–M7 livrés (W-001…W-039, audit AC-008) ; sprints 9 à 11 (M8–M10) et backlog d'améliorations joueur (W-049…W-054).",
+      "summary": "Plan Pro Scientific Soccer (anciennement Lab League v3) : jalons M0–M7 livrés (W-001…W-039, audit AC-008) ; mission Pro Scientific Soccer du 19/10/2026 (D-002, D-003) en 4 vagues, sprints 9 à 12 (W-040…W-064), qui remplace l'ancien plan des sprints 9 à 11.",
       "tags": [
         "roadmap",
         "milestones",
@@ -630,15 +630,18 @@
         "dependencies",
         "produit",
         "jalons",
-        "implementation"
+        "implementation",
+        "mission",
+        "pro-scientific-soccer",
+        "vagues"
       ],
       "kind": "project",
       "status": "active",
-      "sha256": "0d4d92e859f3e9efebbe5cdc5e8e9391f9e4bb6c1cd5a126876ddaf49a311710",
-      "chars": 7527,
-      "size": 9951,
-      "mtime_ns": 1792396070737162400,
-      "revision": 8,
+      "sha256": "5186984bc27d007cb6b00e63ef3997653f6418f2e0f93b55c8397621883a41d8",
+      "chars": 11338,
+      "size": 14501,
+      "mtime_ns": 1792444858563680700,
+      "revision": 9,
       "owner": "CTO",
       "reviewed": "",
       "review_by": "",
@@ -655,7 +658,7 @@
       "evidence_digest": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "520032ad2671f5a5517915fcdd6bfec5fc4814e0bfa287da27f1311e364b1a84",
+      "body_digest": "efab21c3a74cf015dacb4459978cb8c2d9f82f580e2bd7fc0ace4eb993eb1325",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -717,6 +720,36 @@
         "../work/W-052.html#W-052",
         "../work/W-053.html#W-053",
         "../work/W-054.html#W-054",
+        "../records/D-002.html#D-002",
+        "../records/D-003.html#D-003",
+        "../work/W-055.html#W-055",
+        "../work/W-056.html#W-056",
+        "../work/W-057.html#W-057",
+        "../work/W-058.html#W-058",
+        "../work/W-041.html#W-041",
+        "../work/W-059.html#W-059",
+        "../work/W-060.html#W-060",
+        "../work/W-061.html#W-061",
+        "../work/W-062.html#W-062",
+        "../work/W-045.html#W-045",
+        "../work/W-044.html#W-044",
+        "../work/W-049.html#W-049",
+        "../work/W-050.html#W-050",
+        "../work/W-052.html#W-052",
+        "../work/W-053.html#W-053",
+        "../work/W-048.html#W-048",
+        "../work/W-047.html#W-047",
+        "../work/W-054.html#W-054",
+        "../work/W-051.html#W-051",
+        "../work/W-040.html#W-040",
+        "../work/W-042.html#W-042",
+        "../work/W-063.html#W-063",
+        "../work/W-046.html#W-046",
+        "../work/W-064.html#W-064",
+        "../work/W-043.html#W-043",
+        "../records/TD-005.html#TD-005",
+        "../records/TD-004.html#TD-004",
+        "../records/UAT-001.html#UAT-001",
         "../records/AC-006.html#AC-006",
         "../records/TD-004.html#TD-004",
         "../records/UAT-002.html#UAT-002",
@@ -1793,6 +1826,100 @@
       ]
     },
     {
+      "id": "D-003",
+      "path": "records/D-003.html",
+      "title": "Arbitrages PO du 19/10/2026 : tournoi, tirs au but, séries, draft, carrière et classement de l'Arène",
+      "summary": "Arbitrages pris par Claude par délégation du PO (D-002) : format du tournoi entre amis (W-047), victoire aux tirs au but, prolongation forcée en série (W-048), draft avec invités (W-046), estimateur rapide des matchs de carrière non regardés, classement de l'Arène sans ELO.",
+      "tags": [
+        "decision",
+        "arbitrage",
+        "po",
+        "delegation",
+        "tournoi",
+        "tirs-au-but",
+        "but-en-or",
+        "series",
+        "draft",
+        "invites",
+        "carriere",
+        "estimateur",
+        "classement",
+        "arene",
+        "elo",
+        "w-046",
+        "w-047",
+        "w-048",
+        "w-053",
+        "mission",
+        "pro-scientific-soccer"
+      ],
+      "kind": "decision",
+      "status": "accepted",
+      "sha256": "99a95d97bcff6691a4dbecb6cdbe2778e24188d2b02f99c41e67194442c0b56c",
+      "chars": 3590,
+      "size": 6314,
+      "mtime_ns": 1792444355805167100,
+      "revision": 1,
+      "owner": "Claude (agent) — PO par délégation (D-002)",
+      "reviewed": "2026-10-19",
+      "review_by": "2027-01-31",
+      "review_trigger": "Contestation par Guillaume d'un arbitrage, ou recette montrant qu'un format de match, de tournoi ou de série nuit au plaisir de jeu",
+      "review_digest": "9d0ea433083dd7f12430cfa44bd452b203c7bec53a48f3aa4ce008c03a374d08",
+      "requires": [
+        "D-002"
+      ],
+      "supersedes": [],
+      "components": [
+        "manager-online",
+        "manager-engine",
+        "arena-sim",
+        "arena-online",
+        "progression",
+        "data",
+        "ui"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "sprint-8 : 3a7ff54, arbitrages consignés avant l'implémentation des vagues 2 et 3, 19/10/2026",
+      "environment": "Session de travail Claude Code (bureau), Windows 11, branche sprint-8",
+      "evidence_digest": "20cd1822f22fdde083f786748408f605a56e1b93c89096f101d0d22113ac47d5",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Arbitrages pris dans le mandat de délégation de D-002, conformes à la Vision et consignés avant l'implémentation des lots concernés."
+        }
+      ],
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "D-002.html#D-002",
+          "check": "Relecture de la délégation de D-002 et de Vision/Vision.md (§6 progression et classement, §7 engagements) face à chacun des arbitrages (a) à (f)",
+          "by": "Claude (agent)",
+          "date": "2026-10-19",
+          "waiver": "",
+          "for": "A1",
+          "text": "Délégation en vigueur : D-002 confie à Claude les décisions PO de la mission. (f) conforme à la Vision §6 (classement des joueurs de l'Arène par victoires, buts, passes décisives) ; aucun arbitrage ne modifie les 16 scientifiques d'origine ni le budget de stats (Vision §7) ; aucun lot concerné n'était commencé. Guillaume peut contester chaque point (déclencheur de révision)."
+        }
+      ],
+      "body_digest": "5015e17c19b22781934c218b21734de7aa99213cbd432133a498d828ce9f2bd2",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "D-002.html#D-002",
+        "../work/W-046.html#W-046",
+        "../work/W-047.html#W-047",
+        "../work/W-048.html#W-048",
+        "../work/W-053.html#W-053",
+        "../work/W-055.html#W-055",
+        "D-002.html#D-002"
+      ],
+      "anchors": [
+        "D-003"
+      ]
+    },
+    {
       "id": "TD-001",
       "path": "records/TD-001.html",
       "title": "Données partagées absentes du dépôt Git",
@@ -2160,22 +2287,24 @@
       "id": "TD-005",
       "path": "records/TD-005.html",
       "title": "Évaluer Higgsfield pour les assets et les commentaires du jeu",
-      "summary": "Évaluer Higgsfield pour les assets et les commentaires du jeu — préparation de la prochaine session.",
+      "summary": "Évaluer Higgsfield pour les assets et les commentaires du jeu — action du PO (D-002) : le pilote exige le compte Higgsfield de Guillaume.",
       "tags": [
         "recette",
         "ux",
         "gameplay",
         "qualite",
-        "amelioration"
+        "amelioration",
+        "higgsfield",
+        "action-po"
       ],
       "kind": "finding",
-      "status": "active",
-      "sha256": "fe08316d0ead2e85bc6be3c07f09e7733ce8510477520941d542da42867feba6",
-      "chars": 1127,
-      "size": 2011,
-      "mtime_ns": 1791835959447698600,
-      "revision": 1,
-      "owner": "Codex",
+      "status": "blocked",
+      "sha256": "2bb4bb2f09706a89f14f87940d216c76a328dba2a91c8df71d2c7cd69c0638e4",
+      "chars": 1613,
+      "size": 2629,
+      "mtime_ns": 1792444733841440300,
+      "revision": 2,
+      "owner": "Guillaume (PO)",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -2196,12 +2325,15 @@
         }
       ],
       "evidence": [],
-      "body_digest": "36896897e0679c9575a5268a66eb6f55618357c82de2f594fe322cf3d0055dd3",
+      "body_digest": "cc2fb24d450be33bb38a40c3ca4c9fefa8cbf7e951ff38f548bb36d91ca16f06",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "UAT-002.html#UAT-002",
+        "D-002.html#D-002",
         "../work/W-022.html#W-022",
+        "../work/W-058.html#W-058",
+        "../work/W-059.html#W-059",
         "../evidence/UAT-002/higgsfield-etude.md"
       ],
       "anchors": [
@@ -7352,25 +7484,29 @@
     {
       "id": "W-046",
       "path": "work/W-046.html",
-      "title": "Nouveaux scientifiques et domaines (contenu du PO)",
-      "summary": "Ajouter des scientifiques (astrophysique, neurosciences…) avec 4 power-ups chacun, sans toucher aux 16 d'origine.",
+      "title": "Nouveaux scientifiques invités et domaines",
+      "summary": "Ajouter des scientifiques invités fictifs (astrophysique, neurosciences…) avec 4 power-ups chacun, présents dans la draft, sans toucher aux 16 d'origine (arbitré par D-002 et D-003).",
       "tags": [
         "nouveaux",
         "scientifiques",
+        "invites",
         "domaines",
         "contenu",
         "personnages",
         "power-ups",
-        "roster"
+        "roster",
+        "draft",
+        "mission",
+        "pro-scientific-soccer"
       ],
       "kind": "work",
-      "status": "draft",
-      "sha256": "43ff04f8e2994661c84d1e0f3695d580be99c51a297ca52c217054776a007ca8",
-      "chars": 1700,
-      "size": 3026,
-      "mtime_ns": 1791835959874067700,
-      "revision": 1,
-      "owner": "Guillaume (PO)",
+      "status": "ready",
+      "sha256": "17b905d438a65b24723167672f4464d4006e3e653111f1532bd338aee9eecca0",
+      "chars": 2468,
+      "size": 3965,
+      "mtime_ns": 1792445075329410300,
+      "revision": 3,
+      "owner": "Claude (agent)",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -7390,7 +7526,7 @@
       "criteria": [
         {
           "id": "A1",
-          "text": "Contenu validé par Guillaume (noms, domaines, textes FR/EN, power-ups)."
+          "text": "Invités fictifs décidés par le PO par délégation (D-002, D-003) : noms, domaines, textes FR/EN et power-ups créés pour le jeu, présentés comme « invités » et remplaçables par de vrais collègues ; les 16 scientifiques d'origine restent strictement intacts (test)."
         },
         {
           "id": "A2",
@@ -7398,15 +7534,18 @@
         },
         {
           "id": "A3",
-          "text": "Draft et composition cohérentes avec le nouveau nombre de scientifiques (décision du PO)."
+          "text": "Draft et composition cohérentes avec le nouveau nombre de scientifiques : les invités font partie du vivier de draft et chaque manager fait toujours 8 choix (D-003 ; test de draft)."
         }
       ],
       "evidence": [],
-      "body_digest": "137cab2e6e51da5f0b7f2a7d19faf063596d701d95e9f6a81dd8ad69b277d532",
+      "body_digest": "fa464c34639e4fd0a6e23019b1760f5c737a8ca4edd29e250c87913c257be89c",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
+        "../records/D-002.html#D-002",
+        "../records/D-003.html#D-003",
+        "W-062.html#W-062",
         "../docs/roadmap.html#roadmap"
       ],
       "anchors": [
@@ -7417,7 +7556,7 @@
       "id": "W-047",
       "path": "work/W-047.html",
       "title": "Tournoi entre amis (Manager)",
-      "summary": "Tournoi à élimination directe pour 4 managers via un code, avec bots en complément.",
+      "summary": "Tournoi à élimination directe pour 4 managers via un code (demi-finales puis finale en matchs secs, but en or puis tirs au but), avec bots en complément ; format arbitré par D-003.",
       "tags": [
         "tournoi",
         "amis",
@@ -7427,16 +7566,22 @@
         "code",
         "salon",
         "en",
-        "ligne"
+        "ligne",
+        "but-en-or",
+        "tirs-au-but",
+        "elo",
+        "trophee",
+        "mission",
+        "pro-scientific-soccer"
       ],
       "kind": "work",
-      "status": "draft",
-      "sha256": "617fcca3e23931e8c09dc7b7009814bac8d4e505d0b3867b77d5fc4fc54c9c78",
-      "chars": 1431,
-      "size": 2638,
-      "mtime_ns": 1791835959884073000,
-      "revision": 1,
-      "owner": "Guillaume (PO)",
+      "status": "ready",
+      "sha256": "9349e1937b69a965e81ea64bb00a3ba1db67dfd21b10b54b57ec62079fdf6fe7",
+      "chars": 2426,
+      "size": 3894,
+      "mtime_ns": 1792445087600353800,
+      "revision": 3,
+      "owner": "Claude (agent)",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -7457,7 +7602,7 @@
       "criteria": [
         {
           "id": "A1",
-          "text": "Format, récompense et effet sur l'ELO arbitrés par Guillaume."
+          "text": "Format, récompense et effet sur l'ELO arbitrés par D-003 (délégation du PO, D-002) et appliqués : 4 places, demi-finales puis finale en matchs secs, égalité tranchée par but en or puis tirs au but, bots pour les places vides et en remplacement d'un absent après 60 s ; ELO mis à jour uniquement pour les matchs humain contre humain, comme un match normal ; trophée au palmarès du vainqueur et succès « Colloque international » (tests)."
         },
         {
           "id": "A2",
@@ -7469,11 +7614,14 @@
         }
       ],
       "evidence": [],
-      "body_digest": "60cd350b24be72db84d60132a13789bf8293ce849abaefbd2a2b82a2ce71629f",
+      "body_digest": "cff62dad627674c1829d53e6fef6f8da2f7b0adc3fbda1bd01ebd07685258393",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
+        "../records/D-003.html#D-003",
+        "W-055.html#W-055",
+        "W-053.html#W-053",
         "../docs/roadmap.html#roadmap"
       ],
       "anchors": [
@@ -7839,7 +7987,7 @@
       "id": "W-053",
       "path": "work/W-053.html",
       "title": "Arène : prolongation « But en or » ou tirs au but en cas d'égalité",
-      "summary": "Option de départage en cas de match nul dans l'Arène : Match nul (défaut), But en or (1 min) ou Tirs au but.",
+      "summary": "Option « En cas d'égalité » : Match nul (défaut) ou But en or (60 s) puis tirs au but (3 tireurs, puis mort subite) ; mécanique de la simulation partagée, réutilisée par les séries et le tournoi (D-002, D-003).",
       "tags": [
         "arene",
         "prolongation",
@@ -7850,16 +7998,20 @@
         "tirs",
         "au",
         "but",
+        "mort",
+        "subite",
         "egalite",
-        "spectacle"
+        "spectacle",
+        "series",
+        "tournoi"
       ],
       "kind": "work",
-      "status": "draft",
-      "sha256": "620e7cfd15820a4ea41e71ee8f531b55533945e1de9dec76f0a658b549155eb4",
-      "chars": 2173,
-      "size": 3655,
-      "mtime_ns": 1792395935993348300,
-      "revision": 1,
+      "status": "ready",
+      "sha256": "1ef40105ca585a9de4fed4f1ddf11849cb3d7ea60a10cfb030aee971bb79afdc",
+      "chars": 3549,
+      "size": 5358,
+      "mtime_ns": 1792445100009202800,
+      "revision": 3,
       "owner": "SWE-2 (agent)",
       "reviewed": "",
       "review_by": "",
@@ -7881,25 +8033,37 @@
       "criteria": [
         {
           "id": "A1",
-          "text": "Option « Match nul / But en or » sélectionnable en solo et en salon privé d'Arène (défaut : Match nul)."
+          "text": "Option « En cas d'égalité » sélectionnable en solo et en salon privé d'Arène : « Match nul » (défaut) ou « But en or puis tirs au but » ; validée côté serveur, refusée en salle publique et reprise lors d'une revanche (test de salle)."
         },
         {
           "id": "A2",
-          "text": "En « But en or », si le score est nul à la fin de la 2e période, jusqu'à 60 s supplémentaires sont jouées et le premier but met fin au match (test pur)."
+          "text": "But en or : si le score est nul à la fin de la 2e période, jusqu'à 60 s supplémentaires sont jouées et le premier but met fin au match après la pause de but habituelle ( GOAL_PAUSE conservé) (test pur)."
         },
         {
           "id": "A3",
-          "text": "Option reprise lors d'une revanche ; textes FR/EN ; npm test et npm run build verts."
+          "text": "Tirs au but : si l'égalité persiste après le but en or, séance alternée de 3 tireurs par équipe avec la mécanique de penalty existante, puis mort subite jusqu'à ce qu'une équipe l'emporte ; la séance s'arrête dès qu'une équipe ne peut plus être rejointe (test pur, simulation déterministe)."
+        },
+        {
+          "id": "A4",
+          "text": "Le vainqueur aux tirs au but est enregistré comme vainqueur du match (séries, défis, XP — D-003) et le score s'affiche « 2-2 (t.a.b. 4-3) » sur le HUD et l'écran de fin (FR/EN) (test)."
+        },
+        {
+          "id": "A5",
+          "text": "Textes FR/EN ; npm test et npm run build verts."
         }
       ],
       "evidence": [],
-      "body_digest": "53eed03347c4c35a54579c0967c8d2015987c5987a1abb34c7483c27e5adbf0e",
+      "body_digest": "b095ecad5a7d692721edf4658166d48bfaddbe69cbb5e440866d7a89cc11afa8",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
+        "../records/D-002.html#D-002",
+        "../records/D-003.html#D-003",
         "../records/AC-008.html#AC-008",
         "W-048.html#W-048",
+        "W-047.html#W-047",
+        "W-055.html#W-055",
         "../docs/roadmap.html#roadmap"
       ],
       "anchors": [
@@ -7978,6 +8142,974 @@
       ],
       "anchors": [
         "W-054"
+      ]
+    },
+    {
+      "id": "W-055",
+      "path": "work/W-055.html",
+      "title": "Manager sur le moteur physique de l'Arène",
+      "summary": "Les matchs du Labo Tactique se jouent sur ArenaSim avec un cerveau tactique (formation, stratégie, causerie, synergies) : joueurs qui courent vraiment en 3D, rapport préservé, power-ups Arène, fatigue et identité tactique calibrée.",
+      "tags": [
+        "manager",
+        "moteur",
+        "unifie",
+        "arenasim",
+        "tactique",
+        "formation",
+        "strategie",
+        "vue-3d",
+        "rapport",
+        "xg",
+        "power-ups",
+        "remplacements",
+        "fatigue",
+        "calibration",
+        "performance",
+        "mission",
+        "pro-scientific-soccer"
+      ],
+      "kind": "work",
+      "status": "ready",
+      "sha256": "11a3521a4e2d90bb91ea043d8e2dea1e8a7ad6bf82d4a5c393d9b3c99a22891f",
+      "chars": 6445,
+      "size": 8903,
+      "mtime_ns": 1792445043151038700,
+      "revision": 1,
+      "owner": "Claude (agent)",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [
+        "manager-engine",
+        "managerRoom",
+        "manager-ui",
+        "arena-sim",
+        "arena-render",
+        "i18n"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Les matchs Manager (solo contre bot, 1v1 en ligne, carrière) tournent sur ArenaSim avec un cerveau tactique : 10 joueurs virtuels pilotés par équipe selon la formation ( 2-2 , 1-2-1 , 2-1-1 , 1-1-2 → positions de base et rôles par équipe, coup d'envoi par l'attaquant le plus avancé), la stratégie (6 stratégies scientifiques), la causerie de mi-temps et les synergies (modificateurs d'équipe appliqués dans statOf ). Les commandes strategy | formation | powerup | sub | talk gardent leurs règles de validation (recherches sans prototype, identifiants hostiles refusés, file bornée à 64, refus après la fin) et s'appliquent aux frontières de tick de façon déterministe (même graine + même journal de commandes ⇒ mêmes événements)."
+        },
+        {
+          "id": "A2",
+          "text": "Dans la vue 3D, les joueurs courent vraiment : dans un match regardé sans interface à ×1, la vitesse médiane des joueurs de champ pendant play est ≥ 4 m/s et ≥ 20 % des échantillons dépassent 5,5 m/s (test). L'animation ne dépend pas de la vitesse de lecture (vitesses en temps de jeu). MatchView fournit de vrais instantanés et événements au format Arène à createArenaView({interactive:false}) : frappes, passes, gestes techniques, tacles, plongeons, célébrations et ralenti du but apparaissent ; managerAdapter.js est supprimé ou réduit à un relais. La vue tactique 2D fonctionne toujours (coordonnées converties)."
+        },
+        {
+          "id": "A3",
+          "text": "Le contrat de rapport C1 est préservé : un test de comportement fixant clés, types et invariants est écrit AVANT la bascule de moteur (possession dont la somme vaut 100, notes de 3 à 10, MVP défini, joueurs avec minutes > 0 y compris les remplaçants, xgTimeline , durée), puis reste vert. ReportView, les défis ( recordMatchResult ), la saison ( recordDay ) et la progression (entrées applyMatchResult issues de la salle) continuent de fonctionner. Le xG est calculé à chaque tir à partir de la position, avec matchupFactor comme léger modificateur."
+        },
+        {
+          "id": "A4",
+          "text": "Les power-ups Manager déclenchent leur effet Arène (pare-feu, ruée, onde de choc, aimant…) en plus de leurs bonus de stats ; l'instantané expose durées et temps de recharge pour que MatchView ne code plus en dur pu.duree*2 ni /10 . Textes FR/EN des power-ups et de l'aide mis à jour là où la sémantique Manager change."
+        },
+        {
+          "id": "A5",
+          "text": "Remplacements : le joueur entrant arrive avec toute son énergie et ses stats suivent le scientifique (par charId ). Un modèle de fatigue sur la durée du match (distinct de l'endurance de sprint) donne du poids à l'énergie : les bots Nobel remplacent dans ≥ 50 % des matchs complets ; la causerie « café » et les power-ups healStamina ont un effet mesurable."
+        },
+        {
+          "id": "A6",
+          "text": "L'identité tactique émerge du mouvement (bloc par stratégie, déclencheurs de pressing, hauteur du bloc, style de passe, appels) : scripts/calibrate-tactics.mjs joue N matchs par paire de stratégies (graines fixées, CPU seulement) et écrit une matrice. Acceptation : aucune stratégie n'a une différence de buts moyenne positive contre les 5 autres ; possession obtient ≥ 56 % de possession contre equilibre ; les formations changent le comportement (deux attaquants en 1-1-2, deux défenseurs axiaux en 2-1-1). MATCHUP / bestResponse et le contre-choix du Nobel sont recalculés à partir de la matrice mesurée, pour que les ▲/▼ et le message en match disent vrai (test sur la matrice versionnée)."
+        },
+        {
+          "id": "A7",
+          "text": "Performance : match regardé ≤ 2 ms par tick de 0,1 s de jeu côté serveur à ×4 ; instantanés diffusés à ~20 Hz au plus par salle quelle que soit la vitesse (décimation), interpolation fluide côté client ; les matchs de carrière en arrière-plan (IA contre IA, non regardés) utilisent un estimateur rapide déterministe documenté (ou une simulation rapide sans rendu) pour que season.test.js reste rapide ; durée totale de npm test au plus +30 s par rapport à la référence."
+        },
+        {
+          "id": "A8",
+          "text": "Bugs Manager de la carte manager.md §6 corrigés ou rendus caducs : B1 (mauvais conseil), B2 (aucun remplacement), B3 (but téléporté : le ballon franchit la ligne, puis célébration, puis engagement), B4 (dribble téléporté), B5 (penalty montré sur le terrain, tireur = joueur fauté ou tireur désigné, non perdu en fin de mi-temps), B6, B7 (la pause met aussi en pause la vue 3D), B8 (la stratégie possession crée de la possession), B9 (pas de STRATEGY répété sur un identifiant inchangé), B10, B11, B12 (code mort des cartons et exclusions supprimé partout, y compris pitch.js , MatchView, ReportView et i18n), B13 ( botClub assaini à la construction et exclu de publicOpts ), B14, B15."
+        },
+        {
+          "id": "A9",
+          "text": "Textes FR/EN ; npm test et npm run build verts ; les étapes Manager de scripts/smoke-browser.mjs passent sur le port 8792 (attentes adaptées si besoin, en gardant les règles de structure de tests/smoke-slow.test.js )."
+        }
+      ],
+      "evidence": [],
+      "body_digest": "839e156db3c6b65141b9b9dc06b5295c8f29c6309147831509d6f7275628993f",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "W-056.html#W-056",
+        "../records/D-002.html#D-002",
+        "../records/D-003.html#D-003",
+        "../docs/roadmap.html#roadmap"
+      ],
+      "anchors": [
+        "W-055"
+      ]
+    },
+    {
+      "id": "W-056",
+      "path": "work/W-056.html",
+      "title": "IA v2 et correctifs de simulation",
+      "summary": "IA v2 des joueurs virtuels (bloc d'équipe, appels, 7 gestes en contexte, pressing, frappes réalistes, niveaux tactiques) et correctifs de la simulation de l'Arène, partagés par les deux modes.",
+      "tags": [
+        "ia",
+        "bots",
+        "arene",
+        "simulation",
+        "gestes",
+        "dribbles",
+        "pressing",
+        "tacle",
+        "gardien",
+        "frappes",
+        "determinisme",
+        "performance",
+        "difficulte",
+        "bugs",
+        "mission",
+        "pro-scientific-soccer"
+      ],
+      "kind": "work",
+      "status": "ready",
+      "sha256": "7610c1fe155a72d4c791ac0359ff3aa0c9fa371ec6220027cf6800e47db79f2f",
+      "chars": 5492,
+      "size": 7457,
+      "mtime_ns": 1792444976839219100,
+      "revision": 1,
+      "owner": "Claude (agent)",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [
+        "arena-sim",
+        "arena-ai",
+        "manager-ai"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Bloc d'équipe : ligne défensive et compacité par stratégie, marquage sans doublon, couverture et défense de repli, défenseurs qui peuvent monter quand la stratégie le permet ; appels sans ballon (dans le dos, en soutien, dédoublements) ; les bots demandent le ballon (événements CALL, cosmétiques) ; passes en profondeur dans l'espace et ballons piqués par-dessus une ligne haute utilisés."
+        },
+        {
+          "id": "A2",
+          "text": "Les bots utilisent les 7 gestes en contexte (feinte de corps, crochet, roulette, passement de jambes, petit pont, une-deux avec la paroi, appui mural y compris sans ballon) via un sélecteur de contexte (défenseur de face ou de côté, dos au but, défenseur à plat + Dribble élevé → petit pont, côté paroi, 2 défenseurs proches → feinte…). Test : tests unitaires du sélecteur + sur 20 matchs de bots à graines fixées, chaque geste apparaît et aucun ne dépasse 45 % du total des gestes."
+        },
+        {
+          "id": "A3",
+          "text": "Les bots font des tacles glissés en poursuite latérale, des pressings collectifs déclenchés (2 presseurs sous les stratégies de pressing), utilisent les power-ups aux moments pertinents (power-up de tir au moment de frapper, power-up défensif à l'engagement ; pas de power-up de vitesse gaspillé à l'arrêt en mode Manager, où le manager décide ; en Arène, usage autonome conservé mais plus judicieux) ; le gardien sort dans les pieds de l'attaquant (corrige B3) et plonge en devinant sur penalty."
+        },
+        {
+          "id": "A4",
+          "text": "Frappes réalistes : taux de tirs cadrés des bots entre 35 et 65 % (assistance de visée réduite pour les bots ou erreur de visée ajoutée) ; buts par match d'Arène de 2 × 180 s au niveau normal entre 3 et 10 en moyenne sur 10 graines ; choix entre placement et puissance ; piqués et frappes enroulées occasionnels."
+        },
+        {
+          "id": "A5",
+          "text": "La classification des gestes utilise la direction de conduite captée avant stepMovement (ou une direction lissée) : à l'arrêt, stick vers l'arrière → roulette, sur le côté → crochet, vers l'avant → passement de jambes (petit pont si un défenseur est devant et que le joueur l'a choisi — règle sûre à définir, par exemple petit pont seulement avec le sprint maintenu ou face à un défenseur à plat, documentée dans l'aide via le lot contrôles), avec un stick poussé de 0 à 300 ms avant le front de la touche de geste (matrice de tests). Un seul événement SKILL par geste (double événement de l'appui mural corrigé, B2) ; feint.ok vrai seulement si au moins un défenseur a été effacé."
+        },
+        {
+          "id": "A6",
+          "text": "Bugs B3 à B16 de la carte arena-sim.md §6 corrigés : gardien contre dribbleur ; porter le ballon au-delà de la ligne marque ; pendingShot / pendingPass remis à zéro sur but, engagement et mi-temps ; comptabilité des déviations par pendingPass.from ; tackleImmune protège contre onde de choc, gel et pare-feu ; les tireurs bots attendent le compte à rebours de l'engagement ; malus slowAura de Sang-froid limité à son rayon ; holdUntil effacé au relâchement ; protectedUntil implémenté (courte protection après une faute) ou supprimé ; récupération d'endurance via statOf ; aléa cosmétique (clés de narration, BOUNCE) sur un générateur séparé ; SAVE seulement pour les tirs cadrés + événements BLOCK pour les joueurs de champ ; tolérance de fin de mi-temps tant qu'un tir ou un coup franc est en vol."
+        },
+        {
+          "id": "A7",
+          "text": "Déterminisme (même graine + mêmes entrées ⇒ événements identiques ; test) et performance (≤ 0,12 ms par tick pour 10 bots, cerveau compris, sur ce poste ; mesure rapportée)."
+        },
+        {
+          "id": "A8",
+          "text": "Les niveaux de difficulté de l'Arène (stagiaire/facile … expert/difficile) diffèrent tactiquement (discipline du bloc, pressing, usage des gestes, choix de tir), pas seulement par le temps de réaction."
+        },
+        {
+          "id": "A9",
+          "text": "Les tests existants de l'Arène restent verts (attentes calées sur une graine mises à jour seulement avec justification) ; un test ajouté pour chaque bug corrigé."
+        }
+      ],
+      "evidence": [],
+      "body_digest": "aa45c48dea0e4e42c5228ec3afc484d4d4edc9cca83ebcc2b248c49d1c219ce0",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "W-055.html#W-055",
+        "../records/D-002.html#D-002",
+        "W-060.html#W-060",
+        "W-057.html#W-057",
+        "../docs/roadmap.html#roadmap"
+      ],
+      "anchors": [
+        "W-056"
+      ]
+    },
+    {
+      "id": "W-057",
+      "path": "work/W-057.html",
+      "title": "Rendu premium : public vivant, stade, animations, effets",
+      "summary": "Public varié et réactif, stade habillé (toit LED, écran géant, bancs, photographes), animations des joueurs et gestes chorégraphiés, pelouse et traînées, bugs de rendu corrigés dans des budgets par niveau de qualité.",
+      "tags": [
+        "rendu",
+        "3d",
+        "three",
+        "public",
+        "foule",
+        "stade",
+        "animations",
+        "gestes",
+        "pelouse",
+        "effets",
+        "qualite",
+        "budgets",
+        "performance",
+        "d-001",
+        "mission",
+        "pro-scientific-soccer"
+      ],
+      "kind": "work",
+      "status": "ready",
+      "sha256": "91e61f705f017e8dd4c592ddf17822b93738bc3f5a1c2eb060dc64515adf23b1",
+      "chars": 6121,
+      "size": 8188,
+      "mtime_ns": 1792444976977309500,
+      "revision": 1,
+      "owner": "Claude (agent)",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [
+        "arena-render"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Public : ≥ 4 variantes de silhouette (mince, trapue, cheveux longs, casquette ou bonnet, capuche…) dans le même appel de dessin instancié, vêtements bicolores (maillot + écharpe ou short), variété de peaux et de cheveux ; écharpes levées comme pose ; drapeaux (un appel instancié de plus, ondulation de tissu) ; tifo en cartons (couleurs d'équipe, emplacement du logo) levé au coup d'envoi et après les buts ; réactions par équipe déclenchées par les événements (anticipation sur les tirs dans le dernier tiers, dépit et retour assis pour le camp qui encaisse, huées sur les fautes contre l'équipe à domicile, applaudissements sur les arrêts et à la fin), excitation propre à chaque équipe (pas |ball.x| ), ola spontanée après de longues phases calmes ; sièges vides rendus (sièges instanciés) pour que la tribune se lise comme un stade. Capacité selon le niveau de qualité."
+        },
+        {
+          "id": "A2",
+          "text": "Habillage du stade : toit et charpente avec anneau LED sous le toit, drapeaux de coin (shader de tissu), bancs de touche avec remplaçants (silhouettes ou imposteurs), photographes derrière les buts réutilisant les flashs, écran géant vivant (canvas : score, chrono, dernier buteur, « REPLAY », emplacement de la marque — crochet setBrandDrawer(fn) exposé pour que la vague 2 injecte le logo), carte d'environnement PMREM issue d'une petite scène procédurale pour les reflets, ondulations d'impact sur la vitre à partir des événements BOUNCE."
+        },
+        {
+          "id": "A3",
+          "text": "Animations : lissage du lacet, inclinaison en virage, poses d'accélération et de freinage ; sprint renforcé (cadence plafonnée plus haut, pas de glissement des pieds jusqu'à 10,5 m/s) ; couche de touches de balle en conduite ; gestes techniques avec chorégraphie procédurale du ballon (décalage visuel lié au pied pour feinte, crochet, roulette, passement de jambes, petit pont, une-deux, appui mural, puis retour fondu vers la position simulée) ; prise, maintien et relance du gardien via le drapeau 32 ; réception des plongeons (B1) ; animation de poke (B2) ; célébrations déterministes à partir de l'identifiant du but (B3) ; frappes synchronisées au contact (B12) ; célébrations de groupe et poses de dépit pour l'équipe qui encaisse ; attentes aux arrêts de jeu (mur sur coup franc, mains sur les hanches)."
+        },
+        {
+          "id": "A4",
+          "text": "Bugs B1–B16 de la carte render3d.md §6 corrigés : événements déclenchés en temps de rendu aux positions interpolées (et redéclenchés dans les ralentis) ; avatars qui suivent les changements de qualité ; aucune recompilation de shader au changement de niveau (nombre constant de lumières et d'ombres, préchauffage) ; flashs seulement sur les sièges occupés ; les effets réduits gardent la célébration du public et du stade (seuls le flash lumineux et les effets plein écran disparaissent) ; fin des acclamations selon l'indice d'équipe ; qualité adaptative fondée sur le temps de travail par image et non sur les fps absolus ; point de penalty à PEN_D (importer FIELD / PEN_D de shared/action/sim.js ) ; meshes d'effets inactifs masqués ; window.__ll3d effacé à la destruction seulement s'il pointe encore vers cette scène ; vitesses estimées avec un dt borné."
+        },
+        {
+          "id": "A5",
+          "text": "Pelouse : reflet anisotrope de tonte, masque d'usure (surfaces de but, centre), marques dynamiques des tacles et plongeons ; traînée du ballon en bande effilée face caméra, colorée selon le type de frappe (enroulée or, puissante rouge-orangé, passe parfaite cyan)."
+        },
+        {
+          "id": "A6",
+          "text": "Budgets par niveau mesurés avec renderer.info (script, tous les niveaux) : high ≤ 130 appels de dessin et ≤ 450 k triangles ; medium ≤ 110 et ≤ 250 k ; low ≤ 90 et ≤ 150 k. Pas de régression du temps par image de plus de 15 % en low par rapport à la référence sur ce poste (mesure SwiftShader acceptée, limite indiquée). Captures par niveau (Arène + Manager spectateur) en preuves."
+        },
+        {
+          "id": "A7",
+          "text": "D-001 respecté : caméras inchangées, aides à la lisibilité conservées, tests/uat2-fixes.test.js vert. Pas de fondu du public proche de la caméra (décision PO requise) : consigné comme proposition."
+        },
+        {
+          "id": "A8",
+          "text": "Tests de la logique pure ajoutée (file de minutage des événements, correspondance des réactions du public, déterminisme des célébrations, logique de qualité au temps par image, table des budgets) — node:test sans WebGL (modules purs)."
+        }
+      ],
+      "evidence": [],
+      "body_digest": "eaf64c03b269c2306f778c74690ffb535c698d352e0b77111c0fc758002c58e1",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "../records/D-002.html#D-002",
+        "../records/D-001.html#D-001",
+        "W-055.html#W-055",
+        "../records/TD-004.html#TD-004",
+        "../docs/roadmap.html#roadmap"
+      ],
+      "anchors": [
+        "W-057"
+      ]
+    },
+    {
+      "id": "W-058",
+      "path": "work/W-058.html",
+      "title": "Audio premium : moteur, foule dynamique, sons CC0",
+      "summary": "Moteur audio unique à bus, foule dynamique à 8 couches, banque de sons libres CC0 avec repli synthétisé et registre des licences, service des médias côté serveur, sons d'interface, musique et réglages audio.",
+      "tags": [
+        "audio",
+        "son",
+        "moteur",
+        "bus",
+        "foule",
+        "ambiance",
+        "cc0",
+        "licences",
+        "musique",
+        "interface",
+        "reglages",
+        "serveur",
+        "mime",
+        "mission",
+        "pro-scientific-soccer"
+      ],
+      "kind": "work",
+      "status": "ready",
+      "sha256": "b2f28e4eae4f01a826709d31ce05640c7480196af6161722abc68ddab11b2bf5",
+      "chars": 5317,
+      "size": 7538,
+      "mtime_ns": 1792444977134651800,
+      "revision": 1,
+      "owner": "Claude (agent)",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [
+        "audio",
+        "server",
+        "ui",
+        "i18n"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Un AudioEngine unique au niveau de l'application (un seul AudioContext pour menus et matchs) avec bus master, musique, effets, foule, interface et voix ; curseurs en dB ; coupure globale (+ raccourci M en match, affiché via le texte des touches) ; suspension quand l'onglet est masqué ( muteWhenHidden vrai par défaut) ; son étouffé dans le menu de pause ; réverbération de stade générée ; panoramique stéréo selon la position dans l'espace caméra (l'API accepte x,z facultatifs et la pose de l'auditeur). createSfx() reste une façade rétrocompatible (mêmes noms de méthodes, sons plus riches) pour que les appels de la vague 1 continuent de fonctionner ; NOOP_NAMES tenu synchronisé (test)."
+        },
+        {
+          "id": "A2",
+          "text": "Directeur de foule (8 couches L1–L8 de la carte audio.md §4a.3) avec repli procédural : nappes de bruit rose et brun de 8 s (pas de boucle audible de 2 s), brouhaha à formants vocaliques, montée sur occasion, clameur, « ooh » et « aww » selon l'issue, chants, clappements et tambour, huées et sifflets, silence puis libération sur penalty, applaudissements ; panoramique selon le camp ; fondu après le coup de sifflet final. API exposée : crowd.update({tension, attackTeam, phase, sp}) et crowd.react(kind, {team, strength}) ."
+        },
+        {
+          "id": "A3",
+          "text": "Banque d'échantillons CC0 chargée à la demande et par niveaux, avec repli synthétisé pour chaque identifiant : uniquement des ressources CC0 (packs Kenney.nl ; fichiers freesound.org dont la page indique « Creative Commons 0 » ; OpenGameArt en CC0), téléchargées d'abord dans un dossier temporaire neuf, sélectionnées et converties avec ffmpeg en .mp3 (et éventuellement .webm ), sonie normalisée, puis copiées dans src/audio/assets/ (imports Vite ?url , hachés). Niveau 1 ≤ 700 Ko, niveau 2 ≤ 1,2 Mo, musique en flux ≤ 2,5 Mo. Registre des licences : src/audio/assets/CREDITS.json (identifiant → fichiers, URL source, auteur, licence « CC0-1.0 », date de téléchargement) et LICENCES.md lisible à la racine du dépôt couvrant audio et polices (section polices complétée par le lot interface). Un test échoue si une entrée du manifeste n'a pas de crédit CC0 ou pas de repli synthétisé."
+        },
+        {
+          "id": "A4",
+          "text": "Serveur : types MIME audio et média ( .mp3 .ogg .opus .webm .m4a .wav ), prise en charge des plages d'octets (206) pour les fichiers statiques, 404 (et non le index.html de la SPA) pour les fichiers /assets/* absents — reloadOnChunkError de src/net/reload.js adapté s'il s'appuyait sur le repli HTML ; tests dans tests/server.test.js ou un nouveau fichier."
+        },
+        {
+          "id": "A5",
+          "text": "Sons d'interface (clic, survol, validation, retour, bascule, erreur) disponibles via le moteur (câblage dans les composants par le lot interface ; uiSound(kind) et un petit hook React fournis) ; boucle musicale de menu et jingles de résultat (victoire, défaite, nul, niveau supérieur) via un élément <audio> en flux sur le bus musique, volumes séparés ; reducedAudio respecté (suit les effets réduits quand il vaut null)."
+        },
+        {
+          "id": "A6",
+          "text": "Bugs audio B2–B15 de la carte audio.md §5 corrigés là où ils se trouvent dans src/audio/* , server/index.js , ArenaGame.jsx et Settings.jsx (B1, double audio dans la vue 3D Manager, est corrigé à l'intégration de la vague 2 ; la conception le prévoit)."
+        },
+        {
+          "id": "A7",
+          "text": "Carte audio des réglages : master et curseur par bus, coupure, coupure quand l'onglet est masqué, bouton « Tester » ; persistés dans ll.settings avec des valeurs par défaut rétrocompatibles."
+        }
+      ],
+      "evidence": [],
+      "body_digest": "20b5af73349ada7ee65d77b5038b465c4e95839ada1358a6f9dcc87f0242522f",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "W-041.html#W-041",
+        "W-059.html#W-059",
+        "../records/D-002.html#D-002",
+        "../records/TD-005.html#TD-005",
+        "../docs/roadmap.html#roadmap"
+      ],
+      "anchors": [
+        "W-058"
+      ]
+    },
+    {
+      "id": "W-059",
+      "path": "work/W-059.html",
+      "title": "Voix des joueurs",
+      "summary": "Proposition PO (D-002) : voix de synthèse propres à chaque scientifique, interjections FR/EN planifiées sans chevaucher le commentateur, bulles de parole en repli d'accessibilité.",
+      "tags": [
+        "voix",
+        "joueurs",
+        "synthese",
+        "vocale",
+        "interjections",
+        "barks",
+        "bulles",
+        "accessibilite",
+        "audio",
+        "scientifiques",
+        "mission",
+        "pro-scientific-soccer"
+      ],
+      "kind": "work",
+      "status": "ready",
+      "sha256": "370be93113acfaa1cf876adc76e9414a14754d7814318a52fddb5da7eaf8f537",
+      "chars": 2651,
+      "size": 4143,
+      "mtime_ns": 1792444977397836800,
+      "revision": 1,
+      "owner": "Claude (agent)",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [
+        "audio",
+        "data",
+        "i18n"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Profils de voix déterministes par scientifique (hauteur, débit, indice de voix à partir du charId et des données de taille et de poste) en données pures (par exemple shared/data/voices.js ), préférence pour les voix masculines, valeurs bornées (test)."
+        },
+        {
+          "id": "A2",
+          "text": "Interjections FR/EN (appel, célébration, réplique de power-up tirée du nom du power-up ou du slogan, tacle gagné, faute subie, arrêt, « olé » sur geste, occasion manquée) avec un planificateur pur : jamais en même temps que le commentateur, écart global de 5 s, 12 s par personnage, durée de vie 1,5 s, filtre de pertinence (joueur contrôlé, coéquipiers, porteur du ballon, buteur), modes aucune / quelques-unes / toutes (réglage barks , défaut « quelques-unes »), garde-fous coupure / volume 0 / voix désactivée, plafonds en audio réduit (tests)."
+        },
+        {
+          "id": "A3",
+          "text": "Repli et accessibilité : API de bulles de parole pour la vue 3D ( onBubble(slot, text) ) — rendu câblé à l'intégration de la vague 2 ; en vague 1, API exposée et testée."
+        }
+      ],
+      "evidence": [],
+      "body_digest": "fc937b17e91e65b5fa27f650f537cf18f1285439f85dc3bf4d69f34f6b372e10",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "W-058.html#W-058",
+        "W-041.html#W-041",
+        "../records/D-002.html#D-002",
+        "../records/TD-005.html#TD-005",
+        "../docs/roadmap.html#roadmap"
+      ],
+      "anchors": [
+        "W-059"
+      ]
+    },
+    {
+      "id": "W-060",
+      "path": "work/W-060.html",
+      "title": "Contrôles fiables : gestes, manette, souris",
+      "summary": "Les 7 gestes accessibles sur toutes les entrées (y compris la souris), manette fiable et navigation des menus à la manette, souris et clavier sans états bloqués, entrée neutre côté serveur ; tests d'entrées et parcours simulés.",
+      "tags": [
+        "controles",
+        "gestes",
+        "dribbles",
+        "manette",
+        "gamepad",
+        "souris",
+        "pointer-lock",
+        "clavier",
+        "azerty",
+        "qwertz",
+        "tactile",
+        "navigation",
+        "menus",
+        "entrees",
+        "mission",
+        "pro-scientific-soccer"
+      ],
+      "kind": "work",
+      "status": "ready",
+      "sha256": "461d0499445273ba354bb19ad31e4bccfedef5d62c9783854228495558dfe58a",
+      "chars": 5359,
+      "size": 7438,
+      "mtime_ns": 1792444977545085800,
+      "revision": 1,
+      "owner": "Claude (agent)",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [
+        "arena-input",
+        "arena-online",
+        "ui",
+        "i18n"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Gestes (dribbles) : chacun des 7 gestes est accessible au clavier, à la manette, au tactile et à la souris (boutons 4/5 et molette haut/bas affectables dans le réaffectateur, et affectés par défaut dans le préréglage wasd : par exemple geste sur le bouton 4 ou la molette) ; le HUD affiche un anneau de recharge du geste ; une mémoire tampon garde un appui de geste ~150 ms jusqu'à la fin de la recharge ; l'aide et les textes d'entraînement décrivent les directions par rapport à la direction de course, avec les touches de useBindings() et les glyphes manette. (Correction côté simulation B0 faite par W-056 : tests client indépendants de celle-ci, plus un test pur documentant la correspondance attendue.)"
+        },
+        {
+          "id": "A2",
+          "text": "Manette : seules les manettes mapping === \"standard\" pilotent le jeu (les autres : valeurs de repos calibrées ou ignorées avec un avis) ; zone morte radiale (~0,2, réglable) et zone morte extérieure ; la dérive ne prend jamais le pas sur le déplacement clavier et ne bascule pas usingPad sans activité réelle ; manette retenue = la plus récemment active (horodatage) ; avis de branchement à chaud ; visée au stick gauche pour les joueurs à la manette (B6) et aimFace identique en prédiction (B7) ; sprint analogique facultatif ; correctifs de capture des boutons (B14, seuil commun 0,35) ; réglage d'intensité de vibration lié aux effets réduits. Navigation des menus à la manette : un hook au niveau de l'application déplace le focus avec la croix ou le stick gauche, A = activer, B = retour / Échap, Start = menu, LB/RB = onglet segmenté précédent/suivant — dans le menu en jeu, l'écran de fin (Revanche / Retour), les hubs, les réglages, la draft et la composition."
+        },
+        {
+          "id": "A3",
+          "text": "Souris : verrouillage du pointeur libéré au coup de sifflet final (B3) ; premier Échap en verrouillage = ouverture du menu (B5) ; requestPointerLock({unadjustedMovement:true}) avec repli et message sur pointerlockerror ; bouton droit bloqué et autres états maintenus réinitialisés à la perte de focus ou au déverrouillage (B8) ; boutons précédent/suivant neutralisés pendant un match (B17) ; défilement automatique du clic milieu empêché (B18) ; usingPad réinitialisé sur activité souris (B19) ; avec le préréglage par défaut arrows , la caméra à la souris peut être activée dans les réglages (comportement par défaut conservé sauf amélioration nette et justifiée)."
+        },
+        {
+          "id": "A4",
+          "text": "Clavier : pas de ControlLeft dans les préréglages et avertissement du réaffectateur pour les touches de modification (B2) ; keyup jamais filtré (B9) ; bits neutres quand le menu est ouvert (B10) ; front de « passer le ralenti » consommé (B11) ; Tab et Espace utilisables dans les menus et l'écran de fin (B12) ; menu et déplacement toujours affectés (B15) ; capture annulée sur perte de focus, clic extérieur ou délai (B16) ; tables de libellés AZERTY/QWERTZ complètes (B21) ; note sur les touches rémanentes (B22) ; glyphes manette dans l'aide là où c'est utile (B23)."
+        },
+        {
+          "id": "A5",
+          "text": "Serveur : entrée considérée neutre après ~500 ms sans a.in ; le client envoie une entrée neutre sur visibilitychange , pagehide et à la destruction (B4). onTouchCancel du stick tactile (B13)."
+        },
+        {
+          "id": "A6",
+          "text": "Tests : tests/input.test.js (niveau A de la carte input.md §8, DOM et manette simulés) et scripts/smoke-input.mjs (niveau B : manette factice P1–P12 ; niveau C : verrouillage du pointeur simulé M1–M12 quand c'est faisable sous SwiftShader) qui passent sur le port 8795 ; le rapport indique quelles étapes ont tourné."
+        }
+      ],
+      "evidence": [],
+      "body_digest": "cc344662cda2fab23cc7e721f9e5c9cb3ef19b1aedbdedaf69764e90beebb7af",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "../records/D-002.html#D-002",
+        "W-056.html#W-056",
+        "../docs/roadmap.html#roadmap"
+      ],
+      "anchors": [
+        "W-060"
+      ]
+    },
+    {
+      "id": "W-061",
+      "path": "work/W-061.html",
+      "title": "Pro Scientific Soccer : renommage et logo premium",
+      "summary": "L'application devient « Pro Scientific Soccer » (anciennement Lab League) : logo SVG premium football et science, source unique de la marque, icônes et métadonnées, aide de dessin canvas pour la 3D, documentation, identifiants de compatibilité conservés.",
+      "tags": [
+        "marque",
+        "renommage",
+        "pro-scientific-soccer",
+        "logo",
+        "favicon",
+        "icones",
+        "og-image",
+        "brand",
+        "pss",
+        "lab-league",
+        "documentation",
+        "mission"
+      ],
+      "kind": "work",
+      "status": "ready",
+      "sha256": "a8335db4106c7ff30b78fc4f0024f28df92bfb2a0dcfee964f450841a1ab4195",
+      "chars": 4784,
+      "size": 7119,
+      "mtime_ns": 1792444977724023400,
+      "revision": 1,
+      "owner": "Claude (agent)",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [
+        "ui",
+        "i18n",
+        "server",
+        "deploy",
+        "repo"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Logo premium en SVG mêlant football et science (par exemple ballon dont les panneaux évoquent un cycle benzénique ou un réseau hexagonal, traversé d'orbites elliptiques avec une étincelle d'électron, halo néon, cyan / magenta / vert citron sur fond sombre), logotype « PRO SCIENTIFIC SOCCER » avec monogramme « PSS » ; variantes full , compact , mark ; composant React src/ui/Logo.jsx avec animation subtile facultative (orbite, électron) désactivée en mouvement réduit ; net à 16 px (favicon) comme à 512 px ; lisible sur fond sombre."
+        },
+        {
+          "id": "A2",
+          "text": "Source unique de la marque shared/brand.js { name: \"Pro Scientific Soccer\", short: \"PSS\", legacy: \"Lab League\", tagline: {fr, en} } , utilisée par l'en-tête, le hero, le pied de page ( footer.text avec le paramètre {brand} dans les deux catalogues), le texte de partage, le journal du serveur et le titre du document. Toutes les occurrences visibles listées dans la carte ui-brand.md §3.1 remplacées ; identifiants de compatibilité conservés (§3.2) ; pseudos réservés proscientificsoccer , pss , prosoccer ajoutés (test) ; chaîne d'attente de scripts/smoke-online.mjs mise à jour ; nom de paquet pro-scientific-soccer , version 4.0.0."
+        },
+        {
+          "id": "A3",
+          "text": "Ressources : public/favicon.svg (nouvel emblème), icônes PNG 192, 512, 512 « maskable » et apple-touch 180 rastérisées avec Chrome sans interface à partir du SVG, og-image.png 1200×630 ; dans index.html : titre, description FR, og:* , application-name , apple-mobile-web-app-title , écran de démarrage SVG en ligne affiché avant le montage de React (retiré au montage), texte noscript ."
+        },
+        {
+          "id": "A4",
+          "text": "Aide canvas pour la vague 2 (LED, écran géant et rond central de la 3D, carte de partage) : src/ui/brandCanvas.js exporte drawBrandMark(ctx, cx, cy, size, opts) et drawWordmark(ctx, …) — dessin canvas pur, sans dépendance au DOM au-delà du contexte 2D ; un test vérifie l'absence d'exception avec un contexte simulé."
+        },
+        {
+          "id": "A5",
+          "text": "Documentation : titre du README et ligne « anciennement Lab League », titre et mentions de marque de la Vision (« Pro Scientific Soccer (anciennement Lab League) »), prose de deploy/HOSTINGER.md (identifiants opérationnels lableague conservés, en expliquant pourquoi), commentaires de Dockerfile et .env.example ."
+        },
+        {
+          "id": "A6",
+          "text": "Tests : un test de comportement qui importe les modules visibles et vérifie la marque affichée (aucun « Lab League » dans les catalogues i18n ni dans index.html , hors mention de l'ancien nom), parité i18n, pseudos réservés ; build vert ; capture sans interface de l'en-tête, du hero et du favicon en preuve."
+        }
+      ],
+      "evidence": [],
+      "body_digest": "dced427b885ec1b30110d9f6494bf007ade754de705c271a6d3cdcdaa7838613",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "../records/D-002.html#D-002",
+        "W-057.html#W-057",
+        "W-062.html#W-062",
+        "../docs/roadmap.html#roadmap"
+      ],
+      "anchors": [
+        "W-061"
+      ]
+    },
+    {
+      "id": "W-062",
+      "path": "work/W-062.html",
+      "title": "Interface premium : système de design, cartes de scientifiques et « Jouer maintenant »",
+      "summary": "Système de design (jetons, primitives, typographies auto-hébergées), cartes de scientifiques type FIFA, en-tête et navigation adaptatifs, accueil « Jouer maintenant » en un clic, match Manager instantané et correctifs UX relevés par l'audit de l'interface.",
+      "tags": [
+        "interface",
+        "ui",
+        "design",
+        "systeme",
+        "typographies",
+        "polices",
+        "cartes",
+        "scientifiques",
+        "fifa",
+        "navigation",
+        "en-tete",
+        "accueil",
+        "jouer-maintenant",
+        "match-instantane",
+        "ux",
+        "correctifs",
+        "responsive",
+        "mission",
+        "pro-scientific-soccer"
+      ],
+      "kind": "work",
+      "status": "ready",
+      "sha256": "408b4a67548e9d80f2d7bfe5f367700321efcb322bf2d1439dfe5c4fd142b783",
+      "chars": 6046,
+      "size": 8638,
+      "mtime_ns": 1792444977977476900,
+      "revision": 1,
+      "owner": "Claude (agent)",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [
+        "ui",
+        "manager-ui",
+        "i18n",
+        "server"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Système de design : jetons d'espacement, rayons, élévation, z-index, anneau de focus et mouvement ( --ease-* , --dur-* ) définis dans src/styles.css ; échelle typographique en rem ; primitives réutilisables ( Button , IconButton , Tabs / Seg pilotables aux flèches, Chip , Dialog avec piège de focus, Progress , TableWrap ) ; un seul bandeau de score ( ScoreBug ) remplace les quatre affichages de score ; un seul interrupteur de mouvement réduit ( html.reduced-fx ) suit à la fois le réglage de l'application et celui du système."
+        },
+        {
+          "id": "A2",
+          "text": "Polices libres (OFL) auto-hébergées dans public/fonts/ (woff2, font-display: swap , préchargement des fichiers critiques) ; plus aucune requête vers fonts.googleapis.com ni fonts.gstatic.com (vérifié dans le navigateur) et CSP resserrée en conséquence ; section polices de LICENCES.md complétée (police, auteur, licence OFL-1.1, source, date)."
+        },
+        {
+          "id": "A3",
+          "text": "Cartes de scientifiques type FIFA ( src/ui/ScientistCard.jsx , tailles S, M et L, ratio 5:7) : cadre aux couleurs du domaine, portrait 3D mis en cache (repli sur les initiales), adéquation au meilleur poste en %, poste et archétype, emblème du domaine, grille de six stats issue de useMyPlayer , deux power-ups équipés, états sélectionné / pris / mien, verso avec bio et 4 power-ups ; utilisables au clavier avec un aria-label ; réutilisées dans l'effectif, la draft, le salon de l'Arène (qui affiche enfin les stats personnalisées), la composition et le MVP des écrans de fin."
+        },
+        {
+          "id": "A4",
+          "text": "En-tête et navigation : logo à gauche (emblème seul à 680 px et moins), vrais liens <a href=\"#/…\"> , barre d'onglets en bas à 680 px et moins avec un volet « Plus », menu « Plus » entre 681 et 1250 px au lieu d'une navigation tronquée ; aucun débordement horizontal ni bouton inaccessible à 360, 768 et 1366 px de large, en FR et en EN (captures)."
+        },
+        {
+          "id": "A5",
+          "text": "Accueil : un bouton principal « Jouer maintenant » lance en un clic un match d'Arène contre des bots avec coup d'envoi automatique (et retient le dernier mode joué) ; affiches des deux modes avec « Contre des bots », « En ligne rapide » et « Plus d'options » ; bandeau de statut (grade, XP, défis du jour, « Continuer ») ; carrousel accessible au clavier des 16 scientifiques à la place du bandeau tronqué."
+        },
+        {
+          "id": "A6",
+          "text": "Manager instantané : « Match instantané » (draft automatique, composition automatique via autoLineup , coup d'envoi) mène du hub du Labo Tactique au coup d'envoi en un clic ; le parcours détaillé reste disponible (test de salle et parcours navigateur)."
+        },
+        {
+          "id": "A7",
+          "text": "Correctifs UX de la carte ui-brand.md §5, chacun couvert par un test de comportement ou une étape de parcours : « ✕ Quitter » du salon Manager revient au hub (et non à #[object Object] ) ; emoji cassé du conseil « Beaucoup de fautes » ; bouton « Rejoindre » de la revanche stylé ; utilitaire mt4 défini ; conflit .swatch résolu (sélection visible) ; textes français figés dans l'interface anglaise (« i/s », « J », « invité », textes 3D, meta description) ; noms de synergies tirés des données ; échec visible avec bouton d'annulation quand une jonction par lien ne peut joindre le serveur ; formulaire Club qui n'écrase plus le club du compte ; état « session en cours de chargement » ; défilement conservé lors des changements de hash internes ; scientifique du jour en date locale ; débordements sur petits écrans (§5.4) ; accessibilité de base (§5.3 : Modal , lignes du classement, Seg )."
+        },
+        {
+          "id": "A8",
+          "text": "Textes FR/EN (catalogues à parité) ; npm test et npm run build verts ; aucune erreur console dans les parcours vérifiés."
+        }
+      ],
+      "evidence": [],
+      "body_digest": "b0581015a416e89f06671d1e6e43f0d4f17e796569fcce7450686f2c9d7243f9",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "../records/D-002.html#D-002",
+        "W-045.html#W-045",
+        "W-044.html#W-044",
+        "W-043.html#W-043",
+        "W-063.html#W-063",
+        "W-061.html#W-061",
+        "W-058.html#W-058",
+        "W-055.html#W-055",
+        "../docs/roadmap.html#roadmap"
+      ],
+      "anchors": [
+        "W-062"
+      ]
+    },
+    {
+      "id": "W-063",
+      "path": "work/W-063.html",
+      "title": "Progression RPG horizontale : XP, niveaux et spécialisations des scientifiques",
+      "summary": "XP et niveaux par scientifique, arbre de spécialisations qui change la façon de jouer sans ajouter de points (budget de 612 identique), cosmétiques et titres, règles anti-farm et calcul autoritaire par le serveur en ligne (D-002 §4).",
+      "tags": [
+        "rpg",
+        "progression",
+        "horizontale",
+        "xp",
+        "niveaux",
+        "specialisations",
+        "arbre",
+        "cosmetiques",
+        "titres",
+        "anti-farm",
+        "serveur",
+        "autoritaire",
+        "equite",
+        "budget",
+        "migration",
+        "mission",
+        "pro-scientific-soccer"
+      ],
+      "kind": "work",
+      "status": "ready",
+      "sha256": "e2201b38aab915f43ff10279e3b996a81e1fe523cfd56d8e9fff3832926bac87",
+      "chars": 4067,
+      "size": 6038,
+      "mtime_ns": 1792444978153274700,
+      "revision": 1,
+      "owner": "Claude (agent)",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [
+        "progression",
+        "server",
+        "data",
+        "arena-sim",
+        "ui",
+        "i18n"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "XP et niveaux par scientifique (courbe et niveau maximal documentés), gagnés en match selon le temps de jeu et les actions ; affichés sur la carte du scientifique, au profil et sur les écrans de fin (barre d'XP animée, passage de niveau)."
+        },
+        {
+          "id": "A2",
+          "text": "Arbre de spécialisations au choix débloqué par les niveaux (style de dribble, frappe, geste signature, traits) ; chaque spécialisation change un comportement observable en match sans ajouter de points : la somme des stats reste 612 pour tous et chaque combinaison est neutre pour le budget (test exhaustif) ; le choix peut être modifié."
+        },
+        {
+          "id": "A3",
+          "text": "Cosmétiques et titres en récompense (cadres de carte, tenues, célébrations, titres affichés au salon et au profil), purement visuels, débloqués par niveau ou par succès sur le modèle des déblocages du club."
+        },
+        {
+          "id": "A4",
+          "text": "Anti-farm : XP en ligne accordée seulement au-delà d'une durée minimale de match, plafond quotidien doux contre les bots, rendement décroissant contre un même adversaire ; un scénario de farm (salle contre bot à ×4 enchaînée) est plafonné (test)."
+        },
+        {
+          "id": "A5",
+          "text": "Serveur autoritaire en ligne : XP, niveaux, spécialisations et déblocages calculés et stockés côté serveur ; le client n'envoie que des choix validés (spécialisation débloquée, liste blanche ; identifiants hostiles refusés — test) ; migration migrate(data) pilotée par la version du fichier de données, avec sauvegarde prise avant migration (test)."
+        },
+        {
+          "id": "A6",
+          "text": "Un match gagné aux tirs au but compte comme une victoire (et la défaite comme une défaite) pour l'XP, comme l'a arbitré D-003 (test)."
+        },
+        {
+          "id": "A7",
+          "text": "Textes FR/EN ; npm test et npm run build verts ; parcours navigateur en ligne : gain d'XP, passage de niveau, choix d'une spécialisation dont l'effet est visible en match."
+        }
+      ],
+      "evidence": [],
+      "body_digest": "64e8375d0b880292de47dd53637f34997393f5afc7f442ff8422ad9fd25405e7",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "../records/D-002.html#D-002",
+        "W-055.html#W-055",
+        "W-056.html#W-056",
+        "W-062.html#W-062",
+        "../records/D-003.html#D-003",
+        "W-064.html#W-064",
+        "../docs/roadmap.html#roadmap"
+      ],
+      "anchors": [
+        "W-063"
+      ]
+    },
+    {
+      "id": "W-064",
+      "path": "work/W-064.html",
+      "title": "Préparation à la production : plateforme, versions, santé et pages légales",
+      "summary": "Correctifs plateforme B1–B16 (sécurité, disponibilité, exploitation), version et handshake de protocole, santé enrichie, compression et en-têtes, polices auto-hébergées, pages légales en brouillon et liste de ce qui reste à faire par le PO pour la mise en ligne.",
+      "tags": [
+        "production",
+        "deploiement",
+        "serveur",
+        "securite",
+        "websocket",
+        "version",
+        "protocole",
+        "sante",
+        "compression",
+        "en-tetes",
+        "csp",
+        "polices",
+        "mentions-legales",
+        "confidentialite",
+        "licences",
+        "hostinger",
+        "nginx",
+        "pm2",
+        "docker",
+        "ci",
+        "mission",
+        "pro-scientific-soccer"
+      ],
+      "kind": "work",
+      "status": "ready",
+      "sha256": "753e7697eac4a5176e48de6350ab408c7ef9f834adbcd420624101cf43f003b9",
+      "chars": 5953,
+      "size": 8557,
+      "mtime_ns": 1792444978306341900,
+      "revision": 1,
+      "owner": "Claude (agent)",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [
+        "server",
+        "auth",
+        "deploy",
+        "quality",
+        "repo",
+        "ui",
+        "i18n"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Correctifs plateforme B1–B16 de la carte platform.md §6, chacun couvert par un test : profil entièrement personnalisé accepté en ligne ( maxPayload relevé avec contrôles de taille par type, profil envoyé par différences — B1) ; limiteur par pseudo qui refuse aussi un mot de passe correct pendant le blocage (B2) ; X-Forwarded-For ignoré par défaut, sauf proxy configuré (B3) ; botClub assaini et absent des options publiques, room.list limité, contre-pression WebSocket (B4) ; ELO de l'adversaire lu à jour en fin de match (B5) ; encodage invalide → 400 (B6) ; quota de salles et salle vide jamais lancée fermée (B7) ; file hors ligne bornée sans entrées transitoires, welcome réinitialisé (B8) ; suffixe « invité » traduit côté client (B9) ; échec d'écoute signalé clairement (B10) ; pseudo retiré de l'historique des matchs à la suppression du compte (B11) ; HSTS et compression couverts par la configuration fournie (B12) ; sockets fermés au changement de mot de passe (B13) ; classement de l'Arène sans ELO, trié par victoires puis buts (B14, D-003) ; commande de build Hostinger sûre (B15) ; hygiène B16."
+        },
+        {
+          "id": "A2",
+          "text": "Version de l'application et commit injectés au build, renvoyés par /api/health et dans welcome ; version de protocole dans hello / welcome : un onglet resté sur une ancienne version affiche « Nouvelle version — recharger » au lieu de se casser (test)."
+        },
+        {
+          "id": "A3",
+          "text": "Santé enrichie : /api/health expose version, lastSaveAt / lastSaveError , retard de la boucle d'événements et mémoire, renvoie 503 si la dernière sauvegarde a échoué, et ne consomme plus la limite d'API par IP (test)."
+        },
+        {
+          "id": "A4",
+          "text": "Compression gzip ou brotli des ressources (précompressées au build ou négociées selon Accept-Encoding ) et en-têtes complétés ( Permissions-Policy , Cross-Origin-Opener-Policy , CSP adaptée à l'audio, aux blobs et aux polices locales, ETag ou Last-Modified pour les fichiers non hachés) ; vérifiés par requêtes HTTP sur le serveur de test."
+        },
+        {
+          "id": "A5",
+          "text": "Polices auto-hébergées et aucune ressource tierce chargée par l'application (vérification réseau dans le navigateur) ; registre des licences complet (audio CC0 et polices OFL) consultable dans une page « Licences »."
+        },
+        {
+          "id": "A6",
+          "text": "Pages « Mentions légales », « Confidentialité » et « Licences » en FR/EN, en brouillon, accessibles depuis le pied de page : champs à fournir par le PO clairement signalés (éditeur, hébergeur, contact) ; données traitées décrites (pseudo, adresses IP pour la limitation de débit, historique de jeu, stockage local strictement nécessaire, durées de conservation : sessions 30 jours, sauvegardes 7 jours)."
+        },
+        {
+          "id": "A7",
+          "text": "Exploitation : deploy/nginx.conf (WebSocket, X-Forwarded-Proto , gzip, redirection HTTPS), deploy/ecosystem.config.cjs (mode fork, une instance), .dockerignore complété et healthcheck Docker qui suit PORT , engines ≥ 22 et .nvmrc ; scripts/ci-local.mjs enchaîne tests, build, validation de la méthode, serveur de test et parcours de fumée, et échoue à la première erreur."
+        },
+        {
+          "id": "A8",
+          "text": "Document en français « Ce qui reste à faire par le PO » : hébergement, domaine et DNS, TLS, sauvegarde hors site, supervision, GitHub (crédits Actions, push, fusion, étiquettes de version), contenus légaux et consentement des collègues représentés, validation du registre des licences, vérifications sur appareils réels (manette physique, iPad, Android, voix par système, vrai GPU), pilote Higgsfield ( TD-005 ), recette UAT-001 ; chaque point avec sa procédure ou le lien utile."
+        },
+        {
+          "id": "A9",
+          "text": "Textes FR/EN ; npm test et npm run build verts."
+        }
+      ],
+      "evidence": [],
+      "body_digest": "97408e4cd55bd4e01a2c3064269590c782e73b6c5044cbc56e4e64d3ff1bde2d",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "../records/D-002.html#D-002",
+        "W-061.html#W-061",
+        "W-062.html#W-062",
+        "W-058.html#W-058",
+        "W-043.html#W-043",
+        "../records/TD-005.html#TD-005",
+        "../records/UAT-001.html#UAT-001",
+        "../docs/roadmap.html#roadmap"
+      ],
+      "anchors": [
+        "W-064"
       ]
     }
   ]
