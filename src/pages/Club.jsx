@@ -50,7 +50,7 @@ export default function Club() {
           <div className="tiny muted">{t("club.kit")}</div>
         </Card>
       </div>
-      <Card>
+      <Card className="mt16">
         <Kicker color="var(--gold)">🏆 {t("club.career")}</Kicker>
         {!career || career.seasons === 0 ? <p className="small muted">{t("club.careerEmpty")}</p> : (
           <>
@@ -63,7 +63,7 @@ export default function Club() {
               {[...career.history].reverse().map((h, i) => (
                 <div key={i} className="row between small" style={{ borderBottom: "1px solid rgba(255,255,255,.05)", paddingBottom: 6 }}>
                   <span>{DIVISIONS[h.division]?.name[lang]} — {h.trophy ? "🏆" : h.rank === 1 ? "🥇" : ""}{h.promoted ? " ▲" : ""}{h.relegated ? " ▼" : ""} {t("career.rank", { rank: h.rank })} <span className="tiny muted">({h.pts} {t("season.pts").toLowerCase()})</span></span>
-                  <span className="tiny muted">{t("career.champion", { name: h.champion === ME ? club.name : clubOf(h.champion)?.name[lang] })}</span>
+                  <span className="tiny muted">{t("career.champion", { name: h.champion === ME ? club.name : clubOf(h.champion)?.name[lang] || String(h.champion) })}</span>
                 </div>
               ))}
             </div>

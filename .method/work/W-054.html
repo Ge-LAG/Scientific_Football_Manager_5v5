@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Carrière du Labo : statistiques individuelles et distinctions de saison · METHOD V6</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V6</a><span>work · W-054</span></header><main>
+<article data-method data-revision="1" data-owner="SWE-2 (agent)" id="W-054" data-title="Carrière du Labo : statistiques individuelles et distinctions de saison" data-summary="Suivi des buteurs, passeurs et notes moyennes des scientifiques sur les 5 journées d'une saison de Carrière." data-tags="carriere championnat statistiques buteurs passeurs soulier d or palmares manager" data-kind="work" data-status="ready" data-components="manager-engine ui i18n">
+<p class="eyebrow">work / W-054</p><h1>Carrière du Labo : statistiques individuelles et distinctions de saison</h1>
+<dl><dt>Sprint</dt><dd>Backlog d'améliorations (proposé le 2026-10-18 après l'audit <a href="../records/AC-008.html#AC-008">AC-008</a> du sprint 8)</dd>
+<dt>Résultat attendu</dt><dd>Au fil des 5 journées d'une saison du Championnat du Labo, les buts, passes décisives et notes des scientifiques alignés par le joueur sont cumulés dans la saison. La page Championnat affiche les meilleurs joueurs de son club sur la saison en cours, et le bilan de fin de saison ainsi que le palmarès dans « Mon club » mentionnent le meilleur scientifique (MVP / Soulier d'Or) de chaque saison.</dd>
+<dt>Pourquoi (PO)</dt><dd>L'attachement aux 16 consultants scientifiques est au cœur de la vision : suivre qui a porté le club pendant la saison (par ex. « Loïc : 7 buts, note 8,1 ») enrichit la Carrière sans alourdir l'interface.</dd>
+<dt>Périmètre et points d'entrée</dt><dd><code>shared/manager/season.js</code> (paramètre optionnel <code>myPlayers</code> dans <code>recordDay</code>, agrégation dans <code>season.playerStats</code>, résumé dans <code>foldCareer</code>), <code>src/pages/manager/ManagerRoomPage.jsx</code>, <code>src/pages/manager/SeasonPage.jsx</code>, <code>src/pages/Club.jsx</code>, textes FR/EN, <code>tests/season.test.js</code>.</dd>
+<dt>Hors périmètre</dt><dd>Transferts, contrats ou fatigue persistante entre journées.</dd>
+<dt>Dépendances</dt><dd><a href="W-037.html#W-037">W-037</a> (carrière du Labo).</dd>
+<dt>Vérification prévue</dt><dd>Tests purs du cumul des statistiques individuelles sur 5 journées et de la compatibilité ascendante de <code>migrateSeason</code> ; vérification navigateur.</dd>
+<dt>Points d'attention</dt><dd><code>recordDay(season, myGoals, oppGoals, myPlayers)</code> doit rester rétrocompatible quand <code>myPlayers</code> est omis.</dd></dl>
+<h2>Critères d'acceptation</h2>
+<p data-criterion="A1">Les buts, passes décisives et notes moyennes des scientifiques du joueur sont cumulés sur la saison et affichés sur la page du Championnat.</p>
+<p data-criterion="A2">Le bilan de fin de saison et l'historique du palmarès (« Mon club ») indiquent le meilleur scientifique de la saison.</p>
+<p data-criterion="A3">Rétrocompatible avec les saisons existantes (<code>migrateSeason</code> et appels <code>recordDay(s, gf, ga)</code> sans 4e argument — tests).</p>
+<p data-criterion="A4">Textes FR/EN ; <code>npm test</code> et <code>npm run build</code> verts.</p>
+<p>Définition de fini commune : <a href="../docs/roadmap.html#roadmap">feuille de route, section « Définition de fini »</a>. Statut cible après livraison : <b>review</b> avec preuves (l'acceptation reste à Guillaume).</p>
+</article></main><footer>METHOD 6.1.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

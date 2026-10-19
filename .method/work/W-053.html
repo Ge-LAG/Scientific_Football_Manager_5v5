@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Arène : prolongation « But en or » ou tirs au but en cas d'égalité · METHOD V6</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V6</a><span>work · W-053</span></header><main>
+<article data-method data-revision="1" data-owner="SWE-2 (agent)" id="W-053" data-title="Arène : prolongation « But en or » ou tirs au but en cas d'égalité" data-summary="Option de départage en cas de match nul dans l'Arène : Match nul (défaut), But en or (1 min) ou Tirs au but." data-tags="arene prolongation but en or penalty tirs au but egalite spectacle" data-kind="work" data-status="draft" data-components="arena-sim ui i18n">
+<p class="eyebrow">work / W-053</p><h1>Arène : prolongation « But en or » ou tirs au but en cas d'égalité</h1>
+<dl><dt>Sprint</dt><dd>Backlog d'améliorations (proposé le 2026-10-18 après l'audit <a href="../records/AC-008.html#AC-008">AC-008</a> du sprint 8 — à arbitrer par Guillaume)</dd>
+<dt>Résultat attendu</dt><dd>En match solo d'Arène et en salon privé en ligne, une option « En cas d'égalité » permet de choisir entre « Match nul » (comportement actuel par défaut), « But en or (1 min) » (la première équipe qui marque l'emporte immédiatement) ou « Tirs au but (3 tirs) » (série alternée utilisant la mécanique de penalty existante).</dd>
+<dt>Pourquoi (PO)</dt><dd>L'Arène vise des parties courtes et intenses entre amis (et les séries <a href="W-048.html#W-048">W-048</a> ont besoin d'un vainqueur par manche) ; la mécanique de penalty face au gardien est déjà en place dans <code>shared/action/sim.js</code>.</dd>
+<dt>Périmètre et points d'entrée</dt><dd><code>shared/action/sim.js</code> (phase <code>golden</code> ou <code>shootout</code> à la fin de la 2e mi-temps si <code>score[0] === score[1]</code>), <code>shared/rooms/arenaRoom.js</code> (option <code>tiebreaker</code> validée côté serveur et reprise en revanche), <code>src/pages/arena/ArenaHub.jsx</code>, <code>src/pages/arena/ArenaRoomPage.jsx</code>, <code>src/pages/arena/ArenaGame.jsx</code>, textes FR/EN.</dd>
+<dt>Hors périmètre</dt><dd>Salles publiques rapides (restent au format standard pour la rotation), mode Manager.</dd>
+<dt>Dépendances</dt><dd>Arbitrage du PO sur le format préféré (But en or seul ou But en or + Tirs au but).</dd>
+<dt>Vérification prévue</dt><dd>Tests unitaires de simulation (but en or arrêtant le match au premier but, séance de tirs au but) et test de salle.</dd>
+<dt>Points d'attention</dt><dd>Brouillon : comportement par défaut (« Match nul ») inchangé pour ne casser aucun test existant.</dd></dl>
+<h2>Critères d'acceptation</h2>
+<p data-criterion="A1">Option « Match nul / But en or » sélectionnable en solo et en salon privé d'Arène (défaut : Match nul).</p>
+<p data-criterion="A2">En « But en or », si le score est nul à la fin de la 2e période, jusqu'à 60 s supplémentaires sont jouées et le premier but met fin au match (test pur).</p>
+<p data-criterion="A3">Option reprise lors d'une revanche ; textes FR/EN ; <code>npm test</code> et <code>npm run build</code> verts.</p>
+<p>Définition de fini commune : <a href="../docs/roadmap.html#roadmap">feuille de route, section « Définition de fini »</a>. Statut cible après livraison : <b>review</b> avec preuves (l'acceptation reste à Guillaume).</p>
+</article></main><footer>METHOD 6.1.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

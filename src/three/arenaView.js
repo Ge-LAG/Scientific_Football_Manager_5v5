@@ -180,7 +180,7 @@ export function createArenaView(container, options) {
 
   // ── Boucle ──────────────────────────────────────────────
   let ctxPress = false, predPauseUntil = 0;
-  let raf = 0, last = performance.now(), alive = true, inputAcc = 0, hudAcc = 0, lastInputSent = null, fpsAcc = 0, fpsN = 0, lastFps = 60, switchAcc = 0, pendingEdges = new Set();
+  let raf = 0, sleepTimer = 0, last = performance.now(), alive = true, inputAcc = 0, hudAcc = 0, lastInputSent = null, fpsAcc = 0, fpsN = 0, lastFps = 60, switchAcc = 0, pendingEdges = new Set();
   const ballPos = new THREE.Vector3(), ballVel = new THREE.Vector3();
   let menuOpen = false, boardOpen = false;
   let bloomScale = 1; const _camDir = new THREE.Vector3();
@@ -202,7 +202,7 @@ export function createArenaView(container, options) {
 
   function frame(nowMs) {
     if (!alive) return;
-    raf = requestAnimationFrame(frame);
+    const frameStart = performance.now();
     // pas de temps borné : l'horodatage de la première image peut précéder la création de la vue (dt < 0)
     const realDt = Math.max(0, (nowMs - last) / 1000);
     const dt = Math.min(0.05, realDt); last = Math.max(last, nowMs);
@@ -276,8 +276,9 @@ export function createArenaView(container, options) {
       // touches contextuelles : quand un adversaire a le ballon, Passe maintenue = pressing, Tir = tacle
       // (la passe reste transmise : le serveur ne l'exécute que si l'on a réellement le ballon)
       const oppBall = latest && latest.b[6] >= 0 && slots[latest.b[6]]?.team !== slots[mySlot].team;
+      const gkDive = mySlot % 5 === 0 && latest && (latest.ph === "play" || (latest.ph === "setpiece" && latest.sp?.k === "penalty" && latest.sp?.tm !== slots[mySlot].team));
       ctxPress = controls.contextKeys && oppBall && !hasBall && latest.ph === "play" && inp.passHeld;
-      if (controls.contextKeys && oppBall && !hasBall && latest.ph === "play" && inp.edges.has("shootPress")) pendingEdges.add("tackle");
+      if (controls.contextKeys && !hasBall && inp.edges.has("shootPress") && ((oppBall && latest.ph === "play") || gkDive)) pendingEdges.add("tackle");
       if (inp.edges.has("switch") && !menuOpen) requestSwitch("auto");
       autoSwitch(dt, hasBall);
       inputAcc += dt;
@@ -351,6 +352,9 @@ export function createArenaView(container, options) {
     if (fpsAcc > 1) { lastFps = Math.round(fpsN / fpsAcc); fpsAcc = 0; fpsN = 0; }
     hudAcc += dt;
     if (hudAcc > 0.1 && latest) { hudAcc = 0; onHud?.(hudState()); }
+    // sous rendu logiciel lent (> 80 ms par image), laisser 60 ms après le rendu pour vider la file WebSocket
+    if (performance.now() - frameStart > 80) sleepTimer = setTimeout(() => { if (alive) raf = requestAnimationFrame(frame); }, 60);
+    else raf = requestAnimationFrame(frame);
   }
 
   // ── Changement de joueur ─────────────────────────────────
@@ -442,7 +446,7 @@ export function createArenaView(container, options) {
     touch: input.touch,
     lock: () => input.lock(),
     dispose() {
-      alive = false; cancelAnimationFrame(raf); ro.disconnect(); document.removeEventListener("visibilitychange", onHidden); input.dispose(); rig.dispose(); window.removeEventListener("keydown", onF3); overlay.dispose(); pipeline.dispose();
+      alive = false; cancelAnimationFrame(raf); clearTimeout(sleepTimer); ro.disconnect(); document.removeEventListener("visibilitychange", onHidden); input.dispose(); rig.dispose(); window.removeEventListener("keydown", onF3); overlay.dispose(); pipeline.dispose();
       for (const a of avatars) disposeAvatar(a); ball.dispose?.(); passRing.geometry.dispose(); passRing.material.dispose(); meRing.geometry.dispose(); meRing.material.dispose(); effects.dispose(); puVisuals.dispose(); stadium.dispose(); sfx.dispose();
       renderer.dispose(); canvas.remove();
     },

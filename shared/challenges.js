@@ -23,6 +23,8 @@ const PARAMS = {
 };
 const STRATEGY_IDS = ["equilibre", "pressing", "counter", "possession", "attack", "park_bus"];
 const BOT_LEVELS = ["chercheur", "nobel"]; // bot Manager à battre (stagiaire : trop facile)
+const BOT_RANK = { stagiaire: 0, chercheur: 1, nobel: 2 };
+const MAX_KINDS = new Set(["m_possession"]); // seuil sur un match (les autres compteurs se cumulent sur la journée)
 
 // Hachage de chaîne (FNV-1a) — graine stable à partir de la date.
 const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -68,7 +70,7 @@ export function evaluate(def, m) {
     case "m_shots": return mgr ? m.onTarget | 0 : 0;
     case "m_possession": return mgr ? Math.min(def.n, m.possession | 0) : 0;
     case "m_strategy_win": return mgr && m.win && m.strategy === def.strategy ? 1 : 0;
-    case "m_beat_bot": return mgr && m.win && m.bot === def.level ? 1 : 0;
+    case "m_beat_bot": return mgr && m.win && m.bot && (BOT_RANK[m.bot] ?? -1) >= (BOT_RANK[def.level] ?? 99) ? 1 : 0;
     case "sci_domain_match": return hasDomain(m.domaines) ? 1 : 0;
     case "sci_domain_score": return hasDomain(m.scorerDomaines) ? 1 : 0;
     case "sci_domains3_win": return mgr && m.win && new Set((m.domaines || []).flatMap(d => d.split(" et "))).size >= 3 ? 1 : 0;
@@ -78,20 +80,24 @@ export function evaluate(def, m) {
 
 // État du jour, reconduit ou nouvel état portant la série.
 export function dailyFor(dateStr, prev) {
-  if (prev?.date === dateStr && Array.isArray(prev.defs) && prev.defs.length === 3) return prev;
-  return { v: 1, date: dateStr, defs: generate(dateStr), progress: {}, streak: prev?.streak || { count: 0, last: null } };
+  const streak = prev?.streak && typeof prev.streak === "object" ? { count: prev.streak.count | 0, last: prev.streak.last || null } : { count: 0, last: null };
+  if (prev?.date === dateStr && Array.isArray(prev.defs) && prev.defs.length === 3 && prev.progress && typeof prev.progress === "object") return { ...prev, streak };
+  return { v: 1, date: dateStr, defs: generate(dateStr), progress: {}, streak };
 }
 
-// Applique un résultat de match à l'état du jour : progression plafonnée à l'objectif,
-// série incrémentée une fois par jour au premier défi réussi (remise à 1 après un trou).
+// Applique un résultat de match à l'état du jour : progression cumulée (ou meilleur score pour la possession)
+// plafonnée à l'objectif, série incrémentée une fois par jour au premier défi réussi (remise à 1 après un trou).
 export function applyMatch(st, match) {
-  if (!st || !Array.isArray(st.defs)) return st;
+  if (!st || !Array.isArray(st.defs) || !match) return st;
+  if (match.id && Array.isArray(st.seen) && st.seen.includes(match.id)) return st;
   const progress = { ...st.progress };
   let streak = st.streak || { count: 0, last: null }, changed = false;
   for (const def of st.defs) {
     const target = def.n || 1;
     const prev = progress[def.id] || { n: 0, done: false };
-    const n = Math.min(target, Math.max(prev.n, evaluate(def, match)));
+    const val = evaluate(def, match);
+    const nextN = MAX_KINDS.has(def.kind) ? Math.max(prev.n, val) : prev.n + val;
+    const n = Math.min(target, Math.max(prev.n, nextN));
     const done = n >= target;
     if (n === prev.n && done === prev.done) continue;
     progress[def.id] = { n, done }; changed = true;
@@ -99,7 +105,8 @@ export function applyMatch(st, match) {
       streak = { count: streak.last === prevDay(st.date) ? streak.count + 1 : 1, last: st.date };
     }
   }
-  return changed ? { ...st, progress, streak } : st;
+  const seen = match.id ? [...(st.seen || []).slice(-30), match.id] : st.seen;
+  return changed || match.id ? { ...st, progress, streak, ...(seen ? { seen } : {}) } : st;
 }
 
 // Série affichable : jours consécutifs avec au moins un défi réussi, encore active aujourd'hui.

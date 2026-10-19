@@ -41,10 +41,13 @@ export function ReportView({ report: msg, setup, me, navigate, onLeave }) {
   useEffect(() => {
     if (me === "spec") return;
     const dom = id => getPlayer(id)?.domaine;
+    const played = r.players.filter(p => p.side === mySide).map(p => p.id);
+    const alignedIds = played.length ? played : (setup?.[mySide]?.lineup || []);
     recordMatchResult({
+      id: game.room?.code ? `m:${game.room.code}:${mySide}` : undefined,
       mode: "manager", win: my.score > opp.score, goalsFor: my.score, onTarget: my.stats.onTarget, possession: my.stats.possession,
       strategy: my.strategy, bot: setup?.[oppSide]?.bot || null,
-      domaines: (setup?.[mySide]?.lineup || []).map(dom).filter(Boolean),
+      domaines: alignedIds.map(dom).filter(Boolean),
       scorerDomaines: r.players.filter(p => p.side === mySide && p.stats.goals > 0).map(p => dom(p.id)).filter(Boolean),
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

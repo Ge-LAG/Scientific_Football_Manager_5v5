@@ -173,7 +173,7 @@ export function ArenaGame({ room, init, end, onLeave }) {
         {isTouch && viewRef.current && !ended && !spectator && <TouchControls touch={viewRef.current.touch} t={t} canSwitch={canSwitch} onMenu={() => viewRef.current?.setMenu(true)} />}
         {(menu || ended) && (
           <div className="hud-menu">
-            {ended && end ? <EndScreen end={end} slots={slots} mySlot={mySlot} onLeave={onLeave} again={() => { const kind = game.joined?.kind; const o = room.opts; onLeave(); if (kind === "local") setTimeout(() => game.create("local", "arena", { botLevel: o.botLevel, halfSeconds: o.halfSeconds, training: o.training }), 50); }} rematch={game.joined?.kind === "online" ? room.rematch : null} onRematch={() => game.send({ t: "a.rematch" })} onJoinRematch={code => game.send({ t: "room.join", code })} />
+            {ended && end ? <EndScreen end={end} slots={slots} mySlot={mySlot} training={room.opts.training} roomCode={room.code} onLeave={onLeave} again={() => { const kind = game.joined?.kind; const o = room.opts; onLeave(); if (kind === "local") setTimeout(() => game.create("local", "arena", { botLevel: o.botLevel, halfSeconds: o.halfSeconds, training: o.training, module: o.module }), 50); }} rematch={game.joined?.kind === "online" ? room.rematch : null} onRematch={() => game.send({ t: "a.rematch" })} onJoinRematch={code => game.send({ t: "room.join", code })} />
               : ended ? <Card elevated><p>{t("common.loading")}</p></Card> : (
               <Card elevated style={{ width: "min(440px, 92vw)" }}>
                 <div className="h2">{room.canPause ? "⏸ " + t("arena.menu") : "☰ " + t("arena.menuLive")}</div>
@@ -207,8 +207,8 @@ function Training({ module, goals, t, keys, pad, onDrill }) {
   const list = MODULES[module] || MODULES.bases;
   const n = list.filter(k => goals[k]).length;
   const one = a => (pad ? keys.padOf(a) : keys.keyOf(a));
-  // tacle : touche dédiée, et touche de tir quand un adversaire a le ballon (touches contextuelles)
-  const keyOf = k => (k === "control" ? (pad ? t("controls.leftStick") : keys.moveKeys) : k === "tackle" && keys.controls.contextKeys ? `${one("tackle")} / ${one("shoot")}` : module === "skills" ? one("skill") : module === "setpieces" ? one("shoot") : module === "defense" && k === "press" ? one("press") : module === "defense" && k === "tackle" ? one("tackle") : TRAINING_ACTION[k] ? one(TRAINING_ACTION[k]) : "");
+  // tacle / pressing : touche dédiée, et touche de tir / passe quand un adversaire a le ballon (touches contextuelles)
+  const keyOf = k => (k === "control" ? (pad ? t("controls.leftStick") : keys.moveKeys) : k === "tackle" && keys.controls.contextKeys ? `${one("tackle")} / ${one("shoot")}` : module === "defense" && k === "press" ? (keys.controls.contextKeys ? `${one("press")} / ${one("pass")}` : one("press")) : module === "skills" ? one("skill") : module === "setpieces" ? one("shoot") : module === "defense" && k === "tackle" ? one("tackle") : TRAINING_ACTION[k] ? one(TRAINING_ACTION[k]) : "");
   const label = k => (module === "bases" ? t("training." + k, { key: keyOf(k) }) : t(`training.${module}.${k}`, { key: keyOf(k) }));
   return (
     <div className="training">
@@ -249,15 +249,21 @@ function Scoreboard({ slots, hud, teams, keyBoard }) {
   );
 }
 
-function EndScreen({ end, slots, mySlot, onLeave, again, rematch, onRematch, onJoinRematch }) {
+function EndScreen({ end, slots, mySlot, training, roomCode, onLeave, again, rematch, onRematch, onJoinRematch }) {
   const { t, lang } = useI18n();
-  // défis du jour : enregistrer mes stats de fin de match (spectateur : rien à mesurer)
+  // défis du jour : enregistrer mes stats personnelles de fin de match (spectateur ou entraînement : rien à mesurer)
   useEffect(() => {
-    if (mySlot == null) return;
-    const s = end.slots?.[mySlot], st = end.stats?.[mySlot];
+    if (mySlot == null || training) return;
+    const s = end.slots?.[mySlot], st = end.personal?.[mySlot] || end.stats?.[mySlot];
     if (!s || !st) return;
     const dom = getPlayer(s.charId)?.domaine;
-    recordMatchResult({ mode: "arena", win: end.score[s.team] > end.score[1 - s.team], mvp: end.mvp === mySlot, goals: st.goals, assists: st.assists, saves: st.saves, tackles: st.tackles, powerups: st.powerups, domaines: dom ? [dom] : [], scorerDomaines: st.goals > 0 && dom ? [dom] : [] });
+    recordMatchResult({
+      id: roomCode ? `a:${roomCode}:${mySlot}` : undefined,
+      mode: "arena", win: end.score[s.team] > end.score[1 - s.team], mvp: st.mvp ?? (end.mvp === mySlot),
+      goals: st.goals, assists: st.assists, saves: st.saves, tackles: st.tackles, powerups: st.powerups,
+      domaines: st.domaines?.length ? st.domaines : (dom ? [dom] : []),
+      scorerDomaines: st.scorerDomaines?.length ? st.scorerDomaines : (st.goals > 0 && dom ? [dom] : []),
+    });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const myTeam = mySlot != null ? slots[mySlot].team : 0;
   const res = end.score[myTeam] > end.score[1 - myTeam] ? "W" : end.score[myTeam] < end.score[1 - myTeam] ? "L" : "D";

@@ -192,7 +192,7 @@ button { font: inherit; color: inherit; }
 .hud-help { position: absolute; left: 16px; top: 16px; padding: 10px 12px; border-radius: 12px; background: rgba(5, 8, 20, .72); border: 1px solid rgba(255, 255, 255, .12); font-size: 12px; line-height: 1.9; }
 .hud-menu { position: absolute; inset: 0; background: rgba(0, 0, 0, .6); display: flex; align-items: center; justify-content: center; }
 .replay-badge { position: absolute; left: 50%; top: 70px; transform: translateX(-50%); padding: 6px 14px; border-radius: 10px; background: rgba(255, 51, 102, .85); color: #fff; font-family: var(--f-title); font-weight: 800; letter-spacing: 2px; animation: pulse 1.2s infinite; }
-.training { position: absolute; left: 16px; bottom: 214px; width: 250px; padding: 12px 14px; border-radius: 12px; background: rgba(5, 8, 20, .78); border: 1px solid rgba(184, 255, 0, .35); font-size: 13px; line-height: 1.8; }
+.training { position: absolute; left: 16px; bottom: 214px; width: min(330px, 44vw); padding: 12px 14px; border-radius: 12px; background: rgba(5, 8, 20, .78); border: 1px solid rgba(184, 255, 0, .35); font-size: 13px; line-height: 1.8; }
 .minimap { position: absolute; left: 16px; bottom: 100px; pointer-events: none; }
 .crosshair { position: absolute; left: 50%; top: 46%; width: 18px; height: 18px; transform: translate(-50%, -50%); border: 2px solid rgba(255, 255, 255, .5); border-radius: 50%; pointer-events: none; }
 .emotes { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 4px; }

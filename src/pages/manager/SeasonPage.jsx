@@ -15,8 +15,8 @@ export default function SeasonPage({ navigate }) {
   const [season, setSeason] = useState(loadSeason);
   const start = () => { const s = newSeason(); saveSeason(s); setSeason(s); };
   const next = () => { const s = endSeason(season); saveSeason(s); setSeason(s); };
-  const name = id => (id === ME ? club.name : clubOf(id).name[lang]);
-  const crestOf = id => (id === ME ? club : clubOf(id));
+  const name = id => (id === ME ? club.name : clubOf(id)?.name[lang] || String(id));
+  const crestOf = id => (id === ME ? club : clubOf(id) || { crest: "🧪", colors: ["#00F0FF", "#101018"] });
   const div = season && divisionOf(season);
   const outcome = season && seasonOutcome(season);
   const fx = season && nextFixture(season);

@@ -63,6 +63,7 @@ test("TD-002 : pause près de la mi-temps et juste après un but — l'état res
   // but : phase « goal » figée pendant la pause (pas de coup d'envoi en arrière-plan)
   for (let i = 0; i < 600 && !(sim.half === 2 && sim.phase === "play"); i++) room.step();
   assert.equal(sim.half, 2);
+  for (const p of sim.players) if (p.team === 1) { p.x = 0; p.vx = 0; }
   sim.phase = "play"; sim.ball.owner = -1; sim.ball.x = 19.9; sim.ball.z = 0; sim.ball.y = 0.3; sim.ball.vx = 12; sim.ball.vz = 0; sim.ball.vy = 0;
   for (let i = 0; i < 20 && sim.phase !== "goal"; i++) room.step();
   assert.equal(sim.phase, "goal");

@@ -32,14 +32,23 @@ export function track(module, ev, ms, teamOf, ctx) {
 
   if (module === "setpieces") {
     if (ev.type === "FREEKICK" || ev.type === "PENALTY") {
-      ctx.sp = { kind: ev.type === "PENALTY" ? "penalty" : "freekick", forTeam: teamOf(ev.slot), taker: ev.slot };
+      ctx.sp = { kind: ev.type === "PENALTY" ? "penalty" : "freekick", forTeam: teamOf(ev.slot), taker: ev.slot, at: ev.t ?? null, shot: false };
       return done;
     }
     const sp = ctx.sp; if (!sp) return done;
+    if (ev.t != null && sp.at != null && ev.t - sp.at > 12) { ctx.sp = null; return done; }
     const myTeam = teamOf(ms);
-    if (ev.type === "GOAL") { if (sp.kind === "penalty" && sp.forTeam === myTeam && sp.taker === ms) hit("pen_score"); ctx.sp = null; }
-    else if (ev.type === "SHOT" && mine && ev.onTarget && sp.kind === "freekick" && sp.taker === ms) hit("fk_frame");
-    else if (ev.type === "SAVE" && mine && sp.kind === "penalty" && sp.forTeam !== myTeam) hit("pen_save");
+    if (ev.type === "GOAL") { if (mine && sp.kind === "penalty" && sp.forTeam === myTeam && sp.taker === ms) hit("pen_score"); ctx.sp = null; }
+    else if (ev.type === "SHOT") {
+      if (sp.shot || ev.slot !== sp.taker) { ctx.sp = null; return done; }
+      sp.shot = true;
+      if (mine && ev.onTarget && sp.kind === "freekick" && sp.taker === ms) hit("fk_frame");
+    } else if (ev.type === "SAVE") {
+      if (mine && sp.kind === "penalty" && sp.forTeam !== myTeam) hit("pen_save");
+      ctx.sp = null;
+    } else if (["POST", "TACKLE", "INTERCEPT", "FOUL", "HALFTIME", "SECOND_HALF", "END"].includes(ev.type)) {
+      ctx.sp = null;
+    }
     return done;
   }
 

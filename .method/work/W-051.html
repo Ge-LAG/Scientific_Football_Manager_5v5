@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Carrière du Labo : réglages de match, style adverse et sauvegarde compte · METHOD V6</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V6</a><span>work · W-051</span></header><main>
+<article data-method data-revision="1" data-owner="SWE-2 (agent)" id="W-051" data-title="Carrière du Labo : réglages de match, style adverse et sauvegarde compte" data-summary="Mémoriser vitesse et durée des journées de Carrière, afficher la stratégie favorite du club adverse et synchroniser le palmarès au compte." data-tags="carriere championnat vitesse duree strategie adverse compte sauvegarde manager" data-kind="work" data-status="ready" data-components="manager-engine ui server i18n">
+<p class="eyebrow">work / W-051</p><h1>Carrière du Labo : réglages de match, style adverse et sauvegarde compte</h1>
+<dl><dt>Sprint</dt><dd>Backlog d'améliorations (proposé le 2026-10-18 après l'audit <a href="../records/AC-008.html#AC-008">AC-008</a> du sprint 8)</dd>
+<dt>Résultat attendu</dt><dd>Sur la page du Championnat du Labo, le joueur peut choisir la vitesse de départ (<code>×1 / ×2 / ×4</code>) et la durée (<code>Courte / Normale</code>) de ses journées ; la carte « Prochaine journée » indique la stratégie favorite du club virtuel adverse pour encourager l'adaptation tactique ; si le joueur est connecté à un compte, son palmarès de carrière est aussi synchronisé sur son profil.</dd>
+<dt>Pourquoi (PO)</dt><dd>Lors du test joueur (AC-008), chaque journée de Carrière repartait obligatoirement en vitesse ×1 et durée normale, les 15 clubs virtuels n'annonçaient pas d'identité tactique avant le match, et le palmarès restait purement lié au navigateur local même avec un compte connecté.</dd>
+<dt>Périmètre et points d'entrée</dt><dd><code>shared/manager/season.js</code> (stratégie favorite par club dans <code>DIVISIONS</code>), <code>src/pages/manager/SeasonPage.jsx</code> (sélecteurs vitesse/durée mémorisés), <code>shared/profile.js</code> et <code>server/api.js</code> (champ <code>career</code> nettoyé dans <code>PATCH /api/me</code>, sans effet sur XP ni ELO), textes FR/EN.</dd>
+<dt>Hors périmètre</dt><dd>XP ou ELO en carrière solo (le solo ne rapporte toujours pas d'XP).</dd>
+<dt>Dépendances</dt><dd><a href="W-037.html#W-037">W-037</a> (carrière du Labo).</dd>
+<dt>Vérification prévue</dt><dd>Tests unitaires (stratégie favorite des 15 clubs, validation serveur du palmarès sans toucher XP/ELO) et étape smoke navigateur.</dd>
+<dt>Points d'attention</dt><dd>Conserver le fonctionnement 100 % hors compte via <code>localStorage</code>.</dd></dl>
+<h2>Critères d'acceptation</h2>
+<p data-criterion="A1">Choix de vitesse (×1/×2/×4) et de durée (Courte/Normale) sur la page Championnat du Labo, mémorisé entre les journées.</p>
+<p data-criterion="A2">Stratégie favorite de chaque club virtuel affichée avant la rencontre et appliquée au coup d'envoi.</p>
+<p data-criterion="A3">Palmarès synchronisé au compte si connecté, sans modifier XP ni ELO (test API).</p>
+<p data-criterion="A4">Textes FR/EN ; <code>npm test</code> et <code>npm run build</code> verts.</p>
+<p>Définition de fini commune : <a href="../docs/roadmap.html#roadmap">feuille de route, section « Définition de fini »</a>. Statut cible après livraison : <b>review</b> avec preuves (l'acceptation reste à Guillaume).</p>
+</article></main><footer>METHOD 6.1.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

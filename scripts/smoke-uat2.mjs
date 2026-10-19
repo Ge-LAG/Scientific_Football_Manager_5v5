@@ -467,6 +467,8 @@ if (run("w037")) {
     await go("#/club"); await waitFor(has("Lab career"), 15000);
     const got = await evaluate(`(document.body.innerText.match(/lab career|promotions|paillasse|rank 1/gi) || []).join(",")`);
     if (!/lab career/i.test(got) || !/rank 1/i.test(got)) throw new Error("palmarès absent ou non traduit : " + got);
+    await evaluate(`[...document.querySelectorAll(".card")].find(c => /lab career/i.test(c.textContent))?.scrollIntoView({ block: "center" })`);
+    await sleep(250);
     await shot("w037-en-club-palmares");
     info(`w037 EN : palmarès « Lab career » avec historique (${got})`);
     await evaluate(`localStorage.removeItem("ll.season")`);
@@ -544,8 +546,13 @@ if (run("w039")) {
       await waitFor(`window.__ll3d?.latest?.ph !== "setpiece"`, 15000).catch(() => {});
     }
     if (!got.fk_frame) throw new Error("« cadrer un coup franc » non détecté après 5 tentatives : " + JSON.stringify(got));
+    // penalty contre soi : le 3e bouton « Rejouer » place le joueur au poste de gardien (slot 0)
+    const cPenSave = await centerOf(`document.querySelectorAll(".training button")[2]`);
+    if (!cPenSave) throw new Error("3e bouton Rejouer (pen_save) introuvable");
+    await mouse(cPenSave.x, cPenSave.y);
+    await waitFor(`window.__ll3d?.latest?.ph === "setpiece" && window.__ll3d?.mySlot === 0`, 15000);
     await shot("w039-fr-objectif");
-    info("w039 : a.drill → coup franc pour moi ; tir chargé cadré → objectif coché dans ll.training");
+    info("w039 : a.drill → coup franc avec mur (fk_frame coché) puis penalty en gardien (slot 0)");
     // persistance : recharger, rejoindre le même module — l'objectif reste coché
     await go("#/arena");
     await waitFor(has("Module d'entraînement"), 15000);

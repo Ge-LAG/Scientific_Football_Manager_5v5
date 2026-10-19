@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Entraînement guidé : situations à la demande pour Gestes et Défense · METHOD V6</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V6</a><span>work · W-050</span></header><main>
+<article data-method data-revision="1" data-owner="SWE-2 (agent)" id="W-050" data-title="Entraînement guidé : situations à la demande pour Gestes et Défense" data-summary="Boutons « Situation » dans les modules Gestes et Défense pour placer immédiatement le ballon et un adversaire d'exercice." data-tags="entrainement arene gestes defense drill situation rejouer ux" data-kind="work" data-status="ready" data-components="arena-sim ui i18n">
+<p class="eyebrow">work / W-050</p><h1>Entraînement guidé : situations à la demande pour Gestes et Défense</h1>
+<dl><dt>Sprint</dt><dd>Backlog d'améliorations (proposé le 2026-10-18 après l'audit <a href="../records/AC-008.html#AC-008">AC-008</a> du sprint 8)</dd>
+<dt>Résultat attendu</dt><dd>Comme le module « Coups arrêtés » avec ses boutons « ↻ Rejouer », le module « Gestes » propose un bouton qui donne immédiatement le ballon au joueur face à un défenseur ou près d'une paroi, et le module « Défense » propose un bouton qui lance un attaquant adverse ballon au pied face au joueur pour s'entraîner au tacle et au pressing sans courir après les bots.</dd>
+<dt>Pourquoi (PO)</dt><dd>En testant l'entraînement comme un joueur humain (AC-008), 6 des 7 gestes exigent d'avoir le ballon (et le petit pont exige un défenseur juste devant soi), tandis que le module Défense exige qu'un adversaire porte le ballon : sans bouton de mise en situation, le joueur attend que le jeu courant crée l'occasion.</dd>
+<dt>Périmètre et points d'entrée</dt><dd><code>ArenaRoom.drill</code> dans <code>shared/rooms/arenaRoom.js</code> (nouveaux kinds <code>dribble</code>, <code>wall</code>, <code>defend</code>, toujours restreints à <code>this.opts.training</code>) ; composant <code>Training</code> dans <code>src/pages/arena/ArenaGame.jsx</code> ; textes FR/EN ; <code>tests/training.test.js</code>.</dd>
+<dt>Hors périmètre</dt><dd>Nouveaux gestes techniques ou modification de la physique hors entraînement.</dd>
+<dt>Dépendances</dt><dd><a href="W-039.html#W-039">W-039</a> (entraînement guidé v2).</dd>
+<dt>Vérification prévue</dt><dd>Tests unitaires de <code>a.drill</code> pour <code>dribble</code>, <code>wall</code> et <code>defend</code> (et refus hors salle d'entraînement) ; smoke navigateur sur les modules Gestes et Défense.</dd>
+<dt>Points d'attention</dt><dd>Toujours valider côté serveur que <code>this.opts.training</code> est vrai.</dd></dl>
+<h2>Critères d'acceptation</h2>
+<p data-criterion="A1">En module Gestes, un bouton place le joueur ballon au pied face à un défenseur (ou près de la paroi pour les gestes muraux).</p>
+<p data-criterion="A2">En module Défense, un bouton place un porteur adverse face au joueur pour travailler tacle et pressing.</p>
+<p data-criterion="A3">Refusé hors salle d'entraînement (test) ; textes FR/EN ; <code>npm test</code> et <code>npm run build</code> verts.</p>
+<p>Définition de fini commune : <a href="../docs/roadmap.html#roadmap">feuille de route, section « Définition de fini »</a>. Statut cible après livraison : <b>review</b> avec preuves (l'acceptation reste à Guillaume).</p>
+</article></main><footer>METHOD 6.1.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Labo Tactique : plans de jeu enregistrables et repères de synergie en draft · METHOD V6</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V6</a><span>work · W-052</span></header><main>
+<article data-method data-revision="1" data-owner="SWE-2 (agent)" id="W-052" data-title="Labo Tactique : plans de jeu enregistrables et repères de synergie en draft" data-summary="Enregistrer jusqu'à 3 plans de jeu (formation, stratégie, rôles) et signaler pendant la draft les scientifiques qui complètent une synergie." data-tags="manager draft composition synergies presets plans de jeu tactique ux" data-kind="work" data-status="ready" data-components="manager-engine ui i18n">
+<p class="eyebrow">work / W-052</p><h1>Labo Tactique : plans de jeu enregistrables et repères de synergie en draft</h1>
+<dl><dt>Sprint</dt><dd>Backlog d'améliorations (proposé le 2026-10-18 après l'audit <a href="../records/AC-008.html#AC-008">AC-008</a> du sprint 8)</dd>
+<dt>Résultat attendu</dt><dd>Pendant la draft du mode Manager, chaque carte de scientifique disponible indique par un badge s'il active ou renforce une synergie de labo avec les scientifiques déjà recrutés. Sur l'écran de composition, le joueur peut enregistrer jusqu'à 3 plans de jeu (formation, stratégie, ordre de préférence des scientifiques) et les appliquer en un clic.</dd>
+<dt>Pourquoi (PO)</dt><dd>Lors de l'enchaînement des 5 journées d'une saison de Carrière ou de revanches en ligne, le joueur doit connaître par cœur les domaines qui forment une synergie pendant la draft et refaire manuellement ses réglages de composition à chaque match.</dd>
+<dt>Périmètre et points d'entrée</dt><dd><code>src/pages/manager/DraftView.jsx</code> (calcul des synergies potentielles via <code>SYNERGIES</code> de <code>shared/data/enrichment.js</code>), <code>src/pages/manager/SetupView.jsx</code> (sauvegarde/chargement de 3 plans dans <code>ll.tactics</code>), textes FR/EN.</dd>
+<dt>Hors périmètre</dt><dd>Modification des règles de la draft en serpentin ou des bonus de synergie.</dd>
+<dt>Dépendances</dt><dd>Aucune.</dd>
+<dt>Vérification prévue</dt><dd>Tests unitaires de détection des synergies potentielles en draft et d'application d'un plan de jeu aux 8 joueurs draftés ; vérification navigateur.</dd>
+<dt>Points d'attention</dt><dd>En ligne comme en solo, un plan de jeu s'adapte aux 8 scientifiques réellement obtenus lors de la draft.</dd></dl>
+<h2>Critères d'acceptation</h2>
+<p data-criterion="A1">En draft, les scientifiques disponibles qui activent ou complètent une synergie avec l'effectif déjà recruté affichent un indicateur explicite.</p>
+<p data-criterion="A2">En composition, jusqu'à 3 plans de jeu (formation, stratégie, titulaires préférés) peuvent être enregistrés et appliqués en un clic.</p>
+<p data-criterion="A3">Textes FR/EN ; <code>npm test</code> et <code>npm run build</code> verts.</p>
+<p>Définition de fini commune : <a href="../docs/roadmap.html#roadmap">feuille de route, section « Définition de fini »</a>. Statut cible après livraison : <b>review</b> avec preuves (l'acceptation reste à Guillaume).</p>
+</article></main><footer>METHOD 6.1.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

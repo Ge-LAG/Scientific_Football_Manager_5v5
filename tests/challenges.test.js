@@ -49,6 +49,7 @@ test("évaluation Manager : victoire, buts, possession, stratégie, bot", () => 
   assert.equal(evaluate({ kind: "m_strategy_win", n: 1, strategy: "pressing" }, managerWin()), 1);
   assert.equal(evaluate({ kind: "m_strategy_win", n: 1, strategy: "counter" }, managerWin()), 0);
   assert.equal(evaluate({ kind: "m_beat_bot", n: 1, level: "chercheur" }, managerWin()), 1);
+  assert.equal(evaluate({ kind: "m_beat_bot", n: 1, level: "chercheur" }, managerWin({ bot: "nobel" })), 1); // un bot plus fort valide aussi
   assert.equal(evaluate({ kind: "m_beat_bot", n: 1, level: "nobel" }, managerWin()), 0);
   assert.equal(evaluate({ kind: "m_beat_bot", n: 1, level: "chercheur" }, managerWin({ bot: null })), 0); // en ligne : pas de bot
 });
@@ -68,19 +69,33 @@ test("défis scientifiques : domaine aligné, but par domaine, 3 domaines", () =
   assert.ok(DOMAINS.every(d => typeof d === "string" && d.length > 2));
 });
 
-test("applyMatch : progression cumulée et cochage", () => {
+test("applyMatch : progression cumulée sur plusieurs matchs, seuil de possession et dédoublonnage", () => {
   const st = dailyFor("2026-10-12", null);
-  const def = st.defs[0];
-  const fake = { ...def, kind: "a_goals", n: 3 };
-  st.defs[0] = fake;
+  st.defs[0] = { ...st.defs[0], kind: "a_goals", n: 3 };
+  st.defs[1] = { ...st.defs[1], kind: "m_possession", n: 55 };
   let s = applyMatch(st, arenaWin({ goals: 1 }));
-  assert.deepEqual(s.progress[fake.id], { n: 1, done: false });
+  assert.deepEqual(s.progress[st.defs[0].id], { n: 1, done: false });
+  s = applyMatch(s, arenaWin({ goals: 1 }));
+  assert.deepEqual(s.progress[st.defs[0].id], { n: 2, done: false }); // 1 + 1 = 2 buts cumulés
   s = applyMatch(s, arenaWin({ goals: 2 }));
-  assert.deepEqual(s.progress[fake.id], { n: 2, done: false }); // max cumulatif
-  s = applyMatch(s, arenaWin({ goals: 4 }));
-  assert.deepEqual(s.progress[fake.id], { n: 3, done: true }); // plafonné à l'objectif
+  assert.deepEqual(s.progress[st.defs[0].id], { n: 3, done: true }); // plafonné à l'objectif
   const again = applyMatch(s, arenaWin({ goals: 4 }));
-  assert.equal(again, s); // idempotent : même état renvoyé
+  assert.equal(again, s); // idempotent une fois terminé
+  // possession : meilleur score d'un match (non additionné)
+  let sm = applyMatch(st, managerWin({ possession: 42 }));
+  assert.deepEqual(sm.progress[st.defs[1].id], { n: 42, done: false });
+  sm = applyMatch(sm, managerWin({ possession: 40 }));
+  assert.deepEqual(sm.progress[st.defs[1].id], { n: 42, done: false });
+  sm = applyMatch(sm, managerWin({ possession: 58 }));
+  assert.deepEqual(sm.progress[st.defs[1].id], { n: 55, done: true });
+  // dédoublonnage par identifiant de match (retour sur l'écran de fin)
+  let sd = applyMatch(st, arenaWin({ id: "a:ROOM1:1", goals: 1 }));
+  assert.equal(sd.progress[st.defs[0].id].n, 1);
+  sd = applyMatch(sd, arenaWin({ id: "a:ROOM1:1", goals: 1 }));
+  assert.equal(sd.progress[st.defs[0].id].n, 1);
+  // robustesse : état corrompu sans progress
+  const healed = dailyFor("2026-10-12", { date: "2026-10-12", defs: st.defs, progress: null, streak: null });
+  assert.deepEqual(healed.progress, {}); assert.deepEqual(healed.streak, { count: 0, last: null });
 });
 
 test("série : jour réussi enchaîne, jour manqué remet à zéro", () => {
@@ -103,4 +118,25 @@ test("prevDay : veille avec changement de mois et d'année", () => {
   assert.equal(prevDay("2026-10-12"), "2026-10-11");
   assert.equal(prevDay("2026-03-01"), "2026-02-28");
   assert.equal(prevDay("2026-01-01"), "2025-12-31");
+});
+
+test("salle Arène : les statistiques et domaines personnels persistent après changement de joueur", async () => {
+  const { ArenaRoom } = await import("../shared/rooms/arenaRoom.js");
+  const { getPlayer } = await import("../shared/data/content.js");
+  const room = new ArenaRoom({ code: "CH", opts: { halfSeconds: 60 } });
+  const c = { id: "p1", pseudo: "p1", guestId: "gp1000000", send() {} };
+  room.join(c); room.handle("p1", { t: "a.start" }); room.clearTimers();
+  const s0 = room.members.get("p1").seat;
+  const dom0 = getPlayer(room.slots[s0].charId).domaine;
+  // but et power-up réalisés avec le premier personnage
+  room.touchBy[s0] = room.pilotOf(s0);
+  room.accountEvents([{ type: "POWERUP", slot: s0 }, { type: "GOAL", slot: s0, assist: -1 }]);
+  // changement de joueur avant la fin du match : les actions et domaines restent attachés au joueur
+  const other = room.slots.find(x => x.team === room.slots[s0].team && x.slot !== s0).slot;
+  room.switchTo("p1", other);
+  await room.end();
+  const p = room.results.personal[other];
+  assert.equal(p.goals, 1); assert.equal(p.powerups, 1);
+  assert.ok(p.domaines.includes(dom0)); assert.ok(p.scorerDomaines.includes(dom0));
+  room.close();
 });

@@ -57,7 +57,7 @@ export function createQualityManager({
     if (!(dt > 0)) dt = lastT ? (now - lastT) / 1000 : 0;
     lastT = now;
     if (!(dt > 0)) return;
-    if (dt > 0.5) { bT = 0; bN = 0; return; } // onglet masqué / gel : on ignore
+    if (dt > 3) { bT = 0; bN = 0; return; } // onglet masqué / gel prolongé : on ignore (sous 2 i/s, dt ≈ 0,5–1,5 s doit adapter l'échelle)
     if (cooldown > 0) { cooldown -= dt; return; } // compilation de shaders après un changement
     bT += dt; bN++;
     if (bT < BUCKET) return;

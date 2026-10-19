@@ -11,7 +11,7 @@ import { makeRng, randomSeed } from "../rng.js";
 // bits des boutons envoyés par le client
 export const BTN = { sprint: 1, shoot: 2, pass: 4, lob: 8, tackle: 16, pu: 32, aimFace: 64, call: 128, skill: 256, pu2: 512, press: 1024 };
 const EDGE = BTN.pass | BTN.lob | BTN.tackle | BTN.pu | BTN.call | BTN.skill | BTN.pu2; // press est maintenu
-const STAT_KEYS = ["goals", "assists", "saves", "tackles", "shots"];
+const STAT_KEYS = ["goals", "assists", "saves", "tackles", "shots", "powerups"];
 const SWITCH_MS = 250; // délai minimal entre deux changements de joueur
 const HALVES = [60, 120, 180, 300];
 
@@ -83,7 +83,7 @@ export class ArenaRoom extends BaseRoom {
     this.members.get(client.id).seat = s.slot;
     if (this.phase === "lobby") { if (!s.charId || this.slots.some(o => o !== s && o.charId === s.charId)) s.charId = this.suggestChar(s.slot); }
     this.applyProfile(s, client);
-    if (this.sim) { this.sim.setControl(s.slot, true, s.pseudo); this.brain?.forget(s.slot); }
+    if (this.sim) { this.sim.setControl(s.slot, true, s.pseudo); this.brain?.forget(s.slot); this.noteDomain(identity, s.charId); }
   }
 
   // apparence et power-ups choisis par le joueur pour SON scientifique (visibles par tous)
@@ -101,10 +101,19 @@ export class ArenaRoom extends BaseRoom {
 
   // pilote humain actuel d'une place (identité) ou null (bot, joueur parti)
   pilotOf(slot) { const s = this.slots[slot]; return s && s.memberId ? s.identity : null; }
+  accOf(identity) {
+    return this.acc[identity] || (this.acc[identity] = { ...Object.fromEntries(STAT_KEYS.map(k => [k, 0])), domaines: [], scorerDomaines: [] });
+  }
   credit(identity, key) {
     if (!identity) return;
-    const a = this.acc[identity] || (this.acc[identity] = Object.fromEntries(STAT_KEYS.map(k => [k, 0])));
-    a[key]++;
+    this.accOf(identity)[key]++;
+  }
+  noteDomain(identity, charId, scorer = false) {
+    if (!identity || !charId) return;
+    const dom = getPlayer(charId)?.domaine; if (!dom) return;
+    const a = this.accOf(identity);
+    if (!a.domaines.includes(dom)) a.domaines.push(dom);
+    if (scorer && !a.scorerDomaines.includes(dom)) a.scorerDomaines.push(dom);
   }
   // à chaque tick : qui pilotait le joueur qui a (eu) le ballon
   trackTouches() {
@@ -118,7 +127,12 @@ export class ArenaRoom extends BaseRoom {
       if (e.type === "SHOT") { this.touchBy[e.slot] = this.pilotOf(e.slot); this.credit(this.pilotOf(e.slot), "shots"); }
       else if (e.type === "TACKLE") this.credit(this.pilotOf(e.slot), "tackles");
       else if (e.type === "SAVE") this.credit(this.pilotOf(e.slot), "saves");
-      else if (e.type === "GOAL" && e.slot >= 0) { this.credit(this.touchBy[e.slot], "goals"); if (e.assist >= 0) this.credit(this.touchBy[e.assist], "assists"); }
+      else if (e.type === "POWERUP") this.credit(this.pilotOf(e.slot), "powerups");
+      else if (e.type === "GOAL" && e.slot >= 0) {
+        const p = this.touchBy[e.slot]; this.credit(p, "goals");
+        this.noteDomain(p, this.slots[e.slot]?.charId, true);
+        if (e.assist >= 0) this.credit(this.touchBy[e.assist], "assists");
+      }
     }
   }
 
@@ -160,7 +174,7 @@ export class ArenaRoom extends BaseRoom {
       case "a.loadout": if (s && this.phase === "lobby" && s.charId) { s.loadout = sanitizeLoadout(s.charId, msg.ids); this.broadcastState(); } break;
       case "a.switch": if (s && this.phase === "playing") this.switchTo(clientId, msg.to); break;
       case "a.pause": if (s && this.phase === "playing") this.setPaused(msg.on); break;
-      case "a.drill": if (s && this.phase === "playing" && this.opts.training && this.sim) this.drill(s, msg); break; // entraînement seulement : situation à rejouer
+      case "a.drill": if (s && this.phase === "playing" && this.opts.training && this.sim) this.drill(clientId, s, msg); break; // entraînement seulement : situation à rejouer
       case "a.rematch": this.voteRematch(clientId); break;
       case "a.opts": if (isHost && this.phase === "lobby") {
         if (HALVES.includes(msg.halfSeconds)) this.opts.halfSeconds = msg.halfSeconds;
@@ -174,14 +188,30 @@ export class ArenaRoom extends BaseRoom {
   }
 
   // entraînement guidé : rejouer une situation — coup franc ou penalty pour soi, penalty contre soi (gardien)
-  drill(s, msg) {
+  drill(clientId, s, msg) {
     const kind = msg.kind === "penalty" || msg.kind === "freekick" ? msg.kind : null;
     if (!kind) return;
-    const me = this.sim.players[s.slot]; if (!me) return;
-    const taker = msg.for === "against"
-      ? this.sim.players.find(p => p.team !== me.team && !this.sim.isKeeper(p))
-      : me;
-    if (taker) this.sim.startSetPiece(kind, taker);
+    let me = this.sim.players[s.slot]; if (!me) return;
+    const m = this.members.get(clientId);
+    if (msg.for === "against") {
+      // penalty à arrêter : le joueur passe au poste de gardien de son équipe s'il est joueur de champ
+      const gkSlot = me.team * 5;
+      if (s.slot !== gkSlot) { if (m) m.lastSwitch = 0; if (this.switchTo(clientId, gkSlot)) me = this.sim.players[gkSlot]; }
+      const taker = this.sim.players.find(p => p.team !== me.team && !this.sim.isKeeper(p));
+      if (taker) this.sim.startSetPiece(kind, taker);
+      return;
+    }
+    if (this.sim.isKeeper(me)) {
+      const fieldSlot = me.team * 5 + 4;
+      if (m) m.lastSwitch = 0;
+      if (this.switchTo(clientId, fieldSlot)) me = this.sim.players[fieldSlot];
+    }
+    if (kind === "freekick") {
+      // placer le coup franc à distance de tir face au but adverse (avec mur)
+      const gx = this.sim.goalX(me.team), dir = Math.sign(gx);
+      if (Math.abs(gx - me.x) > 16) { me.x = gx - dir * 13; me.z = Math.max(-5, Math.min(5, me.z)); }
+    }
+    this.sim.startSetPiece(kind, me);
   }
 
   // changement de joueur en cours de match : vers un coéquipier piloté par un bot (jamais un humain)
@@ -201,6 +231,7 @@ export class ArenaRoom extends BaseRoom {
     m.seat = t.slot;
     this.sim.setControl(cur.slot, false); this.brain.forget(cur.slot);
     this.sim.setControl(t.slot, true, t.pseudo); this.brain.forget(t.slot);
+    this.noteDomain(t.identity, t.charId);
     // les entrées en cours (direction, boutons maintenus) passent au nouveau joueur
     const carried = this.inputs[cur.slot]; delete this.inputs[cur.slot];
     if (carried) this.inputs[t.slot] = { ...carried, edge: 0 }; else delete this.inputs[t.slot];
@@ -241,11 +272,20 @@ export class ArenaRoom extends BaseRoom {
     this.phase = "playing";
     this.sim = new ArenaSim({ seed: randomSeed(), halfSeconds: this.opts.halfSeconds, slots: this.slots.map(s => ({ charId: s.charId, name: s.pseudo || undefined, human: !!s.memberId, loadout: s.loadout, stats: s.stats || undefined })) });
     this.acc = Object.create(null); this.touchBy = new Array(10).fill(null); this.lastSeen = -1;
+    for (const s of this.slots) if (s.memberId && s.identity) this.noteDomain(s.identity, s.charId);
     this.brain = new ArenaBrain(this.sim, this.opts.botLevel);
     this.evSent = 0; this.snapCount = 0;
     this.broadcast({ t: "a.init", slots: this.slotInfo(), teams: this.teams, events: [] });
     this.broadcastState();
-    this.every(1000 / TICK_HZ, () => this.step());
+    this.lastTickAt = null;
+    this.every(1000 / TICK_HZ, () => {
+      if (this.phase !== "playing" || this.paused) { this.lastTickAt = null; return; }
+      const now = Date.now(), dtMs = 1000 / TICK_HZ;
+      const elapsed = this.lastTickAt ? now - this.lastTickAt : dtMs;
+      const n = Math.min(15, Math.max(1, Math.floor(elapsed / dtMs)));
+      this.lastTickAt = this.lastTickAt ? Math.max(now - dtMs * 2, this.lastTickAt + n * dtMs) : now;
+      for (let i = 0; i < n && this.phase === "playing" && !this.paused; i++) this.step();
+    });
   }
 
   step() {
@@ -288,7 +328,15 @@ export class ArenaRoom extends BaseRoom {
     }
     const progression = {};
     try { const res = entries.length && this.lobby?.onResults ? await this.lobby.onResults(entries.map(({ userId, entry }) => ({ userId, entry }))) : []; for (const r of res || []) { const e = entries.find(x => x.userId === r.userId); if (e) progression[e.slot] = r; } } catch (err) { console.error("[arena] résultats", err); }
-    this.results = { score: [...sim.score], ratings, mvp, stats: sim.stats, slots: this.slotInfo(), teams: this.teams, progression };
+    const bySlot = {};
+    for (const s of this.slots) {
+      if (!s.identity) continue;
+      const a = this.acc[s.identity] || zero;
+      const pickDom = getPlayer(s.pick || s.charId)?.domaine;
+      const domaines = [...new Set([...(pickDom ? [pickDom] : []), ...(a.domaines || [])])];
+      bySlot[s.slot] = { goals: a.goals, assists: a.assists, saves: a.saves, tackles: a.tackles, shots: a.shots, powerups: a.powerups, mvp: mvpId ? mvpId === s.identity : mvp === s.slot, domaines, scorerDomaines: a.scorerDomaines || [] };
+    }
+    this.results = { score: [...sim.score], ratings, mvp, stats: sim.stats, personal: bySlot, slots: this.slotInfo(), teams: this.teams, progression };
     this.broadcast({ t: "a.end", ...this.results });
     this.broadcastState();
     this.after(10 * 60 * 1000, () => this.lobby?.closeRoom(this));

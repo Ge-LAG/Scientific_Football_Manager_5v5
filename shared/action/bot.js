@@ -74,10 +74,10 @@ export class ArenaBrain {
     // ── J'ai le ballon ──
     if (owner === p) return this.withBall(p, inp, gx, f, mates, opps);
 
-    // ── Ballon libre : le mieux placé de chaque équipe y va ──
+    // ── Ballon libre : le mieux placé de chaque équipe y va (un humain immobile n'empêche pas un bot d'y aller) ──
     if (!owner) {
       const t = this.interceptPoint(p);
-      const chaser = sim.players.filter(q => q.team === p.team && !sim.isKeeper(q)).map(q => ({ q, d: hyp(q.x - b.x, q.z - b.z) })).sort((a, c) => a.d - c.d)[0];
+      const chaser = sim.players.filter(q => q.team === p.team && !sim.isKeeper(q) && (!q.human || hyp(q.vx, q.vz) > 0.8)).map(q => ({ q, d: hyp(q.x - b.x, q.z - b.z) })).sort((a, c) => a.d - c.d)[0];
       if (chaser && chaser.q === p) { this.steer(inp, p, t.x, t.z, true); inp.aim = Math.atan2(t.z - p.z, t.x - p.x); return inp; }
       return this.support(p, inp, f, gx, ownX, b, true);
     }
@@ -86,7 +86,7 @@ export class ArenaBrain {
     if (owner.team === p.team) return this.support(p, inp, f, gx, ownX, owner, false);
 
     // ── L'adversaire a le ballon : presser / couvrir / marquer ──
-    const field = sim.players.filter(q => q.team === p.team && !sim.isKeeper(q));
+    const field = sim.players.filter(q => q.team === p.team && !sim.isKeeper(q) && (!q.human || q.pressing || hyp(q.vx, q.vz) > 1.2));
     const ranked = field.map(q => ({ q, d: hyp(q.x - owner.x, q.z - owner.z) })).sort((a, c) => a.d - c.d);
     const d = hyp(owner.x - p.x, owner.z - p.z);
     if (ranked[0].q === p) {
