@@ -1,0 +1,19 @@
+/* Sous-titres du commentaire (W-041) : bas de l'écran au-dessus de la jauge de tir et de la barre d'équipe ;
+   sur téléphone, sous le score (les commandes tactiles occupent le bas). */
+.ll-subs { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); width: min(720px, 72vw); display: flex; justify-content: center; pointer-events: none; }
+.ll-subs-line { margin: 0; display: flex; gap: 8px; align-items: flex-start; padding: 8px 14px; border-radius: 12px; background: rgba(5, 8, 20, .8); border: 1px solid rgba(0, 240, 255, .25); color: #fff; font-size: 16px; font-weight: 600; line-height: 1.35; text-align: center; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); box-shadow: 0 6px 20px rgba(0, 0, 0, .35); animation: ll-subs-in .18s ease-out; overflow-wrap: anywhere; }
+.ll-subs-line.big { border-color: rgba(184, 255, 0, .55); }
+.ll-subs-mic { opacity: .8; flex: none; }
+@keyframes ll-subs-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* largeurs moyennes : jamais sur la mini-carte (bas gauche, x 16-184 px, 100-200 px du bas) — boîte centrée qui
+   s'arrête à 200 px des bords ; trop étroite (< 820 px), elle passe au-dessus de la mini-carte */
+@media (min-width: 681px) and (max-width: 1099px) { .ll-subs { width: calc(100vw - 400px); } }
+@media (min-width: 681px) and (max-width: 819px) { .ll-subs { bottom: 212px; width: calc(100vw - 64px); } }
+@media (max-width: 680px) {
+  .ll-subs { bottom: auto; top: 116px; width: calc(100vw - 32px); }
+  .ll-subs-line { font-size: 14px; padding: 6px 10px; }
+}
+/* cadre du terrain du Manager (2D ou 3D) : en bas du cadre, quelle que soit la largeur */
+.ll-subs.in-pitch { bottom: 10px; top: auto; width: calc(100% - 24px); max-width: 720px; }
+.ll-subs.concealed { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .ll-subs-line { animation: none; } }

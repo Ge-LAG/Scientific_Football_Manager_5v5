@@ -1,6 +1,8 @@
 // Session joueur : compte (pseudo + mot de passe, jeton), club, préférences, connexion de jeu active.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createLocalConnection, createWsConnection } from "../net/connection.js";
+import { useAudioSettingsSync } from "../audio/lazy.js"; // pile audio chargée à la demande (hors paquet initial)
+import { withAudioDefaults } from "../audio/settings.js";
 
 const SessionCtx = createContext(null);
 const ls = {
@@ -9,7 +11,17 @@ const ls = {
 };
 
 export const DEFAULT_CLUB = { name: "Labo Alpha", colors: ["#00f0ff", "#0a0a12"], crest: "🧬", formation: "2-2", strategy: "equilibre" };
-export const DEFAULT_SETTINGS = { volume: 0.7, quality: "auto", adaptiveQuality: true, sensitivity: 1, invertY: false, camera: "near", showHelp: true, voice: true, hints: true };
+export const DEFAULT_SETTINGS = {
+  volume: 0.7, quality: "auto", adaptiveQuality: true, sensitivity: 1, invertY: false, camera: "near", showHelp: true, voice: true, hints: true,
+  // audio (W-058) : `volume` reste le volume général ; volumes par bus, sourdine (touche M en match), onglet masqué,
+  // mode réduit (null = suit les effets réduits)
+  muted: false, muteWhenHidden: true, reducedAudio: null, audio: { music: 0.5, sfx: 0.9, crowd: 0.8, ui: 0.6, voice: 0.9 },
+  // commentaire (W-041) : `voice` = voix du commentateur, sous-titres, débit, voix choisie par langue (voiceURI,
+  // null = la mieux classée) ; répliques des joueurs (W-059) : "off" | "few" | "all"
+  subtitles: true, voiceRate: 1.1, voiceFr: null, voiceEn: null, barks: "few",
+};
+// réglages enregistrés par une version antérieure : les volumes par bus absents prennent leur valeur par défaut
+const loadSettings = s => withAudioDefaults(s, DEFAULT_SETTINGS);
 
 async function api(path, { method = "GET", body, token } = {}) {
   const r = await fetch(path, { method, headers: { ...(body ? { "content-type": "application/json" } : {}), ...(token ? { authorization: "Bearer " + token } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -22,7 +34,7 @@ export function SessionProvider({ children }) {
   const [token, setToken] = useState(() => ls.get("ll.token"));
   const [user, setUser] = useState(null);
   const [club, setClubState] = useState(() => ls.get("ll.club", DEFAULT_CLUB));
-  const [settings, setSettingsState] = useState(() => ({ ...DEFAULT_SETTINGS, ...ls.get("ll.settings", {}) }));
+  const [settings, setSettingsState] = useState(() => loadSettings(ls.get("ll.settings", {})));
   const [guestName, setGuestNameState] = useState(() => ls.get("ll.guestName", ""));
   // personnalisation de SES scientifiques : apparence (visible de tous) et 2 power-ups emportés
   const [looks, setLooksState] = useState(() => ls.get("ll.looks", {}));
@@ -58,6 +70,7 @@ export function SessionProvider({ children }) {
 
   const setClub = useCallback(c => { setClubState(c); ls.set("ll.club", c); if (token) api("/api/me", { method: "PATCH", token, body: { club: toServerClub(c) } }).catch(() => {}); }, [token]);
   const setSettings = useCallback(patch => setSettingsState(s => { const n = { ...s, ...patch }; ls.set("ll.settings", n); return n; }), []);
+  useAudioSettingsSync(settings, setSettings); // moteur audio unique : mixage, sourdine (touche M) persistée
   const setGuestName = useCallback(n => { setGuestNameState(n); ls.set("ll.guestName", n); }, []);
 
   // profil du compte : le serveur fait foi s'il a des données, sinon on y envoie les préférences locales

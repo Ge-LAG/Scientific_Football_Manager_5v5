@@ -1,0 +1,886 @@
+{
+ "licence": "CC0-1.0",
+ "policy": "Uniquement des sons dont la page source indique CC0 / Creative Commons 0 au moment du téléchargement (Kenney.nl, freesound.org, OpenGameArt.org). Attribution non requise, conservée pour la traçabilité (TD-005).",
+ "generator": "scripts/audio-build.mjs",
+ "ids": {
+  "crowd.excited": [
+   {
+    "file": "crowd/excited_1.mp3",
+    "title": "AF Crowd Cheer LOOP .wav",
+    "author": "mglennsound",
+    "source": "https://freesound.org/people/mglennsound/sounds/678544/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "77765a7ec1439e63527e22d323e9699c97c8cd6ce010c310ef5843179f95f402",
+    "edit": "extrait 2–15.5 s, boucle (fondu enchaîné 1.5 s, 12 s), -20 LUFS, stéréo 80 kb/s",
+    "bytes": 120480,
+    "duration": 12,
+    "channels": 2,
+    "loop": true
+   }
+  ],
+  "crowd.ooh": [
+   {
+    "file": "crowd/ooh_1.mp3",
+    "title": "Soccer stadium Oehh.wav",
+    "author": "Sandermotions",
+    "source": "https://freesound.org/people/Sandermotions/sounds/494362/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "1c75d7dcb4833427e7a403275f9dda815c3e8e3a19f723e892d2bf46dd882768",
+    "edit": "extrait 2.9–5.5 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 21312,
+    "duration": 2.6,
+    "channels": 1
+   },
+   {
+    "file": "crowd/ooh_2.mp3",
+    "title": "Crowd yelling huuuuu (60k persons) during a soccer game in Brazil",
+    "author": "felix.blume",
+    "source": "https://freesound.org/people/felix.blume/sounds/612131/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "e3feaa9134f69db9ad01c13ba851e4f44d7ede0748bb3596e8ca82f58f1a51d6",
+    "edit": "extrait 31–34.2 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 26112,
+    "duration": 3.2,
+    "channels": 1
+   }
+  ],
+  "crowd.aww": [
+   {
+    "file": "crowd/aww_1.mp3",
+    "title": "crowd `oh - - disappointed.mp3",
+    "author": "mrrap4food",
+    "source": "https://freesound.org/people/mrrap4food/sounds/619007/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "ab4324ebc6b6f96846df7da0ef6c15471207f353d0621d039a0e77e30d512357",
+    "edit": "extrait 0.3–2 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 14016,
+    "duration": 1.7,
+    "channels": 1
+   },
+   {
+    "file": "crowd/aww_2.mp3",
+    "title": "AF Crowd Oof Wince 1.wav",
+    "author": "mglennsound",
+    "source": "https://freesound.org/people/mglennsound/sounds/678666/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "1bcd53f6803d9c90de43c311ec78357f3afbc845c4d7045e56f0b9cb9d4f98b8",
+    "edit": "extrait 0.1–2.9 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 22848,
+    "duration": 2.8,
+    "channels": 1
+   }
+  ],
+  "ref.whistle": [
+   {
+    "file": "ref/whistle_1.mp3",
+    "title": "metal whistle.wav",
+    "author": "strongbot",
+    "source": "https://freesound.org/people/strongbot/sounds/568995/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "f2a730ed5678fa0958a291fe934b5c1dda0324a9324a92da845932a3bba67812",
+    "edit": "extrait 12.68–13.63 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 8064,
+    "duration": 0.95,
+    "channels": 1
+   },
+   {
+    "file": "ref/whistle_2.mp3",
+    "title": "metal whistle.wav",
+    "author": "strongbot",
+    "source": "https://freesound.org/people/strongbot/sounds/568995/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "f2a730ed5678fa0958a291fe934b5c1dda0324a9324a92da845932a3bba67812",
+    "edit": "extrait 6.7–7.48 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 6720,
+    "duration": 0.78,
+    "channels": 1
+   },
+   {
+    "file": "ref/whistle_3.mp3",
+    "title": "Referee whistle sound.wav",
+    "author": "Rosa-Orenes256",
+    "source": "https://freesound.org/people/Rosa-Orenes256/sounds/538422/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "1bc56409d3439a16fd54bc8fa83affb7e2bc69519b15ac49979d924e895910bf",
+    "edit": "extrait 0–0.52 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 4608,
+    "duration": 0.52,
+    "channels": 1
+   }
+  ],
+  "ball.kick": [
+   {
+    "file": "ball/kick_1.mp3",
+    "title": "Soccer Ball Kick",
+    "author": "bittermelonheart",
+    "source": "https://freesound.org/people/bittermelonheart/sounds/555042/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "7b5b6bd8f7567832c98f030e94783dba04108d74fef42fb24d5b2bbf1abb3949",
+    "edit": "extrait 0.02–0.32 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 2880,
+    "duration": 0.3,
+    "channels": 1
+   },
+   {
+    "file": "ball/kick_2.mp3",
+    "title": "Soccer ball kick",
+    "author": "Luisa_Sanchez",
+    "source": "https://freesound.org/people/Luisa_Sanchez/sounds/813402/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "ca6060707caaf4bc7603363b681086e2bc33a4807e5151c506c5f0ee9f6e6366",
+    "edit": "extrait 0.57–0.92 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 3264,
+    "duration": 0.35,
+    "channels": 1
+   },
+   {
+    "file": "ball/kick_3.mp3",
+    "title": "Soccer ball kick",
+    "author": "Luisa_Sanchez",
+    "source": "https://freesound.org/people/Luisa_Sanchez/sounds/813402/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "ca6060707caaf4bc7603363b681086e2bc33a4807e5151c506c5f0ee9f6e6366",
+    "edit": "extrait 1.93–2.33 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 3648,
+    "duration": 0.4,
+    "channels": 1
+   }
+  ],
+  "ball.pass": [
+   {
+    "file": "ball/pass_1.mp3",
+    "title": "Ball Kick",
+    "author": "Nicolas4677",
+    "source": "https://freesound.org/people/Nicolas4677/sounds/446639/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "e7ffb0cb9f9daa3a963a5b1f9576591759fa6f7cb3ecbe454ffae2383338d28c",
+    "edit": "extrait 0.06–0.38 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 3072,
+    "duration": 0.32,
+    "channels": 1
+   },
+   {
+    "file": "ball/pass_2.mp3",
+    "title": "Soccer Kick.wav",
+    "author": "musita182",
+    "source": "https://freesound.org/people/musita182/sounds/261267/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "a3528faad72f837bf06a9bc2f52a5a38d0df2fcf6346c2af2f198bd1069a725c",
+    "edit": "extrait 0.055–0.355 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 2880,
+    "duration": 0.3,
+    "channels": 1
+   }
+  ],
+  "ball.glass": [
+   {
+    "file": "ball/glass_1.mp3",
+    "title": "Impact Sounds — impactGlass_light_000.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "d750cf88097d0c3e69920e6e14496e1444e1a9da01aa4cca8f5ec8cb44c57b4f",
+    "edit": "extrait 0–0.22 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 2304,
+    "duration": 0.21,
+    "channels": 1
+   },
+   {
+    "file": "ball/glass_2.mp3",
+    "title": "Impact Sounds — impactGlass_medium_000.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "9252d50bfb85edb17d6073c4a7806e10cdb9de56d3dbfc93a4b9727146d2df6d",
+    "edit": "extrait 0–0.32 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 3072,
+    "duration": 0.31,
+    "channels": 1
+   },
+   {
+    "file": "ball/glass_3.mp3",
+    "title": "Impact Sounds — impactGlass_heavy_000.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "b44b39a940e8948e74b9bd3776bff980df43cf220abdaf0d467dc4c43c0244a5",
+    "edit": "extrait 0–0.24 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 2304,
+    "duration": 0.23,
+    "channels": 1
+   }
+  ],
+  "ball.post": [
+   {
+    "file": "ball/post_1.mp3",
+    "title": "hit - metallic - basketball hoop pipe 01.wav",
+    "author": "Anthousai",
+    "source": "https://freesound.org/people/Anthousai/sounds/406490/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "3cd54e4b3515b23241ded1f1d65ef86a6fa3d514a38ba358d009d025e4b847c3",
+    "edit": "extrait 0–1.2 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 9984,
+    "duration": 1.2,
+    "channels": 1
+   },
+   {
+    "file": "ball/post_2.mp3",
+    "title": "Impact Sounds — impactMetal_heavy_001.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "83554049f81f4db9209379e103c30bfa63f65c42189a03f300b045c2c82e23ae",
+    "edit": "extrait 0–0.36 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 3264,
+    "duration": 0.35,
+    "channels": 1
+   }
+  ],
+  "ball.net": [
+   {
+    "file": "ball/net_1.mp3",
+    "title": "soccer net",
+    "author": "Luisa_Sanchez",
+    "source": "https://freesound.org/people/Luisa_Sanchez/sounds/816989/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "d06264a41ee5eab42bcb2588ca041592f3b8b11c50bfaa2a4b1836266659f44e",
+    "edit": "extrait 0.12–0.72 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 5184,
+    "duration": 0.6,
+    "channels": 1
+   },
+   {
+    "file": "ball/net_2.mp3",
+    "title": "Soccer net",
+    "author": "Luisa_Sanchez",
+    "source": "https://freesound.org/people/Luisa_Sanchez/sounds/813410/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "094928cab68000fc6114b50a64e54a132260fb7b7656c5c12c435a4a2342edee",
+    "edit": "extrait 1.35–1.95 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 5184,
+    "duration": 0.6,
+    "channels": 1
+   }
+  ],
+  "crowd.applause": [
+   {
+    "file": "crowd/applause_1.mp3",
+    "title": "AF Crowd Cheer Clapping Natural Ending.wav",
+    "author": "mglennsound",
+    "source": "https://freesound.org/people/mglennsound/sounds/678543/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "72f8061dddc5352e786d71384d946f1a9bc3cf5d8080beb454259c601b654b0b",
+    "edit": "extrait 13–19 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 48384,
+    "duration": 6,
+    "channels": 1
+   },
+   {
+    "file": "crowd/applause_2.mp3",
+    "title": "AF Crowd Cheer Clapping Natural Ending.wav",
+    "author": "mglennsound",
+    "source": "https://freesound.org/people/mglennsound/sounds/678543/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "72f8061dddc5352e786d71384d946f1a9bc3cf5d8080beb454259c601b654b0b",
+    "edit": "extrait 20–26 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 48384,
+    "duration": 6,
+    "channels": 1
+   }
+  ],
+  "crowd.boo": [
+   {
+    "file": "crowd/boo_1.mp3",
+    "title": "AF Crowd Boo Hiss LOOP.wav",
+    "author": "mglennsound",
+    "source": "https://freesound.org/people/mglennsound/sounds/678538/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "55eb931d5eabfcd3ed3924cb7d90e67b9f3bce337ffd7c26f4246013184b29d6",
+    "edit": "extrait 0–4.5 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 36480,
+    "duration": 4.5,
+    "channels": 1
+   }
+  ],
+  "crowd.whistles": [
+   {
+    "file": "crowd/whistles_1.mp3",
+    "title": "WHSTMisc_Crowd Whistling With Pitch Movement",
+    "author": "ShangusBurger",
+    "source": "https://freesound.org/people/ShangusBurger/sounds/764356/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "3846a83d3dd5dd49455d164c7425160956f2a363ca0777a67af49b82361226a3",
+    "edit": "extrait 1–6 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 40512,
+    "duration": 5,
+    "channels": 1
+   }
+  ],
+  "crowd.claps": [
+   {
+    "file": "crowd/claps_1.mp3",
+    "title": "crowd clap rhythmic.wav",
+    "author": "johnnyguitar01",
+    "source": "https://freesound.org/people/johnnyguitar01/sounds/424793/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "7e25699488e671e3e8920e4990e6f05dba890dd00ebe7fa22d01fed7ce4b3462",
+    "edit": "extrait 0–5 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 40512,
+    "duration": 5,
+    "channels": 1
+   }
+  ],
+  "keeper.catch": [
+   {
+    "file": "keeper/catch_1.mp3",
+    "title": "Glove Catch 12 FF003.aif",
+    "author": "martinimeniscus",
+    "source": "https://freesound.org/people/martinimeniscus/sounds/164536/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "167d0a5cfe20df2847256590d1bbf7f5d14e66f1ec84f268b1951b1eca6b360b",
+    "edit": "extrait 0.24–0.64 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 3648,
+    "duration": 0.4,
+    "channels": 1
+   },
+   {
+    "file": "keeper/catch_2.mp3",
+    "title": "Catching a baseball glove",
+    "author": "Luisa_Sanchez",
+    "source": "https://freesound.org/people/Luisa_Sanchez/sounds/813394/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "2ea99d38dd73ec6e00db5442f8ed8791f8afda504bd243dd9206a0ebe846a3d1",
+    "edit": "extrait 1.07–1.47 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 3648,
+    "duration": 0.4,
+    "channels": 1
+   }
+  ],
+  "keeper.punch": [
+   {
+    "file": "keeper/punch_1.mp3",
+    "title": "Impact Sounds — impactPunch_heavy_000.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "b33a8f14068aec24ec69ba85e5e87fdc41228975f6a1a3e44a6e7d6fc3d9f8d8",
+    "edit": "extrait 0.005–0.405 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 3648,
+    "duration": 0.4,
+    "channels": 1
+   },
+   {
+    "file": "keeper/punch_2.mp3",
+    "title": "Impact Sounds — impactPunch_heavy_001.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "f92f5cb6ba4ff2766497292ffd90865654317eeca976f5652e0708dbdcdc0dd9",
+    "edit": "extrait 0.004–0.364 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 3264,
+    "duration": 0.36,
+    "channels": 1
+   }
+  ],
+  "body.thud": [
+   {
+    "file": "body/thud_1.mp3",
+    "title": "Impact Sounds — impactSoft_heavy_000.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "49e7ca88743fca974bb8676ea138b751cfd8f9033b5e7af8736c2a215d6edbc1",
+    "edit": "extrait 0–0.42 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 3840,
+    "duration": 0.41,
+    "channels": 1
+   },
+   {
+    "file": "body/thud_2.mp3",
+    "title": "Impact Sounds — impactSoft_heavy_001.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/impact-sounds",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "4d0096364ba9e46119d2ff6df493fdc101bd2e1efae061da5e5f77a53b3fdcb6",
+    "edit": "extrait 0–0.46 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 4224,
+    "duration": 0.45,
+    "channels": 1
+   }
+  ],
+  "pu.shot": [
+   {
+    "file": "pu/shot_1.mp3",
+    "title": "Sci-Fi Sounds — laserLarge_000.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/sci-fi-sounds",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "a56d95794cd732d6c2d66ce488c14cf557fe526c282897c9a77675c2bd9b77e6",
+    "edit": "extrait 0–0.45 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 4032,
+    "duration": 0.45,
+    "channels": 1
+   }
+  ],
+  "pu.pass": [
+   {
+    "file": "pu/pass_1.mp3",
+    "title": "Digital Audio — threeTone1.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/digital-audio",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "bdf21eb12e65507f091d074886fdac820e1ccae51d060caa168e5567acadb84b",
+    "edit": "extrait 0.08–0.6 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 4608,
+    "duration": 0.52,
+    "channels": 1
+   }
+  ],
+  "pu.shield": [
+   {
+    "file": "pu/shield_1.mp3",
+    "title": "Sci-Fi Sounds — forceField_000.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/sci-fi-sounds",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "c2916f2a062c8ddd1aca2826d134fe90847037db31342726ffb0f9097afe339c",
+    "edit": "extrait 0–0.72 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 6144,
+    "duration": 0.72,
+    "channels": 1
+   }
+  ],
+  "pu.move": [
+   {
+    "file": "pu/move_1.mp3",
+    "title": "Digital Audio — phaserUp2.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/digital-audio",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "8f158744623b8d7a6d68aec5ba0716b8edd76a7461646071120c81f81dc54792",
+    "edit": "extrait 0.08–0.4 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 3072,
+    "duration": 0.32,
+    "channels": 1
+   }
+  ],
+  "pu.team": [
+   {
+    "file": "pu/team_1.mp3",
+    "title": "Digital Audio — powerUp1.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/digital-audio",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "8c361b624b560c0bc30ea3063b71212bc30caebf425c9df2481c13b25561485c",
+    "edit": "extrait 0.09–1.05 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 8064,
+    "duration": 0.96,
+    "channels": 1
+   }
+  ],
+  "pu.slowAura": [
+   {
+    "file": "pu/slow_1.mp3",
+    "title": "Digital Audio — phaserDown1.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/digital-audio",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "d2d046cd0247045f8819905fc9719a7237ccbd590b3128ce58a61a81f50d208b",
+    "edit": "extrait 0.11–0.48 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 3456,
+    "duration": 0.36,
+    "channels": 1
+   }
+  ],
+  "pu.shockwave": [
+   {
+    "file": "pu/shockwave_1.mp3",
+    "title": "Sci-Fi Sounds — lowFrequency_explosion_000.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/sci-fi-sounds",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "3cb48d86dab63140cfb9aaeea4d4a6846abaca5831d157d8adbec0490da26343",
+    "edit": "extrait 0.03–1.3 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 10560,
+    "duration": 1.27,
+    "channels": 1
+   }
+  ],
+  "pu.generic": [
+   {
+    "file": "pu/generic_1.mp3",
+    "title": "Digital Audio — powerUp2.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/digital-audio",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "83786b43d828a399e14ac20604b63a60ca05385977f5477d00304c2adc696204",
+    "edit": "extrait 0.11–0.32 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 2112,
+    "duration": 0.21,
+    "channels": 1
+   }
+  ],
+  "ui.click": [
+   {
+    "file": "ui/click.mp3",
+    "title": "Interface Sounds — click_002.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/interface-sounds",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "adcd1f4adc35f1b41bc1b5bbefeff7aa44f2f3f0d96d3199b544140c7c1e761c",
+    "edit": "extrait 0–0.03 s, crête -3 dBFS, mono 48 kb/s",
+    "bytes": 480,
+    "duration": 0.01,
+    "channels": 1
+   }
+  ],
+  "ui.hover": [
+   {
+    "file": "ui/hover.mp3",
+    "title": "Interface Sounds — tick_002.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/interface-sounds",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "869442f54214be902ec7437f79e400dc91c1bfd90d18a6dd2d5b7e41ffbf457b",
+    "edit": "extrait 0–0.03 s, crête -3 dBFS, mono 48 kb/s",
+    "bytes": 480,
+    "duration": 0.02,
+    "channels": 1
+   }
+  ],
+  "ui.confirm": [
+   {
+    "file": "ui/confirm.mp3",
+    "title": "Interface Sounds — confirmation_001.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/interface-sounds",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "063564703b6094d70718a3e787a55cc9141611e4ecd6b6637f8828f79b4a8c3a",
+    "edit": "extrait 0–0.29 s, crête -3 dBFS, mono 48 kb/s",
+    "bytes": 2208,
+    "duration": 0.28,
+    "channels": 1
+   }
+  ],
+  "ui.back": [
+   {
+    "file": "ui/back.mp3",
+    "title": "Interface Sounds — back_002.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/interface-sounds",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "61581c58194e3f19f531072edabbc344204c7e0a2887b8ededce4357bcf09195",
+    "edit": "extrait 0–0.07 s, crête -3 dBFS, mono 48 kb/s",
+    "bytes": 768,
+    "duration": 0.06,
+    "channels": 1
+   }
+  ],
+  "ui.toggle": [
+   {
+    "file": "ui/toggle.mp3",
+    "title": "Interface Sounds — toggle_002.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/interface-sounds",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "1f564f5520cfa0764028ce245ad97599d3ece8f0ab504554c403af92ac72b900",
+    "edit": "extrait 0–0.11 s, crête -3 dBFS, mono 48 kb/s",
+    "bytes": 1056,
+    "duration": 0.1,
+    "channels": 1
+   }
+  ],
+  "ui.error": [
+   {
+    "file": "ui/error.mp3",
+    "title": "Interface Sounds — error_004.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/interface-sounds",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "0b574cea597d96507e782ae9764f88482ce49f46e931e57054bf7150047f2d69",
+    "edit": "extrait 0–0.1 s, crête -3 dBFS, mono 48 kb/s",
+    "bytes": 1056,
+    "duration": 0.09,
+    "channels": 1
+   }
+  ],
+  "music.menu": [
+   {
+    "file": "music/menu.mp3",
+    "title": "Midnight Drive",
+    "author": "congusbongus",
+    "source": "https://opengameart.org/content/midnight-drive",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "midnight_drive.ogg de la page",
+    "sourceSha256": "0cec2b4468bd7e6ebc9ad0de21cdba7ada6260680d1c9e05bc8f5c733cf3e23f",
+    "edit": "extrait 0–160 s, -16 LUFS, stéréo 112 kb/s",
+    "bytes": 2240730,
+    "duration": 160,
+    "channels": 2
+   }
+  ],
+  "music.win": [
+   {
+    "file": "music/win.mp3",
+    "title": "Music Jingles — Steel jingles/jingles_STEEL02.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/music-jingles",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "891c2b48d3586744b38be18b8c5a35f46ac30fe06efb48f70f3f5528a0cec0c3",
+    "edit": "extrait 0.015–1.315 s, crête -3 dBFS, stéréo 96 kb/s",
+    "bytes": 16300,
+    "duration": 1.3,
+    "channels": 2
+   }
+  ],
+  "music.lose": [
+   {
+    "file": "music/lose.mp3",
+    "title": "Music Jingles — Steel jingles/jingles_STEEL07.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/music-jingles",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "206b5cb18870c1faa393047cb857eda28441b9682380c9eb5910119ea04c2ece",
+    "edit": "extrait 0–1.5 s, crête -3 dBFS, stéréo 96 kb/s",
+    "bytes": 18808,
+    "duration": 1.5,
+    "channels": 2
+   }
+  ],
+  "music.draw": [
+   {
+    "file": "music/draw.mp3",
+    "title": "Music Jingles — Steel jingles/jingles_STEEL13.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/music-jingles",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "1eddde22f0894c2267d558198d7fbfb289423929d0a060a3c4f5e1b6ab83be49",
+    "edit": "extrait 0.03–1.05 s, crête -3 dBFS, stéréo 96 kb/s",
+    "bytes": 13165,
+    "duration": 1.02,
+    "channels": 2
+   }
+  ],
+  "music.levelup": [
+   {
+    "file": "music/levelup.mp3",
+    "title": "Music Jingles — Steel jingles/jingles_STEEL10.ogg",
+    "author": "Kenney (kenney.nl)",
+    "source": "https://kenney.nl/assets/music-jingles",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "pack ZIP officiel (License.txt : CC0)",
+    "sourceSha256": "88a6645658b15dc327a2377ca7354e364625f081cd6ff9fda0b46dc54f664b71",
+    "edit": "extrait 0–0.91 s, crête -3 dBFS, stéréo 96 kb/s",
+    "bytes": 11598,
+    "duration": 0.9,
+    "channels": 2
+   }
+  ]
+ },
+ "held": {
+  "crowd.bed": [
+   {
+    "file": "crowd/bed_1.mp3",
+    "title": "CRWDReac-SOCCER_Millerntor Stadium Crowd Reaction Mood Waves 01",
+    "author": "itmightgetloud",
+    "source": "https://freesound.org/people/itmightgetloud/sounds/829456/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "41b928d988ea51bfdc75376eae09ea5d98eeeead5b8fae82bf0beda2af870ca4",
+    "edit": "extrait 200–217.5 s, boucle (fondu enchaîné 1.5 s, 16 s), -23 LUFS, stéréo 80 kb/s",
+    "bytes": 160560,
+    "duration": 16,
+    "channels": 2,
+    "loop": true,
+    "status": "écoute PO requise avant publication",
+    "reason": "Enregistrement du Millerntor (FC St. Pauli) : la licence CC0 couvre l'enregistrement, pas une musique diffusée par la sono ni un chant reconnaissable captés par le micro. Contrôle de périodicité seul (scripts/audio-screen.mjs : rien dans les ~9 LU du lit, en deçà non exclu) ; aucune écoute. Hors du jeu (dossier assets-held, non empaqueté) jusqu'à l'écoute du PO."
+   }
+  ],
+  "crowd.roar": [
+   {
+    "file": "crowd/roar_1.mp3",
+    "title": "CRWDReac-SOCCER_Millerntor Stadium Crowd Reaction Excited 01",
+    "author": "itmightgetloud",
+    "source": "https://freesound.org/people/itmightgetloud/sounds/829453/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "71acd26f6bccdacb1c30d4cb299ff400917dec2856adc3c9414a8609d04acfdc",
+    "edit": "extrait 0.25–6 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 46464,
+    "duration": 5.75,
+    "channels": 1,
+    "status": "écoute PO requise avant publication",
+    "reason": "Enregistrement du Millerntor (FC St. Pauli) : la licence CC0 couvre l'enregistrement, pas une musique diffusée par la sono ni un chant reconnaissable captés par le micro. Contrôle de périodicité seul (scripts/audio-screen.mjs : rien dans les ~9 LU du lit, en deçà non exclu) ; aucune écoute. Hors du jeu (dossier assets-held, non empaqueté) jusqu'à l'écoute du PO."
+   },
+   {
+    "file": "crowd/roar_2.mp3",
+    "title": "CRWDReac-SOCCER_Millerntor Stadium Crowd Reaction Excited 01",
+    "author": "itmightgetloud",
+    "source": "https://freesound.org/people/itmightgetloud/sounds/829453/",
+    "licence": "CC0-1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloaded": "2026-10-19",
+    "original": "aperçu HQ MP3 de la page",
+    "sourceSha256": "71acd26f6bccdacb1c30d4cb299ff400917dec2856adc3c9414a8609d04acfdc",
+    "edit": "extrait 7–13.2 s, crête -3 dBFS, mono 64 kb/s",
+    "bytes": 50112,
+    "duration": 6.2,
+    "channels": 1,
+    "status": "écoute PO requise avant publication",
+    "reason": "Enregistrement du Millerntor (FC St. Pauli) : la licence CC0 couvre l'enregistrement, pas une musique diffusée par la sono ni un chant reconnaissable captés par le micro. Contrôle de périodicité seul (scripts/audio-screen.mjs : rien dans les ~9 LU du lit, en deçà non exclu) ; aucune écoute. Hors du jeu (dossier assets-held, non empaqueté) jusqu'à l'écoute du PO."
+   }
+  ]
+ }
+}

@@ -1,8 +1,13 @@
+import { lazy, Suspense } from "react";
 import { useI18n, LANGS } from "../i18n/index.jsx";
 import { useSession } from "../store/session.jsx";
 import { reducedFxOn } from "../ui/reducedFx.js";
 import { Card, Kicker, Seg } from "../ui/components.jsx";
 import { ControlsPanel } from "../ui/ControlsPanel.jsx";
+import { reloadOnChunkError } from "../net/reload.js";
+
+// carte Audio chargée à la demande : la pile audio (moteur, voix) reste hors du paquet initial
+const AudioSettingsCard = lazy(() => import("../audio/AudioSettingsCard.jsx").then(m => ({ default: m.AudioSettingsCard })).catch(reloadOnChunkError));
 
 export default function Settings({ navigate }) {
   const { t, lang, setLang } = useI18n();
@@ -16,10 +21,7 @@ export default function Settings({ navigate }) {
         <p className="tiny muted mt8">{t("settings.languageNote")}</p>
       </Card>
       <Card className="mb16">
-        <Kicker>🔊 {t("settings.audio")}</Kicker>
-        <label className="label" htmlFor="vol">{t("settings.volume")} — {Math.round(settings.volume * 100)} %</label>
-        <input id="vol" className="range" type="range" min="0" max="1" step="0.05" value={settings.volume} onChange={e => setSettings({ volume: +e.target.value })} />
-        <div className="row mt16"><label className="row small"><input type="checkbox" checked={settings.voice !== false} onChange={e => setSettings({ voice: e.target.checked })} /> {t("settings.voice")}</label></div>
+        <Suspense fallback={<Kicker>🔊 {t("settings.audio")}</Kicker>}><AudioSettingsCard /></Suspense>
       </Card>
       <Card className="mb16">
         <Kicker>🖥️ {t("settings.graphics")}</Kicker>

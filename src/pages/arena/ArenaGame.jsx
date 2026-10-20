@@ -11,7 +11,10 @@ import { useBindings } from "../../ui/bindings.js";
 import { ACHIEVEMENTS } from "../../../shared/progression.js";
 import { recordMatchResult } from "../../store/challenges.js";
 import { MODULES, newCtx, track, loadTraining, saveTraining } from "./training.js";
-import { speak, stopSpeaking } from "../../audio/voice.js";
+import { useMatchCommentary } from "../../audio/useCommentary.js";
+import { Subtitles } from "../../audio/Subtitles.jsx";
+import { getAudioEngine } from "../../audio/engine.js";
+import { useMuteKey, useMatchCrowd } from "../../audio/useAudio.js";
 import { reducedFxOn } from "../../ui/reducedFx.js";
 import { Rematch } from "../../ui/Rematch.jsx";
 
@@ -36,6 +39,10 @@ export function ArenaGame({ room, init, end, onLeave }) {
   const isTouch = typeof window !== "undefined" && matchMedia("(pointer: coarse)").matches;
   const keys = useBindings();
   const spectator = mySlot == null;
+  const muteKey = useMuteKey(); // raccourci « couper le son » d'après les commandes réelles
+  // commentaire en direct (W-041) et répliques des joueurs (W-059) : file de priorités, sous-titres, bulles
+  const slotsRef = useRef(slots); slotsRef.current = slots;
+  const comm = useMatchCommentary({ t, lang, paused: !!room.paused, getSlots: () => slotsRef.current, teams: init.teams, onBubble: (slot, text, ms) => viewRef.current?.showBubble?.(slot, text, ms) });
   const [specCam, setSpecCam] = useState(settings.specCam || "auto"); const [follow, setFollow] = useState(-1);
   // aide des commandes : affichée 15 s au début (schéma clavier) ou tant que la souris n'est pas verrouillée ; F1 l'affiche / la masque
   const [helpOn, setHelpOn] = useState(true);
@@ -53,19 +60,20 @@ export function ArenaGame({ room, init, end, onLeave }) {
       onMenu: open => conn?.send({ t: "a.pause", on: open }), // le serveur ne suspend qu'en solo contre les bots
       onNotice: n => noticeRef.current?.(n),
       getRtt: () => conn?.rtt || 0,
-      onHud: h => { setHud(h); const ms = mySlotRef.current; if (h.me) { if (h.players[ms] && (h.players[ms].flags & 1)) done("sprint"); if (h.me.hasBall && h.phase === "play") done("control"); } },
+      onHud: h => { setHud(h); comm.hud(h); const ms = mySlotRef.current; if (h.me) { if (h.players[ms] && (h.players[ms].flags & 1)) done("sprint"); if (h.me.hasBall && h.phase === "play") done("control"); } },
       onEvent: ev => {
         const ms = mySlotRef.current;
         if (mod) for (const k of track(mod, ev, ms, s => slots[s]?.team ?? -1, ctxRef.current)) done(k);
         if (ev.type === "EMOTE_KEY") { game.send({ t: "emote", e: ["👏", "🔥", "😱", "😂", "GG"][ev.n - 1] }); return; }
         if (ev.local) return;
-        if (ev.type === "GOAL") { setBanner({ ev, at: Date.now() }); setTimeout(() => setBanner(null), 3000); if (ev.n) speak(narrText(ev.n, { joueur: getPlayer(init.slots[ev.slot]?.charId)?.nom || "" }, lang), lang, settingsRef.current.voice); }
+        comm.event(ev);
+        if (ev.type === "GOAL") { setBanner({ ev, at: Date.now() }); setTimeout(() => setBanner(null), 3000); }
         if (FEED_TYPES.has(ev.type)) setFeed(f => [...f.slice(-5), { ...ev, key: Math.random() }]);
       },
     });
     viewRef.current = v;
     const unlock = () => v.unlockAudio(); window.addEventListener("pointerdown", unlock); window.addEventListener("keydown", unlock);
-    return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); v.dispose(); viewRef.current = null; stopSpeaking(); };
+    return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); v.dispose(); viewRef.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { viewRef.current?.setSlots(slots); }, [slots]);
   // fin de match : souris libérée, Tab / Espace / manette rendus à l'écran de fin (Revanche, Retour)
@@ -76,7 +84,6 @@ export function ArenaGame({ room, init, end, onLeave }) {
   // changement de joueur (validé par le serveur) : la vue suit le nouveau joueur contrôlé
   const firstSlot = useRef(mySlot);
   useEffect(() => { viewRef.current?.setMySlot(mySlot); if (mySlot !== firstSlot.current) done("switch"); }, [mySlot]); // eslint-disable-line react-hooks/exhaustive-deps
-  const settingsRef = useRef(settings); settingsRef.current = settings;
   useEffect(() => { viewRef.current?.setSettings(settings); }, [settings]);
   useConnMessages(conn, m => {
     if (m.t === "a.snap") viewRef.current?.pushSnapshot(m.s, m.ev);
@@ -101,6 +108,10 @@ export function ArenaGame({ room, init, end, onLeave }) {
   };
   const myChar = mySlot != null ? getPlayer(slots[mySlot].charId) : null;
   const me = hud?.me; const menu = hud?.menu; const ended = room.phase === "ended";
+  // audio : la page tient la foule dès son montage ; à la fin, applaudissements, murmure puis silence (B5) — même
+  // montée directement sur l'écran de fin (rechargement, spectateur tardif) ; menu ouvert : son étouffé
+  useMatchCrowd(ended);
+  useEffect(() => { const a = getAudioEngine(); a.setMenuMuffle(!!menu && !ended); return () => a.setMenuMuffle(false); }, [menu, ended]);
   const T = init.teams;
   // coéquipiers pilotés par un bot : on peut en prendre le contrôle
   const mates = mySlot != null ? slots.filter(s => s.team === slots[mySlot].team) : [];
@@ -118,6 +129,7 @@ export function ArenaGame({ room, init, end, onLeave }) {
           <div className="c">{hud ? (hud.phase === "halftime" ? t("mr.halftime") : fmtSec(hud.clock)) : "--"}</div>
           <div className="s">{hud?.score?.[1] ?? 0}</div>
           <div className="t" style={{ color: T[1].color }}>{T[1].name}</div>
+          {settings.muted && <div className="c" role="img" title={t("arena.muted")} aria-label={t("arena.muted")}>🔇</div>}
         </div>
         {me && myChar && (
           <div className="hud-me">
@@ -189,6 +201,7 @@ export function ArenaGame({ room, init, end, onLeave }) {
         {emote && <div className="emote-float">{emote.e} <span className="small">{emote.from}</span></div>}
         {hud?.board && <Scoreboard slots={slots} hud={hud} teams={T} keyBoard={kbm("board")} />}
         {isTouch && viewRef.current && !ended && !spectator && <TouchControls touch={viewRef.current.touch} t={t} canSwitch={canSwitch} onMenu={() => viewRef.current?.setMenu(true)} />}
+        <Subtitles sub={comm.subtitle} label={t("comm.region")} concealed={!!menu || ended} />
         {(menu || ended) && (
           <div className="hud-menu">
             {ended && end ? <EndScreen end={end} slots={slots} mySlot={mySlot} training={room.opts.training} roomCode={room.code} onLeave={onLeave} again={() => { const kind = game.joined?.kind; const o = room.opts; onLeave(); if (kind === "local") setTimeout(() => game.create("local", "arena", { botLevel: o.botLevel, halfSeconds: o.halfSeconds, training: o.training, module: o.module }), 50); }} rematch={game.joined?.kind === "online" ? room.rematch : null} onRematch={() => game.send({ t: "a.rematch" })} onJoinRematch={code => game.send({ t: "room.join", code })} />
@@ -201,6 +214,8 @@ export function ArenaGame({ room, init, end, onLeave }) {
                 <input className="range" type="range" min="0.3" max="2.5" step="0.1" value={settings.sensitivity} onChange={e => setSettings({ sensitivity: +e.target.value })} />
                 <div className="label mt16">{t("settings.volume")}</div>
                 <input className="range" type="range" min="0" max="1" step="0.05" value={settings.volume} onChange={e => setSettings({ volume: +e.target.value })} />
+                <div className="row mt8"><label className="row small"><input type="checkbox" checked={!!settings.muted} onChange={e => setSettings({ muted: e.target.checked })} /> {t("settings.mute")}</label><span className="tiny muted">{muteKey.text}</span></div>
+                <div className="row mt8" style={{ flexWrap: "wrap", gap: 12 }}><label className="row small"><input type="checkbox" checked={settings.voice !== false} onChange={e => setSettings({ voice: e.target.checked })} /> {t("settings.voice")}</label><label className="row small"><input type="checkbox" checked={settings.subtitles !== false} onChange={e => setSettings({ subtitles: e.target.checked })} /> {t("settings.subtitles")}</label></div>
                 <div className="row mt8"><label className="row small"><input type="checkbox" checked={reducedFxOn(settings)} onChange={e => setSettings({ reducedFx: e.target.checked })} /> {t("settings.reducedFx")}</label></div>
                 <div className="label mt16">{t("settings.camera")}</div>
                 <Seg value={hud?.cam || "near"} onChange={v => viewRef.current?.setCam(v)} options={[{ value: "near", label: t("settings.cam.near") }, { value: "far", label: t("settings.cam.far") }, { value: "broadcast", label: t("settings.cam.broadcast") }]} />
@@ -286,6 +301,15 @@ function EndScreen({ end, slots, mySlot, training, roomCode, onLeave, again, rem
   const myTeam = mySlot != null ? slots[mySlot].team : 0;
   const res = end.score[myTeam] > end.score[1 - myTeam] ? "W" : end.score[myTeam] < end.score[1 - myTeam] ? "L" : "D";
   const prog = end.progression?.[mySlot];
+  // jingle de résultat (bus musique), puis « niveau gagné » si le grade monte
+  useEffect(() => {
+    if (mySlot == null || training) return;
+    const a = getAudioEngine();
+    a.music.stinger({ W: "win", L: "lose", D: "draw" }[res]);
+    if (!prog?.gradeUp) return;
+    const h = setTimeout(() => a.music.stinger("levelup"), 1700);
+    return () => clearTimeout(h);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const order = slots.map((s, i) => ({ ...s, rating: end.ratings[i], st: end.stats[i] })).sort((a, b) => b.rating - a.rating);
   const mvp = end.slots[end.mvp];
   // pas de « Rejouer » involontaire : A (passe), Espace (sprint / tir) ou un clic martelés au coup de sifflet final ne

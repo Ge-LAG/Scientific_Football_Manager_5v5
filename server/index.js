@@ -2,9 +2,11 @@
 // Conçu pour Hostinger (application Node.js) ou un VPS derrière un proxy.
 import http from "node:http";
 import { readFile, stat } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { pipeline } from "node:stream/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { randomBytes } from "node:crypto";
+import { randomBytes, createHash } from "node:crypto";
 import { WebSocketServer } from "ws";
 import { openDb, publicUser } from "./db.js";
 import { createAuth } from "./auth.js";
@@ -14,7 +16,41 @@ import { BRAND } from "../shared/brand.js";
 import { publicOrigin, absolutizeShareMeta } from "./shareMeta.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json" };
+export const MIME = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif", ".gif": "image/gif", ".ico": "image/x-icon",
+  ".woff2": "font/woff2", ".woff": "font/woff", ".txt": "text/plain; charset=utf-8", ".md": "text/markdown; charset=utf-8", ".webmanifest": "application/manifest+json", ".wasm": "application/wasm",
+  // audio et médias (W-058 : échantillons CC0, musique diffusée ; sans type correct + nosniff, Safari refuse de les lire)
+  ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".oga": "audio/ogg", ".opus": "audio/ogg", ".webm": "audio/webm", ".m4a": "audio/mp4", ".mp4": "video/mp4", ".wav": "audio/wav", ".flac": "audio/flac",
+};
+
+// En-tête Range (RFC 9110) pour un fichier de `size` octets : null = ignorer (réponse 200 complète : absent, autre
+// unité, plusieurs plages, syntaxe invalide), "unsatisfiable" = 416, sinon { start, end } inclusifs.
+export function parseRange(header, size) {
+  if (typeof header !== "string") return null;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  if (!m || (m[1] === "" && m[2] === "")) return null;
+  if (m[1] === "") { // suffixe : les n derniers octets
+    const n = Number(m[2]);
+    if (!Number.isSafeInteger(n)) return null;
+    if (n === 0 || size === 0) return "unsatisfiable";
+    return { start: Math.max(0, size - n), end: size - 1 };
+  }
+  const start = Number(m[1]), last = m[2] === "" ? Infinity : Number(m[2]);
+  if (!Number.isSafeInteger(start) || (last !== Infinity && !Number.isSafeInteger(last)) || last < start) return null;
+  if (start >= size) return "unsatisfiable";
+  return { start, end: Math.min(last, size - 1) };
+}
+const etagOf = st => `W/"${st.size.toString(16)}-${Math.floor(st.mtimeMs).toString(16)}"`;
+// If-Range : absent → la plage s'applique ; étiquette d'entité (faible ou forte) → jamais (nos ETag sont faibles et la
+// comparaison doit être forte) ; date HTTP → seulement si elle est identique à Last-Modified.
+export function ifRangeAllows(header, lastModified) {
+  if (header == null || header === "") return true;
+  const v = String(header).trim();
+  if (/^(W\/)?"/.test(v)) return false;
+  return v === lastModified;
+}
+const etagMatch = (header, etag) => typeof header === "string" && header.split(",").some(t => { const v = t.trim(); return v === "*" || v.replace(/^W\//, "") === etag.replace(/^W\//, ""); });
 const SECURITY_HEADERS = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
@@ -22,31 +58,76 @@ const SECURITY_HEADERS = {
   "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
 };
 
-export async function createServer({ port = 8787, host = "0.0.0.0", dataFile = path.join(ROOT, "data", "lableague.json"), distDir = path.join(ROOT, "dist"), log = console.log } = {}) {
+// Pages HTML : transformées à chaque requête avant l'envoi — la marque (W-061) y rend absolues les balises de partage
+// og:url / og:image selon l'origine publique de la requête (server/shareMeta.js). Le corps envoyé dépend donc de la
+// requête : serveHtml calcule longueur et ETag sur ce corps et ne sert jamais de plage d'octets (audio W-058 A4).
+export const identityHtml = html => html;
+export const shareMetaHtml = (html, req) => absolutizeShareMeta(html, publicOrigin(req));
+
+export async function createServer({ port = 8787, host = "0.0.0.0", dataFile = path.join(ROOT, "data", "lableague.json"), distDir = path.join(ROOT, "dist"), log = console.log, htmlTransform = shareMetaHtml } = {}) {
   const db = await openDb(dataFile);
   const auth = createAuth(db);
   const lobby = new Lobby({ onResults: entries => reportResults(db, entries) });
   const api = createApi({ db, auth, getRooms: () => lobby.publicRooms(), getOnline: () => lobby.clients.size });
 
+  const fileStat = async f => { try { return await stat(f); } catch { return null; } };
+  // Fichiers statiques : types MIME (audio compris), plages d'octets (206/416, lecture des médias et reprise),
+  // validation (ETag faible → 304), 404 pour un fichier manquant sous /assets/ (jamais l'index HTML : un morceau
+  // JS d'une ancienne version ou un échantillon audio absent doit échouer franchement), sinon application monopage.
+  // Les pages .html ne passent PAS par ce chemin en flux (corps transformé par requête : serveHtml ci-dessous).
   async function serveStatic(req, res) {
     const url = new URL(req.url, "http://x");
-    let rel = decodeURIComponent(url.pathname);
+    let rel;
+    try { rel = decodeURIComponent(url.pathname); } catch { res.writeHead(400).end(); return; }
     if (rel.includes("\0")) { res.writeHead(400).end(); return; }
     let file = path.normalize(path.join(distDir, rel));
     if (file !== distDir && !file.startsWith(distDir + path.sep)) { res.writeHead(403).end(); return; }
-    try { const st = await stat(file); if (st.isDirectory()) file = path.join(file, "index.html"); }
-    catch { file = path.join(distDir, "index.html"); } // application monopage
-    try {
-      let body = await readFile(file);
-      const ext = path.extname(file).toLowerCase();
-      if (ext === ".html") body = absolutizeShareMeta(body.toString("utf8"), publicOrigin(req)); // og:url / og:image absolus
-      const immutable = file.includes(`${path.sep}assets${path.sep}`);
-      const hsts = req.headers["x-forwarded-proto"] === "https" ? { "strict-transport-security": "max-age=15552000" } : {};
-      res.writeHead(200, { "content-type": MIME[ext] || "application/octet-stream", "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache", ...SECURITY_HEADERS, ...hsts });
-      res.end(req.method === "HEAD" ? undefined : body);
-    } catch {
-      res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("Client non construit : lancez « npm run build ».");
+    const hsts = req.headers["x-forwarded-proto"] === "https" ? { "strict-transport-security": "max-age=15552000" } : {};
+    let st = await fileStat(file);
+    if (st && st.isDirectory()) { file = path.join(file, "index.html"); st = await fileStat(file); }
+    if (!st || !st.isFile()) {
+      if (rel.startsWith("/assets/")) {
+        res.writeHead(404, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", ...SECURITY_HEADERS, ...hsts }).end("Fichier introuvable.");
+        return;
+      }
+      file = path.join(distDir, "index.html"); // application monopage
+      st = await fileStat(file);
+      if (!st || !st.isFile()) { res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("Client non construit : lancez « npm run build »."); return; }
     }
+    const ext = path.extname(file).toLowerCase();
+    if (ext === ".html") { await serveHtml(req, res, file, hsts); return; }
+    const immutable = file.includes(`${path.sep}assets${path.sep}`);
+    const etag = etagOf(st);
+    const head = {
+      "content-type": MIME[ext] || "application/octet-stream", "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache",
+      "accept-ranges": "bytes", etag, "last-modified": new Date(st.mtimeMs).toUTCString(), ...SECURITY_HEADERS, ...hsts,
+    };
+    if (etagMatch(req.headers["if-none-match"], etag)) { res.writeHead(304, head).end(); return; }
+    // If-Range (RFC 9110 §13.1.5) : comparaison FORTE exigée ; notre ETag est faible, donc une étiquette ne
+    // correspond jamais (réponse complète) ; seule une date égale à Last-Modified autorise la plage
+    const range = req.method === "GET" && ifRangeAllows(req.headers["if-range"], head["last-modified"]) ? parseRange(req.headers.range, st.size) : null;
+    if (range === "unsatisfiable") { res.writeHead(416, { ...head, "content-range": `bytes */${st.size}`, "content-length": 0 }).end(); return; }
+    const { start, end } = range || { start: 0, end: st.size - 1 };
+    const length = st.size === 0 ? 0 : end - start + 1;
+    res.writeHead(range ? 206 : 200, { ...head, "content-length": length, ...(range ? { "content-range": `bytes ${start}-${end}/${st.size}` } : {}) });
+    if (req.method === "HEAD" || length === 0) { res.end(); return; }
+    try { await pipeline(createReadStream(file, { start, end }), res); }
+    catch { if (!res.writableEnded) res.destroy(); } // client parti ou fichier remplacé pendant l'envoi
+  }
+
+  // HTML : le corps envoyé dépend de la requête (htmlTransform) ; il est donc lu en mémoire puis transformé, et
+  // tout ce qui décrit le corps est calculé sur le corps ENVOYÉ : longueur, ETag fort = empreinte de ce corps (deux
+  // origines → deux étiquettes, un 304 ne renvoie jamais la page réécrite pour une autre origine). Jamais de plage
+  // d'octets (Accept-Ranges: none, Range ignoré → 200 complet) : les octets du fichier ne sont pas ceux envoyés.
+  async function serveHtml(req, res, file, hsts) {
+    let html = await readFile(file, "utf8");
+    try { html = String(htmlTransform(html, req)); } catch (e) { console.error("[html]", e); } // page d'origine plutôt qu'une erreur
+    const body = Buffer.from(html, "utf8");
+    const etag = `"${createHash("sha256").update(body).digest("base64url").slice(0, 27)}"`;
+    const head = { "content-type": MIME[".html"], "cache-control": "no-cache", "accept-ranges": "none", etag, ...SECURITY_HEADERS, ...hsts };
+    if (etagMatch(req.headers["if-none-match"], etag)) { res.writeHead(304, head).end(); return; }
+    res.writeHead(200, { ...head, "content-length": body.length });
+    res.end(req.method === "HEAD" ? undefined : body);
   }
 
   const server = http.createServer(async (req, res) => {
