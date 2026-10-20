@@ -1,7 +1,7 @@
 {
-  "name": "lab-league",
-  "version": "3.0.0",
-  "description": "Lab League — Scientific Football Manager 5v5 : jeu de football scientifique en ligne (Manager 1v1 + Arène 5v5 à la 3e personne)",
+  "name": "pro-scientific-soccer",
+  "version": "4.0.0",
+  "description": "Pro Scientific Soccer (anciennement Lab League) : jeu de football scientifique en ligne (Manager 1v1 + Arène 5v5 à la 3e personne)",
   "private": true,
   "type": "module",
   "engines": {
@@ -17,7 +17,8 @@
     "check": "npm run test && npm run build",
     "smoke": "node scripts/smoke-browser.mjs",
     "smoke:online": "node scripts/smoke-online.mjs",
-    "smoke:uat2": "node scripts/smoke-uat2.mjs"
+    "smoke:uat2": "node scripts/smoke-uat2.mjs",
+    "brand": "node scripts/build-brand.mjs"
   },
   "dependencies": {
     "react": "^19.3.0",

@@ -1,4 +1,11 @@
-# ⚽🧬 Lab League — Scientific Football Manager 5v5
+<p align="center"><img src="public/brand/full.svg" width="520" alt="Pro Scientific Soccer"></p>
+
+# Pro Scientific Soccer
+
+> **Anciennement Lab League.** Le jeu a changé de nom (version 4.0.0) ; les identifiants techniques hérités
+> (clés `ll.*` du navigateur, fichier de données `lableague.json`, noms d'exploitation `lableague`) sont conservés
+> pour ne déconnecter personne et ne perdre aucune donnée. Logo et déclinaisons : `public/brand/`, régénérés par
+> `npm run brand` depuis `src/ui/brandArt.js`.
 
 Jeu de football **5 contre 5 de scientifiques**, jouable **en ligne dans le navigateur**, « 2 en 1 » :
 
@@ -136,9 +143,12 @@ shared/             code isomorphe (serveur ET navigateur)
   rooms/            salles Manager / Arène (draft, composition, match, entrée en cours de partie)
   lobby.js          salles, codes, partie rapide
   progression.js    XP, grades académiques, ELO, publications (succès)
+  brand.js          marque : nom, sigle, ancien nom, slogans FR/EN, ligne de partage, pseudos réservés
 server/             Node.js : HTTP statique + API REST + WebSocket (ws), comptes (scrypt), persistance JSON
 src/                client React 19 + Vite
   pages/            accueil, scientifiques, power-ups, club, compte, profil, classement, aide, réglages, Manager, Arène
+  ui/               composants partagés, dont le logo (brandArt.js = dessin, Logo.jsx, brandCanvas.js = canvas 2D,
+                    brandFiles.js = fichiers de public/ et écran d'attente, pour npm run brand seulement)
   render2d/         vue tactique canvas
   three/            vue 3D : stade, avatars procéduraux animés, ballon, effets, caméras (cameraRig), contrôles
                     (controls + input), pipeline de rendu et qualité adaptative (render/), adaptateur Manager → 3D
@@ -152,6 +162,58 @@ archive/            ancien code Rust (desktop/mobile) et prototype React, conser
 Le **solo contre les bots** exécute le même code de salle directement dans le navigateur : il fonctionne même sans
 serveur. En ligne, le serveur fait autorité (anti-triche) ; le client interpole les instantanés et prédit le
 déplacement du joueur local.
+
+## Marque et logo
+
+**Pro Scientific Soccer** (sigle **PSS**, anciennement *Lab League*). Le nom reste en anglais dans les deux langues.
+Il vient d'un seul module, `shared/brand.js`, utilisé par l'en-tête, l'accueil, le pied de page, le texte de partage,
+le journal du serveur et `index.html`.
+
+**Le logo « Kinetic Formula »** raconte le jeu en un geste : un tir qui sort d'une cellule de laboratoire.
+
+- **La cellule** est un hexagone de graphène en verre sombre. Son bord néon passe du cyan au magenta.
+- **Le ballon** sort par le sommet haut-droit. C'est aussi la molécule **C60** : la fullerène a exactement le motif
+  d'un ballon de football (12 pentagones, 20 hexagones).
+- **La traînée** est une **double hélice d'ADN**, avec ses paires de bases citron. Elle part du sommet opposé, et sa
+  courbe rappelle l'**effet Magnus** d'un tir brossé.
+- **Le lettrage** est dessiné sur mesure : italique 12°, coins coupés à 45°, crénage optique. La plaquette citron
+  « PRO » est suivie d'un filet qui se termine sur un atome.
+
+| Fichier (`public/`) | Usage |
+|---|---|
+| `brand/full.svg`, `brand/full-light.svg` | logo complet, fond sombre / fond clair |
+| `brand/compact.svg`, `brand/compact-light.svg` | emblème + monogramme PSS |
+| `brand/mark.svg` | emblème seul ; se simplifie tout seul selon sa taille (règles CSS internes) |
+| `brand/mark-mono-white.svg`, `brand/mark-mono-dark.svg` | une seule couleur, sans dégradé (gaufrage, objets) |
+| `favicon.svg`, `favicon.ico`, `icons/*.png`, `apple-touch-icon.png` | favicons et icônes d'application (192, 512, « maskable ») |
+| `og-image.png` | image de partage 1200 × 630 |
+
+Règles d'usage :
+
+- **Niveaux de détail** selon la hauteur affichée de l'emblème. Au-dessus de 72 px, tout est visible : réseau de
+  graphène, reflets, paires de bases, croisements. Ensuite :
+  - à 56 px et moins, les paires de bases disparaissent ;
+  - à 40 px et moins, version icône : bord et brins épaissis, sans croisements ni lueur ;
+  - à 20 px et moins, version favicon : ballon agrandi, une seule onde citron.
+- **Petites tailles du logo complet** (48 px de haut et moins, comme l'en-tête du site) : la plaquette « PRO » est
+  agrandie et les interlignes resserrés, pour que « PRO » reste lisible ; mêmes mots, même largeur.
+- **Aucun filtre** : la lueur est un second tracé du bord, large et transparent.
+- **Couleurs** : cyan `#00f0ff`, magenta `#ff00e5`, citron `#b8ff00`, encre `#0a0c18`, fond `#050508`.
+- **Fond clair** : utiliser les variantes `-light` (lettrage en encre, éléments citron cernés).
+- **Ne pas** recolorer l'emblème, l'étirer, ni ajouter d'orbites ou d'atomes autour du ballon.
+- **Identifiants hérités** : les clés `ll.*`, `window.__ll3d` / `__llGame` / `__llLocal`, `data/lableague.json` et les
+  noms d'exploitation `lableague` ne changent pas.
+- **Régénérer** tous ces fichiers, l'écran d'attente et le message « noscript » d'`index.html` : `npm run brand`
+  (Chrome sans interface pour les PNG ; `npm run brand -- --svg-only` pour les SVG et `index.html` seuls).
+- **Aperçus de partage** : le serveur rend `og:url` et `og:image` absolus à l'envoi de la page, avec `PUBLIC_URL`
+  si elle est définie (recommandé), sinon l'hôte de la requête.
+- **Vérifier dans un navigateur** (après `npm run build`, serveur de test lancé) : `node scripts/smoke-brand.mjs
+  http://localhost:<port>` — sans JavaScript, démarrage bloqué, en-tête, accueil, pied de page FR/EN, effets réduits,
+  390 px, aperçus de partage.
+- **Dans l'application** : `<Logo variant="full|compact|mark" size={…} animated />`. L'animation fait tourner le
+  ballon et envoie une étincelle le long du tir ; elle est coupée en mouvement réduit et avec « Effets réduits ».
+- **En canvas** (stade 3D, carte de partage) : `drawBrandMark`, `drawWordmark`, `drawBrandLockup` et
+  `brandMarkPath2D` de `src/ui/brandCanvas.js`.
 
 ## Déploiement
 

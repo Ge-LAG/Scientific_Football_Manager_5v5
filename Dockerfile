@@ -1,4 +1,4 @@
-# Lab League — image de production (site + API + WebSocket sur un seul port)
+# Pro Scientific Soccer (anciennement Lab League) — image de production (site + API + WebSocket sur un seul port)
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package*.json ./

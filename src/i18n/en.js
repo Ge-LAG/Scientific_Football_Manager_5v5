@@ -1,7 +1,8 @@
 // English catalogue.
 export default {
   "nav.label": "Main navigation", "nav.home": "Home", "nav.manager": "Tactics Lab", "nav.arena": "Arena", "nav.roster": "Scientists", "nav.powerups": "Power-ups", "nav.club": "My club", "nav.leaderboard": "Leaderboard", "nav.help": "Help", "nav.login": "Sign in", "nav.settings": "Settings", "nav.backToMatch": "Back to match",
-  "footer.text": "Lab League — Scientific Football Manager 5v5 · Where science meets football · No personal data collected",
+  "footer.text": "{brand} (formerly {legacy}) · {tagline} · No personal data collected",
+  "boot.slow": "Loading is taking longer than expected.", "boot.reload": "Reload the page", "boot.noscript": "{brand} needs JavaScript: turn it on in your browser to play.",
   "common.loading": "Loading…", "common.joining": "Joining the room…", "common.reconnecting": "Reconnecting…", "common.cancel": "Cancel", "common.save": "Save",
 
   "home.kicker": "5-a-side football · Scientists · Online", "home.tagline": "Sixteen scientific consultants turn their field of expertise into superpowers. Lead them as a strategist, or take control of one in the Arena.",

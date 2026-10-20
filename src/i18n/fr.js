@@ -1,7 +1,8 @@
 // Catalogue français (langue par défaut).
 export default {
   "nav.label": "Navigation principale", "nav.home": "Accueil", "nav.manager": "Labo Tactique", "nav.arena": "Arène", "nav.roster": "Scientifiques", "nav.powerups": "Power-ups", "nav.club": "Mon club", "nav.leaderboard": "Classement", "nav.help": "Aide", "nav.login": "Connexion", "nav.settings": "Réglages", "nav.backToMatch": "Retour au match",
-  "footer.text": "Lab League — Scientific Football Manager 5v5 · Là où la science rencontre le football · Aucune donnée personnelle collectée",
+  "footer.text": "{brand} (anciennement {legacy}) · {tagline} · Aucune donnée personnelle collectée",
+  "boot.slow": "Le chargement est plus long que prévu.", "boot.reload": "Recharger la page", "boot.noscript": "{brand} a besoin de JavaScript : activez-le dans votre navigateur pour jouer.",
   "common.loading": "Chargement…", "common.joining": "Connexion à la salle…", "common.reconnecting": "Reconnexion…", "common.cancel": "Annuler", "common.save": "Enregistrer",
 
   "home.kicker": "Football 5v5 · Scientifiques · En ligne", "home.tagline": "Seize consultants scientifiques transforment leur domaine d'expertise en super-pouvoirs. Dirigez-les comme un stratège ou prenez-en un en main dans l'Arène.",

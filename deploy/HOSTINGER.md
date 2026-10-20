@@ -1,6 +1,14 @@
-# Déployer Lab League sur Hostinger
+# Déployer Pro Scientific Soccer sur Hostinger
 
-Lab League est **une seule application Node.js** : elle sert le site (fichiers de `dist/`), l'API (`/api`)
+> **Nom du jeu et identifiants d'exploitation.** Le jeu s'appelle désormais **Pro Scientific Soccer** (anciennement
+> Lab League). Les identifiants techniques de ce guide gardent volontairement l'ancien nom `lableague` : fichier de
+> données `lableague.json` et ses copies `lableague-AAAA-MM-JJ.json`, dossiers `/opt/lableague` et
+> `/var/lib/lableague`, processus PM2 `lableague`, site Nginx `lableague`, image et volume Docker `lableague` /
+> `lableague-data`. Les renommer sur un serveur en service ferait démarrer le jeu sur une **base vide** (comptes
+> introuvables) ou casserait la supervision. Un renommage éventuel se fera lors d'une opération planifiée
+> (arrêt, copie des données, nouveaux noms, vérification), jamais en changeant seulement la configuration.
+
+Pro Scientific Soccer est **une seule application Node.js** : elle sert le site (fichiers de `dist/`), l'API (`/api`)
 et le temps réel WebSocket (`/ws`) sur **un seul port**. Aucune base de données externe n'est nécessaire :
 les comptes sont stockés dans un fichier JSON (`data/lableague.json`).
 
@@ -25,6 +33,7 @@ les comptes sont stockés dans un fichier JSON (`data/lableague.json`).
 | `DATA_FILE` | `$DATA_DIR/lableague.json` | Chemin complet du fichier de données (prioritaire sur `DATA_DIR`). |
 | `TRUST_PROXY` | `1` | `1` : l'IP client est lue dans la dernière entrée de `X-Forwarded-For` (ajoutée par le proxy Hostinger/Nginx). Mettez `0` si le serveur est exposé **sans** proxy. |
 | `BACKUP_KEEP` | `7` | Nombre de copies quotidiennes conservées dans `backups/` (voir « Sauvegarde et restauration »). |
+| `PUBLIC_URL` | _(vide)_ | Adresse publique du site (`https://votre-domaine.fr`). Sert aux aperçus de partage (`og:url`, `og:image` absolus). Vide : l'hôte de chaque requête est utilisé. |
 
 Voir `.env.example`. Aucun secret n'est requis : les mots de passe sont hachés avec scrypt et un sel aléatoire.
 

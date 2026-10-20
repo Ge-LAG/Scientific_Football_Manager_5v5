@@ -10,6 +10,8 @@ import { openDb, publicUser } from "./db.js";
 import { createAuth } from "./auth.js";
 import { createApi, reportResults, clientIp } from "./api.js";
 import { Lobby } from "../shared/lobby.js";
+import { BRAND } from "../shared/brand.js";
+import { publicOrigin, absolutizeShareMeta } from "./shareMeta.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".webmanifest": "application/manifest+json" };
@@ -35,8 +37,9 @@ export async function createServer({ port = 8787, host = "0.0.0.0", dataFile = p
     try { const st = await stat(file); if (st.isDirectory()) file = path.join(file, "index.html"); }
     catch { file = path.join(distDir, "index.html"); } // application monopage
     try {
-      const body = await readFile(file);
+      let body = await readFile(file);
       const ext = path.extname(file).toLowerCase();
+      if (ext === ".html") body = absolutizeShareMeta(body.toString("utf8"), publicOrigin(req)); // og:url / og:image absolus
       const immutable = file.includes(`${path.sep}assets${path.sep}`);
       const hsts = req.headers["x-forwarded-proto"] === "https" ? { "strict-transport-security": "max-age=15552000" } : {};
       res.writeHead(200, { "content-type": MIME[ext] || "application/octet-stream", "cache-control": immutable ? "public, max-age=31536000, immutable" : "no-cache", ...SECURITY_HEADERS, ...hsts });
@@ -99,7 +102,7 @@ export async function createServer({ port = 8787, host = "0.0.0.0", dataFile = p
 
   await new Promise(r => server.listen(port, host, r));
   const address = server.address();
-  log(`Lab League en ligne sur http://${host === "0.0.0.0" ? "localhost" : host}:${address.port}`);
+  log(`${BRAND.name} en ligne sur http://${host === "0.0.0.0" ? "localhost" : host}:${address.port}`);
 
   async function close() {
     clearInterval(heartbeat); lobby.shutdown();

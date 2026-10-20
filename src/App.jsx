@@ -18,6 +18,8 @@ import ManagerRoomPage from "./pages/manager/ManagerRoomPage.jsx";
 import SeasonPage from "./pages/manager/SeasonPage.jsx";
 import ArenaHub from "./pages/arena/ArenaHub.jsx";
 import { reloadOnChunkError } from "./net/reload.js";
+import Logo from "./ui/Logo.jsx";
+import { BRAND, footerParams } from "../shared/brand.js";
 // Three.js chargé à la demande ; si les fichiers ont changé (nouvelle version déployée), on recharge la page une fois.
 const ArenaRoomPage = lazy(() => import("./pages/arena/ArenaRoomPage.jsx").catch(reloadOnChunkError));
 const LookEditor = lazy(() => import("./pages/LookEditor.jsx").catch(reloadOnChunkError));
@@ -76,7 +78,7 @@ function Shell({ path, navigate }) {
     <div className="app">
       {!fullscreenGame && (
         <header className="header">
-          <div className="brand" onClick={() => navigate("/")} role="link" tabIndex={0} onKeyDown={e => e.key === "Enter" && navigate("/")}>🧬 LAB LEAGUE <small>5v5</small></div>
+          <div className="brand" onClick={() => navigate("/")} role="link" tabIndex={0} aria-label={BRAND.name} title={BRAND.name} onKeyDown={e => e.key === "Enter" && navigate("/")}><Logo variant="full" size={44} decorative /><Logo variant="mark" size={38} decorative /></div>
           <nav className="nav" aria-label={t("nav.label")}>{nav.map(n => <button key={n.to} className={n.match(path) ? "active" : ""} onClick={() => navigate(n.to)}>{n.label}</button>)}</nav>
           <div className="header-right">
             {game.joined && !path.includes("/play") && <button className="btn small magenta" onClick={() => navigate(game.joined.mode === "manager" ? "/manager/play" : "/arena/play")}>● {t("nav.backToMatch")}</button>}
@@ -87,7 +89,7 @@ function Shell({ path, navigate }) {
         </header>
       )}
       <main className="main">{page}</main>
-      {!fullscreenGame && <footer className="footer">{t("footer.text")}</footer>}
+      {!fullscreenGame && <footer className="footer">{t("footer.text", footerParams(lang))}</footer>}
     </div>
   );
 }

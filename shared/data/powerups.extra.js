@@ -1,4 +1,4 @@
-// Power-ups additionnels Lab League : 3 nouveaux power-ups par scientifique (48 au total),
+// Power-ups additionnels Pro Scientific Soccer : 3 nouveaux power-ups par scientifique (48 au total),
 // soit 4 par joueur avec l'original de roster.js (POWER_UPS, non modifié).
 // Même schéma que les originaux (Manager : buffs pendant duree×2 ticks, cooldown en ticks,
 // healStamina / debuffOpponents optionnels) + effet Arène (`arena`) et traduction anglaise (`en`).

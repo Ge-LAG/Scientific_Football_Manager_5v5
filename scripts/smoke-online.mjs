@@ -64,7 +64,7 @@ const step = async (label, fn) => { try { await fn(); results.push(["✔", label
 
 await step("Connexion des deux comptes (jeton de session)", async () => {
   for (const [P, acc] of [[A, accA], [B, accB]]) {
-    await P.go(BASE + "/#/"); await P.waitFor(P.has("Lab League"));
+    await P.go(BASE + "/#/"); await P.waitFor(P.has("Pro Scientific Soccer"));
     await P.evaluate(`localStorage.setItem("ll.token", ${JSON.stringify(JSON.stringify(acc.token))}); location.reload(); true`);
     await P.waitFor(P.has(acc.pseudo), 180000);
   }

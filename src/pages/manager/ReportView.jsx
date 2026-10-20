@@ -8,6 +8,7 @@ import { ACHIEVEMENTS } from "../../../shared/progression.js";
 import { TICKS_PER_MIN } from "../../../shared/manager/engine.js";
 import { eventText } from "./MatchView.jsx";
 import { Rematch } from "../../ui/Rematch.jsx";
+import { shareLine } from "../../../shared/brand.js";
 
 // Courbe des buts attendus cumulés (xG) avec les buts marqués.
 function XgChart({ r }) {
@@ -70,7 +71,7 @@ export function ReportView({ report: msg, setup, me, navigate, onLeave }) {
   const summary = t(result === "W" ? "report.sumWin" : result === "L" ? "report.sumLoss" : "report.sumDraw", { a: my.score, b: opp.score, team: my.name })
     + (goals.filter(g => g.side === mySide).length ? " " + t("report.sumScorers", { list: [...new Set(goals.filter(g => g.side === mySide).map(g => getPlayer(g.pid)?.nom))].join(", ") }) : "")
     + " " + t("report.sumStrategy", { strat: STRATEGY_BY_ID[my.strategy].nom[lang] });
-  const share = () => { navigator.clipboard?.writeText(`Lab League 5v5 — ${H.name} ${H.score}-${A.score} ${A.name}\n${summary}`); toast(t("mr.copied"), "var(--lime)"); };
+  const share = () => { navigator.clipboard?.writeText(`${shareLine(H, A)}\n${summary}`); toast(t("mr.copied"), "var(--lime)"); };
 
   return (
     <div>

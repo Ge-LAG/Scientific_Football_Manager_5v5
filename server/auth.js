@@ -1,10 +1,12 @@
 // Authentification : pseudo + mot de passe uniquement (aucune donnée personnelle).
 import { scrypt, randomBytes, timingSafeEqual } from 'node:crypto';
 import { publicUser } from './db.js';
+import { isBrandPseudo } from '../shared/brand.js';
 
 const SCRYPT = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 const KEYLEN = 64;
 const PSEUDO_RE = /^[A-Za-z0-9_\-.À-ÖØ-öø-ÿ]+$/;
+// + noms de la marque, ancienne et nouvelle (lableague, proscientificsoccer, pss, prosoccer), sans casse ni séparateurs
 const RESERVED = new Set(['admin', 'administrateur', 'root', 'bot', 'system', 'moderator', 'invite', 'guest', 'lableague']);
 
 const fail = (code) => Object.assign(new Error(code), { code });
@@ -25,7 +27,7 @@ export function normalizePseudo(pseudo) {
   const p = pseudo.trim().normalize('NFC');
   if (p.length < 3 || p.length > 20 || !PSEUDO_RE.test(p)) throw fail('PSEUDO_INVALID');
   const low = p.toLowerCase();
-  if (RESERVED.has(low) || low.startsWith('bot')) throw fail('PSEUDO_RESERVED');
+  if (RESERVED.has(low) || low.startsWith('bot') || isBrandPseudo(low)) throw fail('PSEUDO_RESERVED');
   return p;
 }
 

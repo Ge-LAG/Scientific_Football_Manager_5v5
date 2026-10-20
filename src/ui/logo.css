@@ -1,0 +1,25 @@
+/* Logo Pro Scientific Soccer (composant Logo.jsx) et ses emplacements : en-tête, accueil. */
+.pss-logo { display: block; overflow: visible; flex: none; }
+/* Logo animé : le ballon tourne lentement (effet Magnus) ; l'étincelle qui suit le tir est une animation SMIL.
+   Tout s'arrête si le système demande de réduire les animations (le composant n'anime pas non plus si
+   « Effets réduits » est activé dans les réglages). */
+.pss-anim .k-spin { transform-box: fill-box; transform-origin: center; animation: pss-spin 16s linear infinite; }
+@keyframes pss-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .pss-anim .k-spin { animation: none; }
+  .pss-anim .pss-e-anim { display: none; }
+}
+
+/* En-tête : logo complet (version petites tailles, 44 px), marque seule sur petit écran. */
+.header .brand { gap: 0; line-height: 0; text-shadow: none; border-radius: 10px; }
+.header .brand:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
+.header .brand .pss-logo--mark { display: none; }
+@media (max-width: 680px) {
+  .header .brand .pss-logo--full { display: none; }
+  .header .brand .pss-logo--mark { display: block; }
+}
+
+/* Accueil : grand logo animé. */
+.hero-logo { margin: 10px 0 2px; line-height: 0; }
+/* Aucun filtre CSS : le logo animé serait re-flouté à chaque image ; sa lueur est dessinée (halo sous le bord). */
+.hero-logo .pss-logo { width: min(100%, 620px); height: auto; }

@@ -7,10 +7,13 @@ import { PLAYERS, pText, domainWord, STRATEGY_BY_ID } from "../../shared/data/co
 import { DIFFICULTIES } from "../../shared/manager/ai.js";
 import { gradeOf } from "../../shared/progression.js";
 import { currentChallenges, streakOf, localDate } from "../store/challenges.js";
+import Logo from "../ui/Logo.jsx";
+import { reducedFxOn } from "../ui/reducedFx.js";
+import { BRAND } from "../../shared/brand.js";
 
 export default function Home({ navigate }) {
   const { t, lang } = useI18n();
-  const { user, serverUp, online } = useSession();
+  const { user, serverUp, online, settings } = useSession();
   const game = useGame();
   const [code, setCode] = useState("");
   const star = PLAYERS[Math.floor(Date.now() / 86400000) % PLAYERS.length]; // scientifique du jour
@@ -20,7 +23,7 @@ export default function Home({ navigate }) {
     <div className="page">
       <section className="hero">
         <div className="row"><div className="kicker" style={{ margin: 0 }}>{t("home.kicker")}</div>{serverUp && online != null && <span className="chip" style={{ color: "var(--lime)" }}>● {t("home.online", { count: online })}</span>}</div>
-        <h1 className="hero-title">Lab League</h1>
+        <h1 className="hero-logo"><Logo variant="full" title={BRAND.name} animated={!reducedFxOn(settings)} /></h1>
         <p className="hero-sub">{t("home.tagline")}</p>
         {user && <div className="row mb16"><span className="chip" style={{ color: "var(--gold)" }}>🎓 {grade[lang]}</span><span className="muted small">{t("home.welcomeBack", { pseudo: user.pseudo })}</span></div>}
       </section>

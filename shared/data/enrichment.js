@@ -1,4 +1,4 @@
-// Enrichissements Lab League v3 — s'ajoutent aux données d'origine (roster.js) sans les modifier.
+// Enrichissements Pro Scientific Soccer (anciennement Lab League) v3 — s'ajoutent aux données d'origine (roster.js) sans les modifier.
 //  - Réflexes : aptitude au poste de gardien (9e caractéristique, enrichissement autorisé par le PO).
 //  - numero / taille / look : identité visuelle des avatars 3D.
 //  - arena : effet spécifique du power-up dans l'Arène (en plus des bonus/malus d'origine).

@@ -1,4 +1,4 @@
-# Vision produit — Lab League · Scientific Football Manager 5v5
+# Vision produit — Pro Scientific Soccer (anciennement Lab League)
 
 > Document de vision rédigé du point de vue Product Owner, sans jargon technique.
 > Il s'appuie sur le prototype existant (`app.jsx`) et fixe le cap du jeu en ligne.
@@ -7,7 +7,7 @@
 
 ## 1. En une phrase
 
-**Lab League est un jeu de football à 5 contre 5, jouable dans le navigateur, où des scientifiques
+**Pro Scientific Soccer (anciennement Lab League) est un jeu de football à 5 contre 5, jouable dans le navigateur, où des scientifiques
 transforment leur domaine d'expertise en super-pouvoirs sur le terrain — et où l'on peut, au choix,
 diriger son équipe comme un entraîneur ou incarner soi-même un joueur.**
 
@@ -99,7 +99,7 @@ mon personnage au moment décisif.
 
 ## 4. Pour qui ?
 
-| Profil | Ce qu'il cherche | Ce que Lab League lui offre |
+| Profil | Ce qu'il cherche | Ce que Pro Scientific Soccer lui offre |
 | --- | --- | --- |
 | Le collègue scientifique | Se reconnaître, rire des clins d'œil à son métier | Des personnages et commentaires issus de son domaine |
 | Le fan de jeux de gestion | Réfléchir, optimiser, battre un rival | Mode Manager, draft, stratégies, synergies |
