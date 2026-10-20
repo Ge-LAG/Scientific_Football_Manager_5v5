@@ -1,7 +1,13 @@
 // Rendu tactique 2D du match Manager (canvas) : terrain néon, joueurs, ballon interpolé, effets.
+// Géométrie reprise de l'Arène (même moteur, D-002) : 1 unité = 0,4 m, terrain 40 × 24 m = 100 × 60 unités.
 import { getPlayer } from "../../shared/data/content.js";
+import { FIELD, PEN_D } from "../../shared/action/sim.js";
 
 const W = 100, H = 60, S = 10, M = 34; // unités terrain → pixels, marge
+const U = 0.4; // m par unité
+const GOAL_Y0 = 30 - FIELD.GOAL_HW / U, GOAL_Y1 = 30 + FIELD.GOAL_HW / U;   // cage : 23,75 → 36,25
+const BOX_D = FIELD.BOX_D / U, BOX_Y0 = 30 - FIELD.BOX_HW / U, BOX_Y1 = 30 + FIELD.BOX_HW / U; // surface 15 × 30
+const SPOT = PEN_D / U, CIRCLE = 3.2 / U, NET_D = FIELD.GOAL_D / U;
 const CW = W * S + M * 2, CH = H * S + M * 2;
 const px = x => M + x * S, py = y => M + y * S;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -27,7 +33,8 @@ export function createPitchRenderer(canvas) {
       case "SAVE": { const p = pos(ev.pid); rings.push({ ...p, r: 0, max: 7, c: "#00F0FF", life: 1 }); break; }
       case "POWERUP": { const p = pos(ev.pid); rings.push({ ...p, r: 0, max: 12, c: colorOf(ev.pid), life: 1 }); for (let i = 0; i < 26; i++) particles.push(part(p.x, p.y, colorOf(ev.pid), 0.7)); break; }
       case "TACKLE": case "INTERCEPT": { const p = pos(ev.pid); for (let i = 0; i < 10; i++) particles.push(part(p.x, p.y, "#8B5CF6", 0.45)); break; }
-      case "FOUL": case "YELLOW": case "RED": { const p = pos(ev.pid); rings.push({ ...p, r: 0, max: 5, c: ev.type === "RED" ? "#FF3366" : "#FFD700", life: 1 }); break; }
+      case "FOUL": { const p = pos(ev.pid); rings.push({ ...p, r: 0, max: 5, c: "#FFD700", life: 1 }); break; }
+      case "PENALTY": case "FREEKICK": { const p = pos(ev.pid); rings.push({ ...p, r: 0, max: 6, c: ev.type === "PENALTY" ? "#FF3366" : "#FFD700", life: 1 }); break; }
       case "POST": case "BLOCK": { for (let i = 0; i < 12; i++) particles.push(part(cur.ball.x, cur.ball.y, "#ffffff", 0.5)); break; }
     }
   }
@@ -42,7 +49,9 @@ export function createPitchRenderer(canvas) {
     const t = Math.min(1, (now - curAt) / Math.max(16, interval));
     // cages aux couleurs des équipes
     goal(ctx, 0, meta.home?.colors?.[0] || "#00F0FF"); goal(ctx, 100, meta.away?.colors?.[0] || "#FF00E5");
-    const b = { x: lerp(prev.ball.x, cur.ball.x, t), y: lerp(prev.ball.y, cur.ball.y, t) };
+    const b = { x: lerp(prev.ball.x, cur.ball.x, t), y: lerp(prev.ball.y, cur.ball.y, t), h: lerp(prev.ball.h || 0, cur.ball.h || 0, t) };
+    // coup de pied arrêté : point du coup franc / penalty
+    if (cur.sp) { ctx.save(); ctx.setLineDash([4, 4]); ctx.lineWidth = 2; ctx.strokeStyle = cur.sp.k === "penalty" ? "rgba(255,51,102,.8)" : "rgba(255,215,0,.8)"; ctx.beginPath(); ctx.arc(px(cur.sp.x), py(cur.sp.y), 2.2 * S, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
     // trajectoire de passe / tir
     if (cur.ball.tx != null && !cur.ball.o) {
       ctx.save(); ctx.setLineDash([6, 6]); ctx.lineWidth = cur.ball.k === "shot" ? 2.5 : 1.5;
@@ -59,17 +68,20 @@ export function createPitchRenderer(canvas) {
         if (!team.ids.has(id)) continue;
         const a = prev.p[id] || cur.p[id], c = cur.p[id];
         const x = lerp(a[0], c[0], t), y = lerp(a[1], c[1], t);
-        drawPlayer(ctx, getPlayer(id), x, y, c[2], team, cur.ball.o === id, active.has(id), debuff.has(id), id === team.keeper, now, cur.teams?.[side]?.cards?.[id]);
+        drawPlayer(ctx, getPlayer(id), x, y, c[2], team, cur.ball.o === id, active.has(id), debuff.has(id), id === team.keeper, now);
       }
     }
     // ballon + traînée
     trail.push({ ...b }); if (trail.length > 10) trail.shift();
     for (let i = 0; i < trail.length - 1; i++) { const q = trail[i]; ctx.fillStyle = `rgba(255,255,255,${(i / trail.length) * 0.25})`; ctx.beginPath(); ctx.arc(px(q.x), py(q.y), 3 + i * 0.3, 0, Math.PI * 2); ctx.fill(); }
     const shot = cur.ball.k === "shot";
+    // ballon en l'air (lob, tir enlevé) : ombre au sol, ballon décalé et un peu plus gros
+    const lift = Math.min(3, b.h > 0.2 ? b.h : 0); const by = py(b.y) - lift * 6;
+    if (lift > 0) { ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(px(b.x), py(b.y), 6, 3.5, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.save(); ctx.shadowColor = shot ? "#FFD700" : "#ffffff"; ctx.shadowBlur = shot ? 22 : 12;
-    const bg2 = ctx.createRadialGradient(px(b.x) - 2, py(b.y) - 2, 1, px(b.x), py(b.y), 7);
+    const bg2 = ctx.createRadialGradient(px(b.x) - 2, by - 2, 1, px(b.x), by, 7);
     bg2.addColorStop(0, "#fff"); bg2.addColorStop(1, "#bbb"); ctx.fillStyle = bg2;
-    ctx.beginPath(); ctx.arc(px(b.x), py(b.y), shot ? 7.5 : 6.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    ctx.beginPath(); ctx.arc(px(b.x), by, (shot ? 7.5 : 6.5) + lift * 0.6, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     // effets
     for (const r of rings) { r.r += (r.max - r.r) * 0.12; r.life -= dt * 1.4; ctx.strokeStyle = hexA(r.c, Math.max(0, r.life)); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px(r.x), py(r.y), r.r * S, 0, Math.PI * 2); ctx.stroke(); }
     rings = rings.filter(r => r.life > 0);
@@ -86,13 +98,13 @@ function hexA(hex, a) { const h = hex.replace("#", ""); const n = parseInt(h.len
 
 function goal(ctx, x, c) {
   ctx.save(); ctx.shadowColor = c; ctx.shadowBlur = 18; ctx.strokeStyle = c; ctx.lineWidth = 3;
-  const w = 2.4 * S, top = py(24), h = 12 * S;
+  const w = NET_D * S, top = py(GOAL_Y0), h = (GOAL_Y1 - GOAL_Y0) * S;
   const gx = x === 0 ? px(0) - w : px(100);
   ctx.fillStyle = hexA(c, 0.12); ctx.fillRect(gx, top, w, h); ctx.strokeRect(gx, top, w, h);
   ctx.restore();
 }
 
-function drawPlayer(ctx, p, x, y, stamina, team, hasBall, pu, debuff, keeper, now, card) {
+function drawPlayer(ctx, p, x, y, stamina, team, hasBall, pu, debuff, keeper, now) {
   const X = px(x), Y = py(y), r = 15;
   const tc = team.colors[0], dc = p.color;
   if (pu) { const k = (Math.sin(now / 120) + 1) / 2; ctx.save(); ctx.shadowColor = dc; ctx.shadowBlur = 25; ctx.strokeStyle = hexA(dc, 0.5 + k * 0.5); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(X, Y, r + 7 + k * 4, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
@@ -111,7 +123,6 @@ function drawPlayer(ctx, p, x, y, stamina, team, hasBall, pu, debuff, keeper, no
   ctx.fillStyle = "#fff"; ctx.font = "800 12px Rajdhani, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.shadowColor = "#000"; ctx.shadowBlur = 4; ctx.fillText(p.nom.slice(0, 2).toUpperCase(), X, Y + 0.5);
   ctx.font = "700 11px Rajdhani, sans-serif"; ctx.fillText(p.nom, X, Y + r + 12); ctx.shadowBlur = 0;
-  if (card) { ctx.fillStyle = card === "R" ? "#FF3366" : "#FFD700"; ctx.fillRect(X + r - 2, Y - r - 4, 7, 10); }
 }
 
 function makeBackground() {
@@ -125,11 +136,11 @@ function makeBackground() {
   g.save(); g.shadowColor = "#00F0FF"; g.shadowBlur = 10; g.strokeStyle = "rgba(220,255,255,.75)"; g.lineWidth = 2.5;
   g.strokeRect(px(0), py(0), W * S, H * S);
   g.beginPath(); g.moveTo(px(50), py(0)); g.lineTo(px(50), py(60)); g.stroke();
-  g.beginPath(); g.arc(px(50), py(30), 8 * S, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(px(50), py(30), CIRCLE * S, 0, Math.PI * 2); g.stroke();
   for (const side of [0, 1]) {
     const x0 = side ? px(100) : px(0), d = side ? -1 : 1;
-    g.beginPath(); g.moveTo(x0, py(14)); g.lineTo(x0 + d * 15 * S, py(14)); g.lineTo(x0 + d * 15 * S, py(46)); g.lineTo(x0, py(46)); g.stroke();
-    g.beginPath(); g.arc(x0 + d * 11 * S, py(30), 2.5, 0, Math.PI * 2); g.fillStyle = "#fff"; g.fill();
+    g.beginPath(); g.moveTo(x0, py(BOX_Y0)); g.lineTo(x0 + d * BOX_D * S, py(BOX_Y0)); g.lineTo(x0 + d * BOX_D * S, py(BOX_Y1)); g.lineTo(x0, py(BOX_Y1)); g.stroke();
+    g.beginPath(); g.arc(x0 + d * SPOT * S, py(30), 2.5, 0, Math.PI * 2); g.fillStyle = "#fff"; g.fill();
   }
   g.beginPath(); g.arc(px(50), py(30), 3, 0, Math.PI * 2); g.fill();
   g.restore();

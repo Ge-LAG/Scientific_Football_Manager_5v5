@@ -9,6 +9,7 @@ import { TICKS_PER_MIN } from "../../../shared/manager/engine.js";
 import { eventText } from "./MatchView.jsx";
 import { Rematch } from "../../ui/Rematch.jsx";
 import { shareLine } from "../../../shared/brand.js";
+import { challengePayload, scorersOf } from "./reportModel.js";
 
 // Courbe des buts attendus cumulés (xG) avec les buts marqués.
 function XgChart({ r }) {
@@ -41,19 +42,9 @@ export function ReportView({ report: msg, setup, me, navigate, onLeave }) {
   // défis du jour : enregistrer le résultat (spectateur : rien à mesurer)
   useEffect(() => {
     if (me === "spec") return;
-    const dom = id => getPlayer(id)?.domaine;
-    const played = r.players.filter(p => p.side === mySide).map(p => p.id);
-    const alignedIds = played.length ? played : (setup?.[mySide]?.lineup || []);
-    recordMatchResult({
-      id: game.room?.code ? `m:${game.room.code}:${mySide}` : undefined,
-      mode: "manager", win: my.score > opp.score, goalsFor: my.score, onTarget: my.stats.onTarget, possession: my.stats.possession,
-      strategy: my.strategy, bot: setup?.[oppSide]?.bot || null,
-      domaines: alignedIds.map(dom).filter(Boolean),
-      scorerDomaines: r.players.filter(p => p.side === mySide && p.stats.goals > 0).map(p => dom(p.id)).filter(Boolean),
-    });
+    recordMatchResult(challengePayload(r, setup, mySide, game.room?.code));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const mvp = getPlayer(r.mvp);
-  const goals = r.events.filter(e => e.type === "GOAL");
   const players = [...r.players].sort((a, b) => b.rating - a.rating);
   const stat = (k, fmt = v => v) => [fmt(H.stats[k] ?? 0), fmt(A.stats[k] ?? 0)];
   const rows = [["possession", stat("possession", v => v + "%")], ["xg", stat("xg")], ["shots", stat("shots")], ["onTarget", stat("onTarget")], ["passes", [`${H.stats.passesOk}/${H.stats.passes}`, `${A.stats.passesOk}/${A.stats.passes}`]], ["tackles", stat("tackles")], ["saves", stat("saves")], ["fouls", stat("fouls")], ["powerups", stat("powerups")], ["subs", stat("subs")]];
@@ -69,7 +60,7 @@ export function ReportView({ report: msg, setup, me, navigate, onLeave }) {
   if (!tips.length) tips.push(t("report.tipGood"));
 
   const summary = t(result === "W" ? "report.sumWin" : result === "L" ? "report.sumLoss" : "report.sumDraw", { a: my.score, b: opp.score, team: my.name })
-    + (goals.filter(g => g.side === mySide).length ? " " + t("report.sumScorers", { list: [...new Set(goals.filter(g => g.side === mySide).map(g => getPlayer(g.pid)?.nom))].join(", ") }) : "")
+    + (scorersOf(r, mySide).length ? " " + t("report.sumScorers", { list: scorersOf(r, mySide).join(", ") }) : "")
     + " " + t("report.sumStrategy", { strat: STRATEGY_BY_ID[my.strategy].nom[lang] });
   const share = () => { navigator.clipboard?.writeText(`${shareLine(H, A)}\n${summary}`); toast(t("mr.copied"), "var(--lime)"); };
 
@@ -116,7 +107,7 @@ export function ReportView({ report: msg, setup, me, navigate, onLeave }) {
         <Card>
           <Kicker color="var(--lime)">⏱️ {t("report.highlights")}</Kicker>
           <div className="feed" style={{ maxHeight: 260 }}>
-            {r.events.filter(e => ["GOAL", "POWERUP", "RED", "PENALTY", "SUB"].includes(e.type)).map((e, i) => <div key={i} className="feed-item" style={{ borderLeftColor: e.type === "GOAL" ? "var(--lime)" : "var(--gold)" }}><div className="meta"><span>{t("evtype." + e.type)}</span><span className="muted">{Math.floor(e.t / TICKS_PER_MIN * (2400 / (r.duration || 2400)))}'</span></div>{eventText(e, t, lang)}</div>)}
+            {r.events.filter(e => ["GOAL", "POWERUP", "PENALTY", "SUB"].includes(e.type)).map((e, i) => <div key={i} className="feed-item" style={{ borderLeftColor: e.type === "GOAL" ? "var(--lime)" : "var(--gold)" }}><div className="meta"><span>{t("evtype." + e.type)}</span><span className="muted">{Math.floor(e.t / TICKS_PER_MIN * (2400 / (r.duration || 2400)))}'</span></div>{eventText(e, t, lang, setup)}</div>)}
           </div>
         </Card>
         <Card>

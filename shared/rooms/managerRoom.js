@@ -11,6 +11,15 @@ const SIDES = ["home", "away"];
 // Draft en serpentin : H A A H H A A H …
 export const DRAFT_ORDER = Array.from({ length: 16 }, (_, i) => (Math.floor((i + 1) / 2) % 2 === 0 ? "home" : "away"));
 const PICK_MS = 20000, SETUP_MS = 60000;
+// Boucle du match (W-055 A2/A7) : la salle avance de `speed` pas de simulation (30 Hz) par intervalle de 33 ms
+// (×1, ×2, ×4), rattrape au plus MAX_CATCHUP intervalles de retard, et diffuse un instantané sur 2 intervalles
+// sur 3 (≤ 20 Hz quelle que soit la vitesse). Pendant la phase de but, la lecture repasse à ×1 si quelqu'un
+// regarde la vue 3D (message m.view), pour que la célébration et le ralenti soient visibles.
+// Horloge de lecture (pc) : chaque tranche avance de 1/30 s quel que soit son nombre de pas ; l'instantané la porte
+// (s.pt) et chaque événement de l'Arène reçoit le pc et le nombre de pas (ts) de SA tranche. La vue 3D a ainsi un
+// temps de présentation exact même quand un intervalle de rattrapage mêle des tranches à ×4 et à ×1 (but regardé).
+export const STEP_MS = 1000 / 30;
+export const MAX_CATCHUP = 6;
 
 const defaultClub = side => (side === "home" ? { name: "Labo Alpha", colors: ["#00F0FF", "#0A0A12"], crest: "🧬" } : { name: "Labo Oméga", colors: ["#FF00E5", "#0A0A12"], crest: "⚛️" });
 
@@ -19,11 +28,15 @@ export class ManagerRoom extends BaseRoom {
     super({ ...o, mode: "manager" });
     const b = this.opts.bot;
     const season = this.opts.season && typeof this.opts.season === "object" ? { id: Number(this.opts.season.id) || 0, day: Number(this.opts.season.day) || 0 } : null;
-    const botClubOpt = this.opts.botClub && typeof this.opts.botClub === "object" ? this.opts.botClub : null;
-    this.opts = { season, botClub: botClubOpt, autostart: !!this.opts.autostart, bot: DIFFICULTIES[b] ? b : null, speed: [1, 2, 4].includes(this.opts.speed) ? this.opts.speed : 1, halfTicks: Math.min(2400, Math.max(300, this.opts.halfTicks || DEFAULT_HALF_TICKS)), public: !!this.opts.public, quick: !!this.opts.quick };
+    // club adverse imposé (championnat) : nettoyé dès la création et jamais rediffusé dans les options publiques (B13)
+    this.botClub = this.opts.botClub && typeof this.opts.botClub === "object" ? sanitizeClub(this.opts.botClub, defaultClub("away")) : null;
+    this.opts = { season, autostart: !!this.opts.autostart, bot: DIFFICULTIES[b] ? b : null, speed: [1, 2, 4].includes(this.opts.speed) ? this.opts.speed : 1, halfTicks: Math.min(2400, Math.max(300, this.opts.halfTicks || DEFAULT_HALF_TICKS)), public: !!this.opts.public, quick: !!this.opts.quick };
     this.rng = makeRng(randomSeed());
     this.seats = Object.fromEntries(SIDES.map(s => [s, { side: s, memberId: null, identity: null, pseudo: null, userId: null, elo: null, bot: null, club: defaultClub(s), picks: [], lineup: [], bench: [], formation: "2-2", strategy: "equilibre", ready: false, connected: false, left: false, loadouts: {}, looks: {}, stats: {} }]));
-    this.draft = null; this.engine = null; this.bots = {}; this.evSent = 0; this.paused = false; this.report = null;
+    this.draft = null; this.engine = null; this.bots = {}; this.evSent = 0; this.aevSent = 0; this.paused = false; this.report = null;
+    this.now = typeof o.clock === "function" ? o.clock : () => Date.now(); // horloge injectable (tests)
+    this.lastTickAt = null; this.snapCount = 0; this.ts = 1;
+    this.views3d = new Set(); // identités qui regardent la vue Stade 3D (message m.view)
   }
 
   isPublicJoinable() { return this.opts.public && this.phase === "lobby" && !this.seats.away.memberId && !this.seats.away.bot && this.members.size < 2; }
@@ -45,7 +58,7 @@ export class ManagerRoom extends BaseRoom {
       if (this.phase !== "playing" && this.phase !== "ended") this.applyLooks(seat, client);
     }
     this.broadcastState();
-    if (this.engine) { this.send(client.id, { t: "m.init", setup: this.matchSetup(), events: this.engine.events }); this.send(client.id, { t: "m.snap", s: this.engine.snapshot(), ev: [] }); }
+    if (this.engine) { this.send(client.id, { t: "m.init", setup: this.matchSetup(), events: this.engine.events }); this.send(client.id, { t: "m.snap", s: this.engine.snapshot({ ts: this.ts, pt: this.pc }), ev: [], aev: [] }); }
     if (this.report) this.send(client.id, { t: "m.report", report: this.report, progression: this.progression || {} });
     if (this.opts.autostart && this.phase === "lobby" && seat?.side === "home") this.after(250, () => this.phase === "lobby" && this.startDraft());
     // partie rapide : si personne ne vient, un manager virtuel prend la place
@@ -81,7 +94,10 @@ export class ManagerRoom extends BaseRoom {
       case "m.setup": if (seat && this.phase === "setup") this.setup(side, msg); break;
       case "m.loadout": if (seat && this.phase === "setup" && seat.picks.includes(msg.id)) { seat.loadouts[msg.id] = sanitizeLoadout(msg.id, msg.ids); this.broadcastState(); } break;
       case "m.cmd": if (seat && this.phase === "playing" && this.engine) this.engine.command(side, sanitizeCmd(msg.cmd)); break;
-      case "m.speed": if (isHost && this.soloVsBot() && [1, 2, 4].includes(msg.speed)) { this.opts.speed = msg.speed; if (this.engine) this.engine.halftimeTicks = 100 * msg.speed; this.restartLoop(); this.broadcastState(); } break;
+      // durée de la mi-temps selon la vitesse : réglage journalisé par le moteur (rejeu graine + journal exact)
+      case "m.speed": if (isHost && this.soloVsBot() && [1, 2, 4].includes(msg.speed)) { this.opts.speed = msg.speed; this.engine?.control({ type: "halftimeTicks", ticks: 100 * msg.speed }); this.broadcastState(); } break;
+      // ce manager / spectateur regarde (ou non) la vue Stade 3D ; retenu par identité (survit à une reconnexion)
+      case "m.view": { const id = BaseRoom.identity(m.client); if (msg.d3) this.views3d.add(id); else this.views3d.delete(id); break; }
       case "m.pause": if (isHost && this.soloVsBot() && this.phase === "playing") { this.paused = !!msg.paused; this.broadcastState(); } break;
       case "m.rematch": this.voteRematch(clientId); break;
       case "emote": this.emote(clientId, msg.e); break;
@@ -119,7 +135,7 @@ export class ManagerRoom extends BaseRoom {
       const s = this.seats[side];
       if (s.memberId || s.bot) continue;
       const lvl = this.opts.bot || "chercheur";
-      Object.assign(s, { bot: lvl, pseudo: null, club: this.opts.botClub ? sanitizeClub(this.opts.botClub, botClub(lvl, this.rng)) : botClub(lvl, this.rng) });
+      Object.assign(s, { bot: lvl, pseudo: null, club: this.botClub ? { ...this.botClub, colors: [...this.botClub.colors] } : botClub(lvl, this.rng) });
       this.opts.bot = lvl;
     }
     // deux clubs identiques (clubs par défaut) : l'équipe extérieure est différenciée
@@ -205,7 +221,7 @@ export class ManagerRoom extends BaseRoom {
     this.phase = "playing";
     this.engine = new ManagerEngine({ ...this.matchSetup(), seed: randomSeed(), halfTicks: this.opts.halfTicks, halftimeTicks: 100 * this.opts.speed });
     for (const side of SIDES) { const s = this.seats[side]; if (s.bot || !s.connected) this.bots[side] = new BotManager(side, s.bot || "chercheur", this.rng); }
-    this.evSent = 0;
+    this.evSent = 0; this.aevSent = 0; this.snapCount = 0; this.ts = 1; this.pc = 0; this.evClock = [];
     this.broadcast({ t: "m.init", setup: this.matchSetup(), events: [] });
     this.broadcastState();
     this.restartLoop();
@@ -214,20 +230,50 @@ export class ManagerRoom extends BaseRoom {
   restartLoop() {
     if (this.loop) clearInterval(this.loop);
     if (this.phase !== "playing") return;
-    const ms = Math.max(25, Math.round(100 / this.opts.speed));
-    this.loop = this.every(ms, () => this.step());
+    this.lastTickAt = null;
+    this.loop = this.every(STEP_MS, () => this.pump());
   }
 
-  step() {
-    if (this.paused || !this.engine) return;
+  // Un intervalle d'horloge (33 ms) : rattrapage borné, pas de simulation, diffusion décimée.
+  pump() {
+    if (this.paused || !this.engine || this.phase !== "playing") { this.lastTickAt = null; return; }
+    const now = this.now();
+    let n = 1;
+    if (this.lastTickAt == null) this.lastTickAt = now;
+    else {
+      n = Math.max(1, Math.min(MAX_CATCHUP, Math.floor((now - this.lastTickAt) / STEP_MS)));
+      this.lastTickAt = Math.max(now - 2 * STEP_MS, this.lastTickAt + n * STEP_MS);
+    }
+    let running = true;
+    for (let i = 0; i < n && running; i++) running = this.slice();
+    if (!running) { this.broadcastSnap(); this.end(); return; }
+    if (this.snapCount++ % 3 !== 2) this.broadcastSnap();
+  }
+
+  // Une tranche : décisions des managers virtuels puis `speed` pas de simulation (1 pendant un but regardé en 3D).
+  slice() {
     const e = this.engine;
     for (const side of SIDES) if (this.bots[side]) for (const c of this.bots[side].think(e)) e.command(side, c);
-    // mi-temps écourtée quand chaque manager humain connecté a choisi sa causerie
-    if (e.phase === "halftime" && SIDES.every(sd => this.seats[sd].bot || !this.seats[sd].connected || e.teams[sd].talk)) e.phaseTimer = Math.min(e.phaseTimer, 15 * this.opts.speed);
-    const running = e.tick();
+    // mi-temps écourtée quand chaque manager humain connecté a choisi sa causerie (réglage journalisé : rejeu exact)
+    if (e.phase === "halftime" && SIDES.every(sd => this.seats[sd].bot || !this.seats[sd].connected || e.teams[sd].talk)) e.control({ type: "halftimeLeft", ticks: 15 * this.opts.speed });
+    const steps = e.phase === "goal" && this.any3d() ? 1 : this.opts.speed;
+    this.ts = steps;
+    const n0 = e.sim.events.length; let running = true;
+    for (let i = 0; i < steps && running; i++) running = e.step();
+    this.pc += STEP_MS / 1000;
+    for (let i = n0; i < e.sim.events.length; i++) this.evClock[i] = [Math.round(this.pc * 1000) / 1000, steps];
+    return running;
+  }
+
+  any3d() { if (this.views3d.size) for (const m of this.members.values()) if (this.views3d.has(BaseRoom.identity(m.client))) return true; return false; }
+
+  // instantané diffusé ; l'instantané brut de l'Arène et ses événements (aev) seulement si quelqu'un regarde la vue 3D
+  broadcastSnap() {
+    const e = this.engine, d3 = this.any3d();
     const ev = e.events.slice(this.evSent); this.evSent = e.events.length;
-    this.broadcast({ t: "m.snap", s: e.snapshot(), ev });
-    if (!running) this.end();
+    const aev = d3 ? e.sim.events.slice(this.aevSent).map((x, j) => { const c = this.evClock[this.aevSent + j]; return c ? { ...x, pt: c[0], ts: c[1] } : x; }) : [];
+    this.aevSent = e.sim.events.length;
+    this.broadcast({ t: "m.snap", s: e.snapshot({ ts: this.ts, pt: this.pc, arena: d3 }), ev, aev });
   }
 
   async end() {

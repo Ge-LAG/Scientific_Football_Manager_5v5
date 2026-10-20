@@ -7,28 +7,32 @@ import { createPitchRenderer } from "../../render2d/pitch.js";
 import { createSfx } from "../../audio/sfx.js";
 import { getPlayer, getPowerUp, defaultLoadout, narrText, puText, STRATEGIES, STRATEGY_BY_ID, pText, attrName, TEAM_TALKS, TEAM_TALK_BY_ID } from "../../../shared/data/content.js";
 import { CamBar } from "../../ui/CamBar.jsx";
-import { matchupFactor, TICKS_PER_MIN } from "../../../shared/manager/engine.js";
-import { bestResponse } from "../../../shared/manager/ai.js";
+import { TICKS_PER_MIN, TICKS_PER_SEC } from "../../../shared/manager/engine.js";
+import { matchupHint, counterOf } from "../../../shared/manager/tactics-matrix.js";
+import { puSummary } from "../../../shared/manager/puInfo.js";
 import { useToast } from "../../ui/components.jsx";
 import { ReportView } from "./ReportView.jsx";
 import { reloadOnChunkError } from "../../net/reload.js";
 import { speak, stopSpeaking } from "../../audio/voice.js";
+import { SYNERGIES, PLURI } from "../../../shared/data/enrichment.js";
 
-const EV_COLORS = { GOAL: "var(--lime)", MISS: "var(--coral)", SAVE: "var(--cyan)", TACKLE: "var(--violet)", INTERCEPT: "var(--violet)", FOUL: "var(--coral)", YELLOW: "var(--gold)", RED: "var(--coral)", DRIBBLE: "var(--magenta)", PASS: "var(--muted)", POWERUP: "var(--gold)", SUB: "var(--cyan)", STRATEGY: "var(--gold)", POST: "var(--coral)", PENALTY: "var(--gold)", BLOCK: "var(--violet)" };
-const SHOWN = new Set(["TALK", "GOAL", "MISS", "SAVE", "TACKLE", "INTERCEPT", "FOUL", "YELLOW", "RED", "DRIBBLE", "PASS", "POWERUP", "SUB", "STRATEGY", "POST", "PENALTY", "BLOCK", "HALFTIME", "SECOND_HALF", "END", "RETURN"]);
+// Pas de cartons (Vision §3) : fautes → coups francs et penaltys seulement.
+const EV_COLORS = { GOAL: "var(--lime)", MISS: "var(--coral)", SAVE: "var(--cyan)", TACKLE: "var(--violet)", INTERCEPT: "var(--violet)", FOUL: "var(--coral)", DRIBBLE: "var(--magenta)", PASS: "var(--muted)", POWERUP: "var(--gold)", SUB: "var(--cyan)", STRATEGY: "var(--gold)", POST: "var(--coral)", PENALTY: "var(--gold)", FREEKICK: "var(--gold)", BLOCK: "var(--violet)" };
+const SHOWN = new Set(["TALK", "GOAL", "MISS", "SAVE", "TACKLE", "INTERCEPT", "FOUL", "DRIBBLE", "PASS", "POWERUP", "SUB", "STRATEGY", "POST", "PENALTY", "FREEKICK", "BLOCK", "HALFTIME", "SECOND_HALF", "END"]);
+const SYN_NAMES = Object.fromEntries([...SYNERGIES, PLURI].map(x => [x.id, x]));
 
-export function eventText(ev, t, lang) {
+// setup (facultatif) : noms des clubs (but contre son camp)
+export function eventText(ev, t, lang, setup = null) {
   const p = ev.pid ? getPlayer(ev.pid) : null; const p2 = ev.pid2 ? getPlayer(ev.pid2) : null;
   if (ev.n) return narrText(ev.n, { joueur: p?.nom || "", pu: ev.pu ? puText(getPowerUp(ev.pu) || getPlayer(ev.pid).powerUp, lang).nom : "" }, lang) + (ev.type === "GOAL" && p2 ? ` (${t("ev.assist", { name: p2.nom })})` : "");
   switch (ev.type) {
     case "SUB": return t("ev.sub", { in: p?.nom, out: p2?.nom });
+    case "GOAL": return t("ev.ownGoal", { team: setup?.[ev.side]?.name || "" }); // but contre son camp (sans buteur)
     case "STRATEGY": return t("ev.strategy", { strat: STRATEGY_BY_ID[ev.strat]?.nom[lang] });
-    case "YELLOW": return t("ev.yellow", { name: p?.nom });
-    case "RED": return t("ev.red", { name: p?.nom });
-    case "PENALTY": return t("ev.penalty", { name: p?.nom });
+    case "PENALTY": return p2 ? t("ev.penaltyTaker", { name: p2.nom, taker: p?.nom }) : t("ev.penalty", { name: p?.nom }); // pid2 = joueur fauché, pid = tireur
+    case "FREEKICK": return t("ev.freekick", { name: p?.nom });
     case "POST": return t("ev.post", { name: p?.nom });
     case "BLOCK": return t("ev.block", { name: p2?.nom });
-    case "RETURN": return t("ev.return", { name: p?.nom });
     case "TALK": return t("ev.talk", { talk: TEAM_TALK_BY_ID[ev.talk]?.nom[lang] || ev.talk });
     case "HALFTIME": return t("ev.halftime");
     case "SECOND_HALF": return t("ev.secondHalf");
@@ -42,6 +46,7 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
   const view3d = settings.managerView === "3d" && room.phase !== "ended";
   const toast = useToast();
   const box3dRef = useRef(null); const v3Ref = useRef(null); const adapterRef = useRef(null);
+  const snapAt = useRef(0); const snapGap = useRef(50); // intervalle réel moyen entre instantanés (interpolation 2D)
   const me = room.you.seat; const setup = init.setup;
   const canvasRef = useRef(null); const rendRef = useRef(null); const sfxRef = useRef(null);
   const [snap, setSnap] = useState(null);
@@ -81,33 +86,42 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
       const side = i => (i < 5 ? "home" : "away");
       const slots = [...setup.home.lineup, ...setup.away.lineup].map((charId, i) => ({ slot: i, team: i < 5 ? 0 : 1, charId, look: setup[side(i)].looks?.[charId] || null, loadout: setup[side(i)].loadouts?.[charId] || null }));
       setSlots3d(slots);
-      v3Ref.current = createArenaView(box3dRef.current, { slots, teams, mySlot: null, settings: { ...settings, sensitivity: 1, specCam: cam }, interactive: false, replays: false, onInput: () => {} });
+      // instantanés réels de l'Arène (même moteur) : gestes, tacles, plongeons, célébrations et ralenti du but ;
+      // l'animation suit la vitesse de lecture (timeScale), un peu plus de retard d'interpolation (≤ 20 instantanés/s)
+      const adapter = adapterRef.current;
+      v3Ref.current = createArenaView(box3dRef.current, { slots, teams, mySlot: null, settings: { ...settings, sensitivity: 1, specCam: cam }, interactive: false, interpDelay: 0.15, timeScale: () => adapter.timeScale(), onInput: () => {} });
       if (follow >= 0) v3Ref.current.setFollow(follow);
+      if (room.paused) v3Ref.current.setPaused(true);
+      game.send({ t: "m.view", d3: true }); // la salle rejoue la phase de but à ×1 pour ce spectateur
     });
-    return () => { cancelled = true; v3Ref.current?.dispose(); v3Ref.current = null; adapterRef.current = null; };
+    return () => { cancelled = true; v3Ref.current?.dispose(); v3Ref.current = null; adapterRef.current = null; game.send({ t: "m.view", d3: false }); };
   }, [view3d, room.phase === "ended"]); // eslint-disable-line react-hooks/exhaustive-deps
+  // pause (solo) : la vue 3D se fige aussi (B7)
+  useEffect(() => { v3Ref.current?.setPaused(!!room.paused); }, [room.paused, view3d]);
   useEffect(() => { sfxRef.current?.setVolume(settings.volume); }, [settings.volume]);
 
   useConnMessages(conn, m => {
     if (m.t !== "m.snap") return;
     const s = m.s;
-    // les compositions évoluent (remplacements, exclusions)
+    // les compositions évoluent (remplacements)
     for (const side of ["home", "away"]) { meta[side].keeper = s.teams[side].lineup[0]; for (const id of s.teams[side].lineup) meta[side].ids.add(id); }
-    rendRef.current?.push(s, 100 / (room.opts.speed || 1));
-    if (v3Ref.current && adapterRef.current) { const r = adapterRef.current.convert(s, m.ev, 0.1 / (room.opts.speed || 1)); if (r.changed) { v3Ref.current.setSlots(r.slots); setSlots3d(r.slots); } v3Ref.current.pushSnapshot(r.snap, r.events); }
+    const nowMs = performance.now(); if (snapAt.current) snapGap.current += (Math.min(250, nowMs - snapAt.current) - snapGap.current) * 0.2; snapAt.current = nowMs;
+    rendRef.current?.push(s, snapGap.current);
+    if (v3Ref.current && adapterRef.current && s.arena) { const r = adapterRef.current.convert(s, m.aev); if (r.changed) { v3Ref.current.setSlots(r.slots); setSlots3d(r.slots); } v3Ref.current.pushSnapshot(r.snap, r.events); }
     if (m.ev?.length) {
       for (const ev of m.ev) {
         rendRef.current?.fx(ev);
         const sfx = sfxRef.current;
-        if (settings.voice !== false && (ev.type === "GOAL" || ((ev.type === "SAVE" || ev.type === "POWERUP" || ev.type === "RED") && ev.n && Math.random() < 0.5))) speak(eventText(ev, t, lang), lang, true);
+        if (settings.voice !== false && (ev.type === "GOAL" || ((ev.type === "SAVE" || ev.type === "POWERUP") && ev.n && Math.random() < 0.5))) speak(eventText(ev, t, lang, setup), lang, true);
         if (ev.type === "GOAL") { sfx?.goal(); setBanner({ side: ev.side, pid: ev.pid, at: Date.now() }); setTimeout(() => setBanner(null), 2600); }
         else if (ev.type === "SAVE") sfx?.save(); else if (ev.type === "TACKLE") sfx?.tackle(); else if (ev.type === "POWERUP") sfx?.powerUp();
-        else if (ev.type === "FOUL" || ev.type === "YELLOW" || ev.type === "RED") sfx?.whistle("foul"); else if (ev.type === "HALFTIME" || ev.type === "END") sfx?.whistle("end");
+        else if (ev.type === "FOUL") sfx?.whistle("foul"); else if (ev.type === "HALFTIME" || ev.type === "END") sfx?.whistle("end");
         else if (ev.type === "MISS" || ev.type === "POST") sfx?.kick(0.8);
-        // conseil tactique : l'adversaire change de stratégie → meilleure réponse selon la matrice
-        if (ev.type === "STRATEGY" && me !== "spec" && ev.side !== me && settings.hints !== false) {
-          const br = STRATEGY_BY_ID[bestResponse(ev.strat)];
-          toast(t("mr.hint", { opp: STRATEGY_BY_ID[ev.strat].nom[lang], best: `${br.icon} ${br.nom[lang]}` }), "var(--gold)", 5000);
+        // conseil tactique : l'adversaire change de stratégie → contre MESURÉ (matrice tactique), s'il est établi
+        if (ev.type === "STRATEGY" && me !== "spec" && ev.side !== me && settings.hints !== false && STRATEGY_BY_ID[ev.strat]) {
+          const opp = STRATEGY_BY_ID[ev.strat].nom[lang], c = counterOf(ev.strat);
+          if (c) { const br = STRATEGY_BY_ID[c.id]; const gd = c.gd.toFixed(1); toast(t("mr.hint", { opp, best: `${br.icon} ${br.nom[lang]}`, gd: lang === "fr" ? gd.replace(".", ",") : gd }), "var(--gold)", 5000); }
+          else toast(t("mr.hintNone", { opp }), "var(--gold)", 5000);
         }
       }
       const shown = m.ev.filter(e => SHOWN.has(e.type));
@@ -174,7 +188,7 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
               <canvas ref={canvasRef} aria-label={t("mr.pitchLabel")} style={view3d ? { visibility: "hidden" } : undefined} />
               {view3d && <div ref={box3dRef} style={{ position: "absolute", inset: 0 }} />}
               {view3d && <CamBar mode={cam} follow={follow} slots={slots3d} onMode={chooseCam} onFollow={chooseFollow} fullscreen={fs} onFullscreen={toggleFs} onZoom={d => v3Ref.current?.zoomCam(d)} />}
-              {banner && <div className="overlay-center"><div className="goal-flash">{t("mr.goal")}</div><div className="h2" style={{ color: setup[banner.side].colors[0] }}>{getPlayer(banner.pid)?.nom} · {setup[banner.side].name}</div></div>}
+              {banner && <div className="overlay-center"><div className="goal-flash">{t("mr.goal")}</div><div className="h2" style={{ color: setup[banner.side].colors[0] }}>{banner.pid ? getPlayer(banner.pid)?.nom : t("mr.ownGoal")} · {setup[banner.side].name}</div></div>}
               {s?.phase === "halftime" && (
                 <div className="overlay-center" style={{ background: "rgba(0,0,0,.6)", pointerEvents: "auto" }}>
                   <div className="h1">{t("mr.halftime")}</div>
@@ -202,8 +216,8 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
                 <Card>
                   <Kicker color="var(--gold)">🧪 {t("mr.strategy")}</Kicker>
                   <div className="grid g2" style={{ gap: 6 }}>
-                    {STRATEGIES.map(st => { const f = matchupFactor(st.id, s.teams[oppSide].strategy), g = matchupFactor(s.teams[oppSide].strategy, st.id); const fav = f / g;
-                      return <button key={st.id} className={"strat-btn" + (myTeam.strategy === st.id ? " on" : "")} title={st.desc[lang]} onClick={() => cmd({ type: "strategy", id: st.id })}>{st.icon} {st.nom[lang]} {fav > 1.05 ? <span className="fav">▲</span> : fav < 0.95 ? <span className="unfav">▼</span> : null}</button>; })}
+                    {STRATEGIES.map(st => { const fav = matchupHint(st.id, s.teams[oppSide].strategy); // ▲/▼ : avantage mesuré établi (matrice tactique)
+                      return <button key={st.id} className={"strat-btn" + (myTeam.strategy === st.id ? " on" : "")} title={st.desc[lang]} onClick={() => cmd({ type: "strategy", id: st.id })}>{st.icon} {st.nom[lang]} {fav > 0 ? <span className="fav">▲</span> : fav < 0 ? <span className="unfav">▼</span> : null}</button>; })}
                   </div>
                   <p className="tiny muted mt8">⌨️ {t("mr.keysHint")} · {t("mr.oppStrategy")} : <b style={{ color: "var(--magenta)" }}>{STRATEGY_BY_ID[s.teams[oppSide].strategy].icon} {STRATEGY_BY_ID[s.teams[oppSide].strategy].nom[lang]}</b> · {t("mr.matrixHint")}</p>
                 </Card>
@@ -214,9 +228,12 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
                       return (
                         <div key={id} className="row nowrap" style={{ gap: 6 }}>
                           <Avatar player={p} size={26} showNum={false} />
-                          {lo.map(pu => { const act = s.pu.find(a => a.id === pu.id); const cd = s.cd[pu.id] || 0; const ready = cd <= s.t && !act; const pct = ready ? 0 : act ? (act.until - s.t) / (pu.duree * 2) : (cd - s.t) / pu.cooldown;
-                            return <button key={pu.id} className="pu-btn grow" disabled={!ready} style={{ color: act ? "var(--lime)" : p.color, borderColor: (act ? "#B8FF00" : p.color) + "66" }} onClick={() => cmd({ type: "powerup", pid: id, pu: pu.id })} title={`${puText(pu, lang).nom} — ${puText(pu, lang).effets}`}>
-                              <span className="grow" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{puText(pu, lang).nom}</span><span className="tiny">{act ? t("mr.active") : ready ? "⚡" : `${Math.ceil((cd - s.t) / 10)}s`}</span>
+                          {lo.map(pu => { const act = s.pu.find(a => a.id === pu.id); const cd = s.cd[pu.id] || 0; const ready = cd <= s.t && !act;
+                            // durées et recharges exposées par le moteur (ticks de jeu) ; secondes RÉELLES selon la vitesse de lecture (B14)
+                            const pct = ready ? 0 : act ? (act.until - s.t) / (act.dur || 1) : (cd - s.t) / (s.cdl?.[pu.id] || 1);
+                            const realS = Math.ceil((cd - s.t) / TICKS_PER_SEC / (s.ts || room.opts.speed || 1)); const txt = puText(pu, lang);
+                            return <button key={pu.id} className="pu-btn grow" disabled={!ready} style={{ color: act ? "var(--lime)" : p.color, borderColor: (act ? "#B8FF00" : p.color) + "66" }} onClick={() => cmd({ type: "powerup", pid: id, pu: pu.id })} title={`${txt.nom} — ${puSummary(pu, t, lang)}`}>
+                              <span className="grow" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{txt.nom}</span><span className="tiny">{act ? t("mr.active") : ready ? "⚡" : `${realS}s`}</span>
                               {!ready && <span className="cd" style={{ width: `${Math.min(100, pct * 100)}%` }} />}
                             </button>; })}
                         </div>
@@ -244,7 +261,7 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
               {feed.map((ev, i) => (
                 <div key={i} className="feed-item" style={{ borderLeftColor: EV_COLORS[ev.type] || "var(--muted)", background: ev.type === "GOAL" ? "rgba(184,255,0,.08)" : undefined }}>
                   <div className="meta"><span style={{ color: EV_COLORS[ev.type] || "var(--muted)" }}>{t("evtype." + ev.type)}{ev.side ? ` · ${setup[ev.side].name}` : ""}</span><span className="muted">{minOf(ev.t)}'</span></div>
-                  <div>{eventText(ev, t, lang)}</div>
+                  <div>{eventText(ev, t, lang, setup)}</div>
                 </div>
               ))}
             </div>
@@ -271,8 +288,7 @@ function Synergies({ teams, setup }) {
   const { lang } = useI18n();
   const all = ["home", "away"].flatMap(side => (teams[side].synergies || []).map(id => ({ side, id })));
   if (!all.length) return null;
-  const names = { reseau: ["Réseau Distribué", "Distributed Network"], carbone: ["Chaîne Carbonée", "Carbon Chain"], marche: ["Marché Haussier", "Bull Market"], physique: ["Laboratoire de Physique", "Physics Lab"], circuit: ["Circuit Imprimé", "Printed Circuit"], vivant: ["Sciences du Vivant", "Life Sciences"], maths: ["Rigueur Mathématique", "Mathematical Rigour"], pluri: ["Équipe Pluridisciplinaire", "Interdisciplinary Team"] };
-  return <div className="row mb8" style={{ gap: 4 }}>{all.map(x => <span key={x.side + x.id} className="chip tiny" style={{ color: setup[x.side].colors[0] }}>🔗 {names[x.id]?.[lang === "en" ? 1 : 0] || x.id}</span>)}</div>;
+  return <div className="row mb8" style={{ gap: 4 }}>{all.map(x => <span key={x.side + x.id} className="chip tiny" style={{ color: setup[x.side].colors[0] }}>🔗 {SYN_NAMES[x.id]?.[lang === "en" ? "en" : "fr"] || x.id}</span>)}</div>;
 }
 
 export { attrName };

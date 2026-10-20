@@ -225,7 +225,7 @@ export const NARRATION_DOMAINE_FR = {
       "Tunnel SSH établi ! {joueur} fait transiter le ballon de manière sécurisée !",
     ],
     faute: [
-      "Attaque DDoS ! {joueur} submerge l'adversaire avec trop de force ! Carton !",
+      "Attaque DDoS ! {joueur} submerge l'adversaire avec trop de force ! L'arbitre siffle !",
     ],
   },
   "Mathématiques et Bancaire": {

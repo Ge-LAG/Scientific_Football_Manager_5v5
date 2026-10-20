@@ -79,6 +79,10 @@ await step("Manager contre un bot : draft auto, composition, match, rapport", as
   await click("Vue Stade 3D"); await sleep(8000); await shot("12-match-3d");
   const c3 = await evaluate(`[...document.querySelectorAll(".pitch-wrap canvas")].map(c => [c.width, c.height, c.clientWidth, c.clientHeight, getComputedStyle(c).visibility].join("x"))`);
   results.push(["ℹ", "Vue Stade 3D, canevas : " + JSON.stringify(c3)]);
+  // le canevas WebGL remplit la boîte du terrain, même en résolution adaptative réduite (rendu logiciel lent)
+  const fill = await evaluate(`(() => { const c = window.__ll3d?.renderer?.domElement, box = c?.parentElement; return c && box ? [c.clientWidth, c.clientHeight, box.clientWidth, box.clientHeight, +(c.width / c.clientWidth).toFixed(2)] : null; })()`);
+  if (!fill || Math.abs(fill[0] - fill[2]) > 2 || Math.abs(fill[1] - fill[3]) > 2) throw new Error("vue 3D : canevas " + JSON.stringify(fill) + " au lieu de remplir la boîte");
+  results.push(["ℹ", `Vue Stade 3D : canevas ${fill[0]}×${fill[1]} = boîte ${fill[2]}×${fill[3]} (résolution ×${fill[4]})`]);
   const cam = await evaluate(`(() => { const v = window.__ll3d; if (!v) return null; const c = v.camera.position; return { cam: [c.x, c.y, c.z].map(n => +n.toFixed(2)), mode: v.camMode, children: v.scene.children.length, ball: v.latest && v.latest.b.slice(0, 3), p0: v.latest && v.latest.p[0].slice(0, 2) }; })()`);
   results.push(["ℹ", "Vue Stade 3D, caméra : " + JSON.stringify(cam)]);
   // caméras du match simulé (match en pause pour qu'il ne se termine pas pendant la vérification)

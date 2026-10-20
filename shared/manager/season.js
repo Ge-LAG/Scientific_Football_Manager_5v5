@@ -1,6 +1,6 @@
 // Carrière du Labo : trois divisions (Paillasse → Laboratoire → Institut), saisons de 5 journées
 // contre 5 clubs virtuels, montées, descentes, trophée de l'Institut et palmarès — fonctions pures.
-import { simulateMatch } from "./engine.js";
+import { estimateMatch } from "./estimate.js";
 import { buildBotSquad } from "./ai.js";
 import { makeRng } from "../rng.js";
 
@@ -78,7 +78,8 @@ function apply(table, a, b, ga, gb) {
   if (ga > gb) { A.w++; B.l++; A.pts += 3; } else if (ga < gb) { B.w++; A.l++; B.pts += 3; } else { A.d++; B.d++; A.pts++; B.pts++; }
 }
 
-// Enregistre le match du joueur et simule les autres rencontres de la journée.
+// Enregistre le match du joueur et estime les autres rencontres de la journée (estimateur rapide et
+// déterministe, estimate.js : les matchs de fond ne sont pas regardés, W-055 A7).
 export function recordDay(season, myGoals, oppGoals) {
   const s = JSON.parse(JSON.stringify(season));
   const rng = makeRng(s.id + s.day * 7919);
@@ -90,7 +91,7 @@ export function recordDay(season, myGoals, oppGoals) {
       const used = [];
       const sq = id => { const q = buildBotSquad(rng, used, level); used.push(...q.lineup, ...q.bench); return { name: clubOf(id).name.fr, ...q }; };
       const home = sq(h), away = sq(a);
-      const r = simulateMatch({ home, away, halfTicks: 600 }, { seed: rng.int(1e9) }).report();
+      const r = estimateMatch({ home, away }, { seed: rng.int(1e9), halfTicks: 600 });
       gh = r.teams.home.score; ga = r.teams.away.score;
     }
     apply(s.table, h, a, gh, ga);

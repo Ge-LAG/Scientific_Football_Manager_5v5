@@ -2,7 +2,7 @@ import { useI18n } from "../i18n/index.jsx";
 import { Card, Kicker } from "../ui/components.jsx";
 import { STRATEGIES } from "../../shared/data/content.js";
 import { SYNERGIES, PLURI } from "../../shared/data/enrichment.js";
-import { matchupFactor } from "../../shared/manager/engine.js";
+import { TACTICS_MATRIX, matchupHint } from "../../shared/manager/tactics-matrix.js";
 import { attrName, domainWord } from "../../shared/data/content.js";
 
 import { useBindings } from "../ui/bindings.js";
@@ -72,7 +72,7 @@ export default function Help({ navigate }) {
         <div style={{ overflowX: "auto" }}>
           <table className="table" style={{ minWidth: 640 }}>
             <thead><tr><th>{t("help.attacker")} ↓ / {t("help.defender")} →</th>{STRATEGIES.map(s => <th key={s.id} title={s.nom[lang]}>{s.icon}</th>)}</tr></thead>
-            <tbody>{STRATEGIES.map(a => <tr key={a.id}><td className="small"><b>{a.icon} {a.nom[lang]}</b></td>{STRATEGIES.map(d => { const f = matchupFactor(a.id, d.id); return <td key={d.id} className="num small" style={{ color: f > 1 ? "var(--lime)" : f < 1 ? "var(--coral)" : "var(--muted)" }}>{f === 1 ? "·" : `×${f.toFixed(2)}`}</td>; })}</tr>)}</tbody>
+            <tbody>{STRATEGIES.map(a => <tr key={a.id}><td className="small"><b>{a.icon} {a.nom[lang]}</b></td>{STRATEGIES.map(d => { const h = matchupHint(a.id, d.id), g = (TACTICS_MATRIX.gd[a.id]?.[d.id] ?? 0).toFixed(1); return <td key={d.id} className="num small" style={{ color: h > 0 ? "var(--lime)" : h < 0 ? "var(--coral)" : "var(--muted)" }}>{h === 0 ? "·" : `${h > 0 ? "+" : ""}${lang === "fr" ? g.replace(".", ",") : g}`}</td>; })}</tr>)}</tbody>
           </table>
         </div>
       </Card>

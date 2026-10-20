@@ -1,0 +1,72 @@
+{
+ "meta": {
+  "version": "2026.10.20-s8",
+  "provisional": false,
+  "n": 160,
+  "nf": 48,
+  "half": 1200,
+  "seedBase": 1,
+  "date": "2026-10-20",
+  "squads": [[{"lineup":["djilani","lucien","thibault","joffrey","loic"],"bench":["mederic","guillaume","henry"]},{"lineup":["patrice","roland","theo","aurelien","yacine"],"bench":["romain","franck","david"]}],[{"lineup":["henry","guillaume","thibault","david","yacine"],"bench":["lucien","joffrey","loic"]},{"lineup":["patrice","roland","romain","mederic","franck"],"bench":["theo","aurelien","djilani"]}]],
+  "generator": "scripts/calibrate-tactics.mjs",
+  "goalsPerTeam": 2.15,
+  "probe": {"a":"possession","b":"pressing","i":3,"seed":4235124338,"half":1200,"gf":1,"ga":3,"poss":63.12}
+ },
+ "gd": {
+  "equilibre": {"equilibre":0.03,"pressing":0,"counter":0.03,"possession":0.58,"attack":0.34,"park_bus":0.31},
+  "pressing": {"equilibre":0,"pressing":0.29,"counter":-0.57,"possession":1.23,"attack":0.27,"park_bus":0.46},
+  "counter": {"equilibre":-0.03,"pressing":0.57,"counter":0.19,"possession":-0.95,"attack":0.64,"park_bus":0.35},
+  "possession": {"equilibre":-0.58,"pressing":-1.23,"counter":0.95,"possession":0.01,"attack":-0.64,"park_bus":-0.13},
+  "attack": {"equilibre":-0.34,"pressing":-0.27,"counter":-0.64,"possession":0.64,"attack":0.26,"park_bus":-0.29},
+  "park_bus": {"equilibre":-0.31,"pressing":-0.46,"counter":-0.35,"possession":0.13,"attack":0.29,"park_bus":-0.05}
+ },
+ "se": {
+  "equilibre": {"equilibre":0.28,"pressing":0.18,"counter":0.16,"possession":0.15,"attack":0.19,"park_bus":0.15},
+  "pressing": {"equilibre":0.18,"pressing":0.28,"counter":0.17,"possession":0.19,"attack":0.19,"park_bus":0.15},
+  "counter": {"equilibre":0.16,"pressing":0.17,"counter":0.2,"possession":0.17,"attack":0.18,"park_bus":0.13},
+  "possession": {"equilibre":0.15,"pressing":0.19,"counter":0.17,"possession":0.21,"attack":0.17,"park_bus":0.13},
+  "attack": {"equilibre":0.19,"pressing":0.19,"counter":0.18,"possession":0.17,"attack":0.24,"park_bus":0.14},
+  "park_bus": {"equilibre":0.15,"pressing":0.15,"counter":0.13,"possession":0.13,"attack":0.14,"park_bus":0.16}
+ },
+ "poss": {
+  "equilibre": {"equilibre":49.8,"pressing":51.5,"counter":58.2,"possession":43.1,"attack":56.5,"park_bus":52},
+  "pressing": {"equilibre":48.5,"pressing":50.5,"counter":56.7,"possession":36.8,"attack":54,"park_bus":52.4},
+  "counter": {"equilibre":41.8,"pressing":43.3,"counter":50,"possession":29.7,"attack":51,"park_bus":48.9},
+  "possession": {"equilibre":56.9,"pressing":63.2,"counter":70.3,"possession":50.1,"attack":67.5,"park_bus":66.1},
+  "attack": {"equilibre":43.5,"pressing":46,"counter":49,"possession":32.5,"attack":50.1,"park_bus":47.1},
+  "park_bus": {"equilibre":48,"pressing":47.6,"counter":51.1,"possession":33.9,"attack":52.9,"park_bus":49.5}
+ },
+ "n": {
+  "equilibre": {"equilibre":80,"pressing":160,"counter":160,"possession":160,"attack":160,"park_bus":160},
+  "pressing": {"equilibre":160,"pressing":80,"counter":160,"possession":160,"attack":160,"park_bus":160},
+  "counter": {"equilibre":160,"pressing":160,"counter":80,"possession":160,"attack":160,"park_bus":160},
+  "possession": {"equilibre":160,"pressing":160,"counter":160,"possession":80,"attack":160,"park_bus":160},
+  "attack": {"equilibre":160,"pressing":160,"counter":160,"possession":160,"attack":80,"park_bus":160},
+  "park_bus": {"equilibre":160,"pressing":160,"counter":160,"possession":160,"attack":160,"park_bus":80}
+ },
+ "gf": {
+  "equilibre": {"equilibre":2.29,"pressing":2.46,"counter":2.17,"possession":2.29,"attack":2.86,"park_bus":1.74},
+  "pressing": {"equilibre":2.46,"pressing":2.98,"counter":2.03,"possession":2.97,"attack":3.13,"park_bus":1.89},
+  "counter": {"equilibre":2.14,"pressing":2.59,"counter":1.85,"possession":2.13,"attack":2.87,"park_bus":1.44},
+  "possession": {"equilibre":1.71,"pressing":1.74,"counter":3.08,"possession":1.9,"attack":2.09,"park_bus":1.33},
+  "attack": {"equilibre":2.53,"pressing":2.86,"counter":2.23,"possession":2.74,"attack":3.24,"park_bus":1.65},
+  "park_bus": {"equilibre":1.43,"pressing":1.43,"counter":1.09,"possession":1.46,"attack":1.94,"park_bus":0.91}
+ },
+ "goals": 4.29,
+ "onTargetPct": 57,
+ "shotsPerMatch": 46.2,
+ "profile": {
+  "equilibre": {"gf":2.31,"ga":2.05,"gf1":1.15,"ga1":1.04,"poss":52.3,"shots":24.84,"shotsA":22.66,"xg":6.16,"xga":5.51,"passes":90.37,"passOk":0.75,"long":20.48,"line":12.56,"press2":0.38,"tackles":31.26,"fouls":1.13,"energy":75.3},
+  "pressing": {"gf":2.49,"ga":2.22,"gf1":1.31,"ga1":1.06,"poss":49.7,"shots":26.23,"shotsA":21.59,"xg":6.91,"xga":5.1,"passes":87.58,"passOk":0.72,"long":14.94,"line":16.07,"press2":0.81,"tackles":36.26,"fouls":1.54,"energy":32.1},
+  "counter": {"gf":2.23,"ga":2.12,"gf1":1.05,"ga1":1.1,"poss":43,"shots":25.79,"shotsA":24.62,"xg":5.53,"xga":6.13,"passes":78.4,"passOk":0.67,"long":34.61,"line":11.2,"press2":0.22,"tackles":34.48,"fouls":0.99,"energy":77.6},
+  "possession": {"gf":1.99,"ga":2.32,"gf1":1.01,"ga1":1.11,"poss":64.8,"shots":16.91,"shotsA":20.77,"xg":4.83,"xga":5.62,"passes":81.76,"passOk":0.77,"long":14.53,"line":12.84,"press2":0.77,"tackles":22.43,"fouls":0.67,"energy":81.8},
+  "attack": {"gf":2.4,"ga":2.58,"gf1":1.16,"ga1":1.29,"poss":43.6,"shots":26.99,"shotsA":26.51,"xg":6.51,"xga":6.53,"passes":76.07,"passOk":0.7,"long":16.29,"line":14.22,"press2":0.79,"tackles":31.78,"fouls":1.29,"energy":61.1},
+  "park_bus": {"gf":1.47,"ga":1.61,"gf1":0.72,"ga1":0.8,"poss":46.7,"shots":17.97,"shotsA":22.57,"xg":4.07,"xga":5.11,"passes":95.55,"passOk":0.69,"long":45.68,"line":9.86,"press2":0.16,"tackles":35.13,"fouls":0.94,"energy":70.1}
+ },
+ "formations": {
+  "2-2": {"strikersHigh":0.18,"holdersBack":0.43,"defLine":14.11,"gdVs22":-0.04,"se":0.36,"n":48},
+  "1-2-1": {"strikersHigh":0.194,"holdersBack":0.25,"defLine":14.69,"gdVs22":0.42,"se":0.26,"n":48},
+  "2-1-1": {"strikersHigh":0.108,"holdersBack":0.824,"defLine":11.28,"gdVs22":0.21,"se":0.26,"n":48},
+  "1-1-2": {"strikersHigh":0.501,"holdersBack":0.314,"defLine":14.56,"gdVs22":0.35,"se":0.27,"n":48}
+ }
+}

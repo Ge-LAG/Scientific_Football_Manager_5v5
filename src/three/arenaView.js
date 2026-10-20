@@ -26,7 +26,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const lerpAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 
 export function createArenaView(container, options) {
-  let { slots, teams, mySlot, settings, onInput, onEvent, onHud, onSwitch, onMenu, onNotice, interactive = true } = options;
+  let { slots, teams, mySlot, settings, onInput, onEvent, onHud, onSwitch, onMenu, onNotice, interactive = true, timeScale = null, interpDelay = INTERP_DELAY } = options; // timeScale/interpDelay : spectateur Manager (lecture accélérée)
   // l'anticrénelage, la tonalité et les ombres sont gérés par le pipeline de rendu (SMAA / MSAA selon la qualité)
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance", stencil: false });
   const auto = !settings.quality || settings.quality === "auto";
@@ -144,7 +144,9 @@ export function createArenaView(container, options) {
         rig.shake(0.35); const gx = ev.team === 0 ? FIELD.HX : -FIELD.HX; effects.goalExplosion(new THREE.Vector3(gx, 1.1, 0), teams[ev.team].color); if (!reducedFx) { stadium.flash(teams[ev.team].color, { side: gx > 0 ? 1 : -1 }); pipeline.flash?.(teams[ev.team].color, 0.2); } sfx.goal();
         stadium.netImpact?.(Math.sign(gx), new THREE.Vector3(gx, latest?.b[1] || 1, latest?.b[2] || 0));
         if (mySlot != null && slots[mySlot].team === ev.team) input.rumble?.(0.8, 0.6, 450);
-        if (options.replays !== false) replay = { start: ev.t - REPLAY.before, end: ev.t + REPLAY.after, beginAt: performance.now() / 1000 + REPLAY.delay, team: ev.team, gx };
+        // ev.ts : échelle de présentation du Manager accéléré (×2/×4, cf. managerAdapter) ; absente dans l'Arène (1).
+        // Le ralenti couvre ainsi toujours 2,8 s de JEU avant le but, rejouées à 0,65 × le temps réel.
+        if (options.replays !== false) { const k = ev.ts > 1 ? ev.ts : 1; replay = { start: ev.t - REPLAY.before / k, end: ev.t + REPLAY.after / k, rate: REPLAY.speed / k, beginAt: performance.now() / 1000 + REPLAY.delay, team: ev.team, gx }; }
         rig.onGoal(ev.slot, ev.team);
         break;
       }
@@ -176,7 +178,7 @@ export function createArenaView(container, options) {
   function sample(rtOverride) {
     if (!buffer.length) return null;
     const now = performance.now() / 1000;
-    const rt = rtOverride ?? (pausedRt ?? lastSnapT + (now - lastRecvLocal) - INTERP_DELAY);
+    const rt = rtOverride ?? (pausedRt ?? lastSnapT + (now - lastRecvLocal) - interpDelay);
     let a = buffer[0], b = buffer[buffer.length - 1];
     for (let i = buffer.length - 1; i > 0; i--) if (buffer[i - 1].t <= rt) { a = buffer[i - 1]; b = buffer[i]; break; }
     const k = b.t > a.t ? Math.max(0, Math.min(1.2, (rt - a.t) / (b.t - a.t))) : 1;
@@ -223,8 +225,8 @@ export function createArenaView(container, options) {
   const serverNow = () => (latest ? lastSnapT + (performance.now() / 1000 - lastRecvLocal) + (options.getRtt?.() || 0) : 0);
   function setPaused(v) {
     const now = performance.now() / 1000;
-    if (v && pausedRt == null) pausedRt = lastSnapT + (now - lastRecvLocal) - INTERP_DELAY;
-    else if (!v && pausedRt != null) { lastRecvLocal = now - (pausedRt + INTERP_DELAY - lastSnapT); pausedRt = null; lastInputSent = null; }
+    if (v && pausedRt == null) pausedRt = lastSnapT + (now - lastRecvLocal) - interpDelay;
+    else if (!v && pausedRt != null) { lastRecvLocal = now - (pausedRt + interpDelay - lastSnapT); pausedRt = null; lastInputSent = null; }
   }
 
   function frame(nowMs) {
@@ -236,7 +238,7 @@ export function createArenaView(container, options) {
     qm.sample(realDt);
     const nowS = nowMs / 1000; let replayRt = null;
     if (replay && nowS >= replay.beginAt) {
-      replayRt = replay.start + (nowS - replay.beginAt) * REPLAY.speed;
+      replayRt = replay.start + (nowS - replay.beginAt) * replay.rate;
       if (replayRt > replay.end || (latest && latest.ph !== "goal")) { replay = null; replayRt = null; }
     }
     const S = sample(replayRt ?? undefined);
@@ -294,12 +296,12 @@ export function createArenaView(container, options) {
         if (b.ph === "goal" && isScorerTeam(i)) action = "celebrate";
         // plongeon : sens en z du monde converti en côté local ; gestes techniques : côté local fourni par la simulation
         const localDive = SKILL_ACTIONS.has(pb[8]) ? (pb[10] || 1) : Math.sign(-Math.sin(av.group.rotation.y) * (pb[10] || 1)) || 1;
-        av.setState({ speed, action, actionT, diveDir: localDive, celebrateSeed: lastGoalId }, dt);
+        av.setState({ speed, action, actionT, diveDir: localDive, celebrateSeed: lastGoalId }, dt * (timeScale ? timeScale() : 1));
         av.setPowerUp(!!(flags & 8), getPlayer(av.charId)?.color || "#fff");
         if (av.setLookAt) av.setLookAt(ballPos);
       }
       ballPos.set(B[0], B[1], B[2]); ballVel.set(B[3], B[4], B[5]);
-      ball.update({ x: B[0], y: B[1], z: B[2] }, { x: B[3], y: B[4], z: B[5] }, dt);
+      ball.update({ x: B[0], y: B[1], z: B[2] }, { x: B[3], y: B[4], z: B[5] }, dt * (timeScale ? timeScale() : 1));
       const puGlow = puVisuals.update(avatars, i => b.p[i]?.[6] || 0, i => activeEffect(i, b.p[i]), dt, nowS, b.b[6]);
       ball.setGlow(mySlot != null && b.p[mySlot]?.[6] & 16 ? "#FFD700" : puGlow);
     }

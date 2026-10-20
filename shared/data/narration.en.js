@@ -226,7 +226,7 @@ export const NARRATION_DOMAINE_EN = {
       "SSH tunnel established! {joueur} routes the ball through securely!",
     ],
     faute: [
-      "DDoS attack! {joueur} floods the opponent with way too much force! Card!",
+      "DDoS attack! {joueur} floods the opponent with way too much force! The referee blows the whistle!",
     ],
   },
   "Mathématiques et Bancaire": {

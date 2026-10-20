@@ -3,6 +3,7 @@ import { useI18n } from "../i18n/index.jsx";
 import { Card, Kicker, StatBar, RadarChart, Avatar } from "../ui/components.jsx";
 import { getPlayer, PLAYERS, ATTRS, attrName, pText, puText, domainName, typeName, keeperRating, roleOf } from "../../shared/data/content.js";
 import { SYNERGIES } from "../../shared/data/enrichment.js";
+import { puLines } from "../../shared/manager/puInfo.js";
 import { strengthsOf, weaknessesOf, composeBio } from "../../shared/data/profileText.js";
 import { ArchetypeBadge, RoleFit, useMyPlayer } from "../ui/profile.jsx";
 import { useSession } from "../store/session.jsx";
@@ -71,12 +72,15 @@ export default function PlayerDetail({ id, navigate }) {
           <Card>
             <Kicker color="var(--magenta)">⚡ {t("player.powerups")}</Kicker>
             <p className="tiny muted mb8">{t("player.powerupsNote")}</p>
-            {p.powerUps.map((pu, i) => { const put = puText(pu, lang); return (
+            {p.powerUps.map((pu, i) => { const put = puText(pu, lang); const ln = puLines(pu, t, lang); return (
               <div key={pu.id} className="pu-detail" style={{ borderColor: TYPE_COLORS[pu.type] }}>
                 <div className="row between"><b>{put.nom}{i === 0 && <span style={{ color: "var(--gold)" }} title={t("loadout.original")}> ★</span>}</b><span className="chip" style={{ color: TYPE_COLORS[pu.type] }}>{typeName(pu.type, lang)}</span></div>
-                <div className="small" style={{ color: "var(--lime)" }}>✦ {t("player.managerEffect")} : {put.effets}</div>
-                <div className="small" style={{ color: "var(--cyan)" }}>🏟️ {t("player.arenaEffect")} : {put.arena}</div>
-                <div className="tiny muted">⏱ {pu.duree}s · 🔄 {pu.cooldown}s · {Object.entries(pu.buffs).map(([k, v]) => `${attrName(k, lang)} ${v > 0 ? "+" : ""}${v}`).join(" · ")}</div>
+                {/* même moteur dans les deux modes (W-055) : effet en jeu + bonus ; puis ce qui est propre à chaque mode */}
+                <div className="small" style={{ color: "var(--cyan)" }}>🏟️ {t("player.arenaEffect")} : {ln.effect}</div>
+                {ln.bonus && <div className="small" style={{ color: "var(--lime)" }}>✦ {ln.bonus}</div>}
+                {ln.manager && <div className="small" style={{ color: "var(--gold)" }}>🧪 {t("player.managerEffect")} : {ln.manager}</div>}
+                {ln.arena && <div className="small" style={{ color: "var(--magenta)" }}>⚡ {t("player.arenaExtra")} : {ln.arena}</div>}
+                <div className="tiny muted">⏱ {ln.timing}</div>
               </div>); })}
           </Card>
           {syn.length > 0 && <Card><Kicker color="var(--lime)">🔗 {t("player.synergies")}</Kicker>{syn.map(s => <div key={s.id} className="small mb8"><b>{s[lang]}</b> — {t("player.synergyNeed", { n: s.min })} <span className="muted">({Object.entries(s.bonus).map(([k, v]) => `${attrName(k, lang)} +${v}`).join(", ")})</span></div>)}</Card>}

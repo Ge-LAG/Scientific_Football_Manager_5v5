@@ -3,9 +3,13 @@
 // Repère : x = longueur [-20, 20] (l'équipe 0 attaque vers +x), z = largeur [-12, 12], y = hauteur.
 // Arène fermée par des parois vitrées : le ballon rebondit, le jeu ne s'arrête jamais.
 // Les 9 caractéristiques des scientifiques pilotent vitesse, contrôle, tirs, passes, tacles et arrêts.
+// Moteur unique Arène + Manager (D-002) : options d'équipe (formation, stratégie, causerie, synergies),
+// fatigue de match, statistiques par scientifique, file de commandes rejouable, xG au tir.
 // ═══════════════════════════════════════════════════════════════
 import { makeRng } from "../rng.js";
-import { getPlayer, getPowerUp, sanitizeLoadout, withStats, narrKey } from "../data/content.js";
+import { getPlayer, getPowerUp, sanitizeLoadout, withStats, narrKey, FORMATIONS, STRATEGY_BY_ID, TEAM_TALK_BY_ID, ALL_ATTRS } from "../data/content.js";
+import { shapeOf, rolesOf, kickoffIndex, tacticFor, FATIGUE, DEFAULT_FORMATION, ARENA_AURA_MALUS } from "./tactics.js";
+import { shotXg, shotGeometry, pressureOf, blockersBetween } from "./xg.js";
 
 export const TICK_HZ = 30;
 export const DT = 1 / TICK_HZ;
@@ -14,14 +18,20 @@ const BALL_R = 0.11, PLAYER_R = 0.42, G = 9.81, POST_R = 0.06;
 export const GOAL_PAUSE = 6.2; // s : célébration + ralenti côté client
 export const PEN_D = 5.2;       // distance du point de penalty à la ligne de but
 const FK_DIST = 4.5;            // distance imposée aux adversaires sur coup franc
+const SHOT_WINDOW = 2.5;        // s : un tir non résolu après ce délai est manqué
+const MAX_QUEUE = 64;           // file de commandes bornée
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const hyp = Math.hypot;
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-// Positions de base (équipe 0, attaque vers +x) : gardien, défenseur, milieux, attaquant.
+// Positions de base historiques (équipe 0, attaque vers +x) = forme « 1-2-1 » par défaut (tactics.js).
 export const BASE = [{ x: -18.3, z: 0 }, { x: -12, z: 0 }, { x: -7, z: -6 }, { x: -7, z: 6 }, { x: -2.2, z: 0 }];
 export const ROLES = ["gk", "def", "mid", "mid", "att"];
 
 export const emptyInput = () => ({ mx: 0, mz: 0, aim: 0, sprint: false, shoot: false, pass: false, lob: false, tackle: false, press: false, pu: false, pu2: false, call: false, skill: false });
+
+// Statistiques par scientifique (clé « équipe:charId ») : survivent aux remplacements.
+const newCStats = () => ({ goals: 0, assists: 0, shots: 0, onTarget: 0, xg: 0, saves: 0, tackles: 0, interceptions: 0, blocks: 0, dribbles: 0, passes: 0, passesOk: 0, keyPasses: 0, fouls: 0, powerups: 0, touches: 0 });
 
 // Effet Arène d'un power-up actif du joueur (ou null). p.pus = [{ def, until, cd }] (sélection de 2).
 export function activeFx(p, effect, sim) {
@@ -35,13 +45,19 @@ export function teamMul(sim, team, kind) {
   return m;
 }
 
-// Caractéristique effective (base + bonus actifs + fatigue).
+// Caractéristique effective : base + modificateurs d'équipe (stratégie, synergies, causerie)
+// + bonus de power-up actifs + aura « mind » − malus adverses (dans leur rayon) ; puis fatigue.
+// Toutes les lectures de `sim` sont optionnelles (la prédiction client passe une fausse sim).
 export function statOf(p, key, sim) {
   let v = p.char.attributs[key] ?? 50;
+  const tm = sim.teamMods?.[p.team]; if (tm && tm[key]) v += tm[key];
   for (const u of p.pus) if (u.until > sim.time) v += u.def.buffs?.[key] || 0;
-  for (const a of sim.auras) if (a.kind === "mind" && a.team === p.team && a.until > sim.time && (key === "Vision" || key === "Sang-froid")) v += a.value;
-  for (const a of sim.slows) if (a.team !== p.team && a.until > sim.time && key === "Sang-froid") v -= 8;
-  if (p.stamina < 40) v *= 0.82 + 0.18 * (p.stamina / 40);
+  if (key === "Vision" || key === "Sang-froid") for (const a of sim.auras) if (a.kind === "mind" && a.team === p.team && a.until > sim.time) v += a.value;
+  const ds = sim.debuffs;
+  if (ds) for (const d of ds) if (d.team !== p.team && d.until > sim.time && d.buffs[key] && (!d.radius || hyp(d.x - p.x, d.z - p.z) < d.radius)) v += d.buffs[key];
+  const e = p.energy ?? 100, tired = Math.min(p.stamina, e);
+  if (tired < 40) v *= 0.82 + 0.18 * (tired / 40);
+  if (e < 50) v *= 0.9 + 0.1 * (e / 50);           // fatigue de match : jusqu'à −10 %
   return clamp(v, 1, 99);
 }
 
@@ -81,10 +97,12 @@ export function stepMovement(p, input, sim, dt = DT) {
   const sp = hyp(p.vx, p.vz);
   if (sp > 0.3) p.facing = Math.atan2(p.vz, p.vx);
   else if (input.aimFace) p.facing = input.aim;
-  // endurance
+  // endurance de sprint (régénérée), plafonnée par l'énergie de match (fatigue)
   const free = !!(activeFx(p, "noStaminaDrain", sim) || activeFx(p, "freeSprint", sim));
-  if (canSprint && sp > 1 && !free) p.stamina = Math.max(0, p.stamina - dt * 10 * (1.3 - statOf(p, "Endurance", sim) / 99 * 0.6));
-  else p.stamina = Math.min(100, p.stamina + dt * (sp < 1 ? 6 : 3.2) * (0.6 + p.char.attributs.Endurance / 99 * 0.6));
+  const endu = statOf(p, "Endurance", sim);
+  if (canSprint && sp > 1 && !free) p.stamina = Math.max(0, p.stamina - dt * 10 * (1.3 - endu / 99 * 0.6));
+  else p.stamina = Math.min(100, p.stamina + dt * (sp < 1 ? 6 : 3.2) * (0.6 + endu / 99 * 0.6));
+  if (p.energy != null && p.stamina > p.energy) p.stamina = p.energy;
   p.sprinting = canSprint && sp > 1;
   // bornes : parois (le gardien peut entrer dans sa cage)
   const lim = FIELD.HX - PLAYER_R;
@@ -93,49 +111,179 @@ export function stepMovement(p, input, sim, dt = DT) {
   p.z = clamp(p.z, -FIELD.HZ + PLAYER_R, FIELD.HZ - PLAYER_R);
 }
 
+// Vol libre du ballon pendant un pas (partagé par la simulation et la prédiction de tir).
+// Renvoie la vitesse verticale après un rebond au sol (0 sinon).
+function flight(b, dt = DT) {
+  const sp0 = hyp(b.vx, b.vy, b.vz); if (sp0 > 40) { b.vx *= 40 / sp0; b.vy *= 40 / sp0; b.vz *= 40 / sp0; }
+  b.vy -= G * dt;
+  if (b.curl) { // effet : accélération perpendiculaire calculée sur la vitesse AVANT mise à jour (B16)
+    const vx0 = b.vx, vz0 = b.vz, sp = hyp(vx0, vz0) || 1;
+    b.vx += -vz0 / sp * b.curl * dt; b.vz += vx0 / sp * b.curl * dt; b.curl *= 0.97;
+  }
+  b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+  let bounce = 0;
+  if (b.y < BALL_R) {
+    b.y = BALL_R;
+    if (b.vy < -1.5) { b.vy = -b.vy * 0.5; bounce = Math.abs(b.vy); } else b.vy = 0;
+    const f = Math.exp(-0.9 * dt); b.vx *= f; b.vz *= f; // roulement
+    if (hyp(b.vx, b.vz) < 0.05) { b.vx = 0; b.vz = 0; }
+  } else { const f = Math.exp(-0.08 * dt); b.vx *= f; b.vz *= f; }
+  return bounce;
+}
+
+// ── Gestes techniques : classification (pure, partagée avec le cerveau des bots et les contrôles) ──
+// La direction du stick est comparée au cap de référence : celui qu'avait le joueur au moment où le stick
+// a été orienté (fenêtre REF_WINDOW), et non le cap déjà tourné par le déplacement du pas courant (B1/B0).
+// Petit pont « sûr » : seulement sprint maintenu ou défenseur à l'arrêt (< FLAT_FOOTED m/s) ; sinon passement.
+export const GESTURE = { REF_WINDOW: 0.4, REF_TURN: 0.6, FLAT_FOOTED: 1.0, STICK: 0.2 };
+/**
+ * @param {{ own: boolean, stick: {x:number,z:number}|null, heading: number, wall: {d:number,nx:number,nz:number}|null,
+ *           ahead: {speed:number}|null, sprint?: boolean }} c
+ * @returns {"feint"|"roulette"|"cut"|"stepover"|"nutmeg"|"wallpass"|"wallkick"|null}
+ */
+export function classifyGesture({ own, stick, heading, wall, ahead, sprint }) {
+  const sx = stick?.x || 0, sz = stick?.z || 0, m = hyp(sx, sz);
+  if (!own) return wall && wall.d < 1.3 ? "wallkick" : null;
+  if (m > GESTURE.STICK && wall) {
+    const dot = (sx * wall.nx + sz * wall.nz) / m;
+    if (wall.d < 3.2 && dot < -0.5) return "wallpass";
+    if (wall.d < 1.1 && dot > 0.5) return "wallkick";
+  }
+  if (m <= GESTURE.STICK) return "feint";
+  const rel = wrap(Math.atan2(sz, sx) - heading);
+  if (Math.abs(rel) > 2.2) return "roulette";
+  if (Math.abs(rel) < 0.7) return ahead && (sprint || ahead.speed < GESTURE.FLAT_FOOTED) ? "nutmeg" : "stepover";
+  return "cut";
+}
+
 export class ArenaSim {
   /**
-   * @param {{ slots: {charId:string, name?:string, human?:boolean, loadout?:string[]}[10], seed?:number, halfSeconds?:number }} o
+   * @param {{ slots: {charId:string, name?:string, human?:boolean, loadout?:string[], stats?:object}[10], seed?:number,
+   *           halfSeconds?:number, fxSeed?:number, halftime?:"auto"|"hold", halftimeSeconds?:number, fatigue?:boolean, opponentDebuffs?:boolean,
+   *           teams?: {formation?:string, strategy?:string, talk?:string|null, synergy?:object, penaltyTaker?:"fouled"|"best", xgMod?:number}[] }} o
    * slots 0-4 : équipe 0 (0 = gardien) ; slots 5-9 : équipe 1 (5 = gardien).
    */
   constructor(o) {
-    this.rng = makeRng(o.seed ?? 7);
+    const seed = o.seed ?? 7;
+    this.rng = makeRng(seed);
+    this.fxRng = makeRng(o.fxSeed ?? ((seed ^ 0x5bd1e995) >>> 0)); // aléa cosmétique (narration, rebonds) : B13
     this.halfSeconds = o.halfSeconds || 180;
+    this.holdHalftime = o.halftime === "hold";
+    this.halftimeSeconds = o.halftimeSeconds ?? 5;
+    this.fatigue = !!o.fatigue;
+    this.opponentDebuffs = !!o.opponentDebuffs; // malus adverses des power-ups (Manager) ; Arène : aura seulement
     this.time = 0; this.tick = 0; this.half = 1; this.playClock = 0;
     this.phase = "kickoff"; this.phaseUntil = 2.5;
     this.score = [0, 0];
-    this.events = []; this.auras = []; this.slows = [];
+    this.events = []; this.auras = []; this.slows = []; this.debuffs = [];
+    this.cmdQueue = []; this.cmdLog = [];
+    this.cstats = new Map(); this.possSteps = [0, 0]; this.possFlight = { team: -1, n: 0 }; this.lastPoss = -1; this.lastPass = null; this.passSeq = 0;
+    this.pendingShot = null; this.pendingPass = null; this.setPiece = null;
+    this.teamCfg = [0, 1].map(t => this.makeTeamCfg(o.teams?.[t]));
+    this.teamMods = [{}, {}];
+    for (const t of [0, 1]) this.refreshTeam(t);
     this.players = o.slots.map((s, slot) => this.makePlayer(slot, s));
     this.inputs = this.players.map(() => emptyInput());
     this.ball = { x: 0, y: BALL_R, z: 0, vx: 0, vy: 0, vz: 0, owner: -1, last: -1, prev: -1, curl: 0, holdSince: 0 };
     this.stats = this.players.map(() => ({ goals: 0, assists: 0, shots: 0, onTarget: 0, saves: 0, tackles: 0, passes: 0, passesOk: 0, fouls: 0, powerups: 0, touches: 0 }));
+    for (const p of this.players) this.cstat(p);
     this.kickoff(0);
+  }
+
+  // ── Configuration d'équipe (formation, stratégie, causerie, synergies) ──
+  makeTeamCfg(c = {}) {
+    const formation = typeof c.formation === "string" && FORMATIONS[c.formation] ? c.formation : DEFAULT_FORMATION;
+    const sid = typeof c.strategy === "string" ? c.strategy : c.strategy?.id;
+    const tid = typeof c.talk === "string" ? c.talk : c.talk?.id;
+    return {
+      formation, shape: shapeOf(formation), roles: rolesOf(formation),
+      strategy: STRATEGY_BY_ID[sid] || STRATEGY_BY_ID.equilibre,
+      talk: TEAM_TALK_BY_ID[tid] || null,
+      synergy: cleanMods(c.synergy),
+      penaltyTaker: c.penaltyTaker === "best" ? "best" : "fouled",
+      xgMod: Number.isFinite(c.xgMod) ? clamp(c.xgMod, 0.5, 2) : 1,
+      drainMul: 1, drainPow: 1, foulMul: 1,
+    };
+  }
+
+  // modificateurs additifs d'équipe et multiplicateurs de fatigue / fautes
+  refreshTeam(t) {
+    const c = this.teamCfg[t]; const mods = {};
+    const add = o => { if (o) for (const k in o) mods[k] = (mods[k] || 0) + o[k]; };
+    add(c.strategy.modifiers); add(c.synergy); add(c.talk?.mods);
+    this.teamMods[t] = mods;
+    c.drainMul = (c.strategy.drain ?? 1) * (c.talk?.drain ?? 1);
+    c.drainPow = c.drainMul ** FATIGUE.drainExp;
+    c.foulMul = tacticFor(c.strategy.id).foul * (c.talk?.fouls ?? 1);
+  }
+
+  // tout est validé avant d'appliquer quoi que ce soit (commande refusée = aucun effet)
+  setTeamTactic(team, { strategy, talk, synergy, xgMod } = {}) {
+    if (team !== 0 && team !== 1) return false;
+    const s = strategy === undefined ? undefined : STRATEGY_BY_ID[typeof strategy === "string" ? strategy : strategy?.id];
+    const k = talk === undefined || talk === null ? talk : TEAM_TALK_BY_ID[typeof talk === "string" ? talk : talk?.id];
+    if (s === null || (strategy !== undefined && !s) || (talk != null && !k) || (xgMod !== undefined && !Number.isFinite(xgMod))) return false;
+    const c = this.teamCfg[team];
+    if (s) c.strategy = s;
+    if (talk !== undefined) c.talk = k || null;
+    if (synergy !== undefined) c.synergy = cleanMods(synergy);
+    if (xgMod !== undefined) c.xgMod = clamp(xgMod, 0.5, 2);
+    this.refreshTeam(team);
+    return true;
+  }
+
+  // nouvelle formation : postes, rôles et positions de base (sans téléportation)
+  setFormation(team, f) {
+    if ((team !== 0 && team !== 1) || typeof f !== "string" || !FORMATIONS[f]) return false;
+    const c = this.teamCfg[team]; c.formation = f; c.shape = shapeOf(f); c.roles = rolesOf(f);
+    for (const p of this.players) if (p.team === team) { p.role = c.roles[p.slot % 5]; p.duty = c.shape.duties[p.slot % 5]; }
+    return true;
   }
 
   makePlayer(slot, s) {
     const base = getPlayer(s.charId);
     if (!base) throw new Error("Personnage inconnu : " + s.charId);
     const char = withStats(base, s.stats); // répartition du joueur (sinon profil par défaut)
-    const team = slot < 5 ? 0 : 1; const role = ROLES[slot % 5];
-    const p = {
-      slot, team, role, char, name: s.name || char.nom, human: !!s.human,
-      x: 0, z: 0, vx: 0, vz: 0, facing: team === 0 ? 0 : Math.PI, stamina: 100, sprinting: false,
+    const team = slot < 5 ? 0 : 1; const cfg = this.teamCfg[team];
+    const facing = team === 0 ? 0 : Math.PI;
+    return {
+      slot, team, role: cfg.roles[slot % 5] || ROLES[slot % 5], duty: cfg.shape.duties[slot % 5], char, name: s.name || char.nom, human: !!s.human,
+      x: 0, z: 0, vx: 0, vz: 0, facing, stamina: 100, energy: 100, sprinting: false,
       charge: 0, charging: false, kickCd: 0, tackleCd: 0, stunUntil: 0, diveUntil: 0, diveDir: 0, action: "", actionUntil: 0,
-      boostUntil: 0, dashUntil: 0, protectedUntil: 0, holdUntil: 0, callUntil: 0, skillCd: 0,
+      boostUntil: 0, dashUntil: 0, holdUntil: 0, callUntil: 0, skillCd: 0,
       dodgeUntil: 0, dodge: 0, feintedUntil: 0, spinUntil: 0, pressCd: 0, pressedUntil: 0, pressing: false,
+      refHeading: facing, refStick: null, refAt: -9, // cap de référence des gestes (B1)
       // sélection de 2 power-ups (chacun avec sa durée et sa recharge)
       pus: sanitizeLoadout(char.id, s.loadout).map(id => ({ def: getPowerUp(id), until: 0, cd: 0 })),
     };
-    p.fx = sim => { for (const u of p.pus) if (u.until > sim.time) return u.def.arena.effect; return null; }; // premier effet actif
-    return p;
   }
 
   setSlot(slot, s) { // un humain remplace un bot (ou l'inverse) en conservant la position
     const old = this.players[slot];
     const np = this.makePlayer(slot, { loadout: old.pus.map(u => u.def.id), stats: old.char.custom ? old.char.attributs : undefined, ...s });
-    for (const k of ["x", "z", "vx", "vz", "facing", "stamina"]) np[k] = old[k];
+    for (const k of ["x", "z", "vx", "vz", "facing", "stamina", "energy"]) np[k] = old[k];
     if (old.char.id === np.char.id) for (const u of np.pus) { const o = old.pus.find(x => x.def.id === u.def.id); if (o) { u.until = o.until; u.cd = o.cd; } }
     this.players[slot] = np; this.inputs[slot] = emptyInput();
+    this.cstat(np);
+  }
+
+  // Remplacement (Manager) : nouveau scientifique au même poste, énergie et endurance pleines,
+  // power-ups neufs, statistiques propres ; position, vitesse, regard et possession du poste conservés.
+  substitute(slot, s) {
+    const old = this.players[slot]; if (!old || !s) return null;
+    const np = this.makePlayer(slot, { charId: s.charId, loadout: s.loadout, stats: s.stats, name: s.name, human: old.human });
+    for (const k of ["x", "z", "vx", "vz", "facing"]) np[k] = old[k];
+    np.energy = 100; np.stamina = 100;
+    this.players[slot] = np; this.inputs[slot] = emptyInput();
+    this.cstat(np);
+    return np;
+  }
+
+  // énergie de match d'une équipe (+ endurance de sprint, plafonnée par l'énergie)
+  addEnergy(team, v) {
+    if ((team !== 0 && team !== 1) || !Number.isFinite(v)) return false;
+    for (const p of this.players) if (p.team === team) { p.energy = clamp(p.energy + v, 0, 100); p.stamina = clamp(p.stamina + Math.max(0, v), 0, p.energy); }
+    return true;
   }
 
   // changement de joueur contrôlé : seul le pilote change (humain ↔ bot), l'état de jeu est conservé
@@ -146,17 +294,22 @@ export class ArenaSim {
     this.inputs[slot] = emptyInput();
   }
 
-  basePos(p) { const b = BASE[p.slot % 5]; return p.team === 0 ? { x: b.x, z: b.z } : { x: -b.x, z: -b.z }; }
+  basePos(p) { const b = this.teamCfg[p.team].shape.pos[p.slot % 5]; return p.team === 0 ? { x: b.x, z: b.z } : { x: -b.x, z: -b.z }; }
   goalX(team) { return team === 0 ? FIELD.HX : -FIELD.HX; }       // but attaqué
   ownGoalX(team) { return team === 0 ? -FIELD.HX : FIELD.HX; }
   isKeeper(p) { return p.slot % 5 === 0; }
   inOwnBox(p) { const gx = this.ownGoalX(p.team); return Math.abs(p.x - gx) < FIELD.BOX_D + 0.5 && Math.abs(p.z) < FIELD.BOX_HW + 0.5; }
   owner() { return this.ball.owner >= 0 ? this.players[this.ball.owner] : null; }
 
+  // ── Statistiques ──────────────────────────────────────────
+  cstat(p) { const k = p.team + ":" + p.char.id; let s = this.cstats.get(k); if (!s) { s = newCStats(); this.cstats.set(k, s); } return s; }
+  bump(p, key, n = 1) { const s = this.stats[p.slot]; if (key in s) s[key] += n; this.cstat(p)[key] += n; }
+  statsOf(team, charId) { return this.cstats.get(team + ":" + charId) || null; }
+
   event(type, slot = -1, extra = {}, narrCat = null) {
     const p = slot >= 0 ? this.players[slot] : null;
     const ev = { id: this.events.length, t: Math.round(this.time * 10) / 10, type, slot, team: p ? p.team : -1, ...extra };
-    if (narrCat && p) ev.n = narrKey(narrCat, p.char.domaine, this.rng);
+    if (narrCat && p) ev.n = narrKey(narrCat, p.char.domaine, this.fxRng); // aléa cosmétique séparé (B13)
     this.events.push(ev);
     return ev;
   }
@@ -164,45 +317,135 @@ export class ArenaSim {
   kickoff(team) {
     for (const p of this.players) {
       const b = this.basePos(p); p.x = b.x; p.z = b.z; p.vx = p.vz = 0; p.charge = 0; p.charging = false; p.stunUntil = 0; p.diveUntil = 0;
-      p.facing = p.team === 0 ? 0 : Math.PI;
+      p.facing = p.team === 0 ? 0 : Math.PI; p.refStick = null;
     }
-    const taker = this.players[team * 5 + 4];
+    const taker = this.players[team * 5 + kickoffIndex(this.teamCfg[team].formation)]; // l'attaquant le plus avancé
     taker.x = team === 0 ? -0.6 : 0.6; taker.z = 0;
     Object.assign(this.ball, { x: 0, y: BALL_R, z: 0, vx: 0, vy: 0, vz: 0, owner: taker.slot, last: taker.slot, prev: -1, curl: 0 });
+    this.pendingShot = null; this.pendingPass = null; this.setPiece = null; // B5
+    this.lastPoss = team;
     this.phase = "kickoff"; this.phaseUntil = this.time + 2;
+    this.event("KICKOFF", taker.slot);
   }
 
-  setInput(slot, input) { if (slot >= 0 && slot < 10) this.inputs[slot] = { ...emptyInput(), ...input }; }
+  setInput(slot, input) { if (slot >= 0 && slot < 10) this.inputs[slot] = Object.assign(emptyInput(), input); }
+
+  // ── File de commandes (appliquées au début du pas suivant, journalisées ⇒ match rejouable) ──
+  // { type:"tactic", team, strategy?, talk?, synergy?, xgMod? } | { type:"formation", team, id }
+  // { type:"powerup", slot, k } | { type:"sub", slot, charId, loadout?, stats? } | { type:"energy", team, v }
+  command(cmd) {
+    if (!cmd || typeof cmd !== "object" || this.phase === "ended" || this.cmdQueue.length >= MAX_QUEUE) return false;
+    this.cmdQueue.push({ ...cmd });
+    return true;
+  }
+  applyQueue() {
+    const q = this.cmdQueue; this.cmdQueue = [];
+    for (const c of q) { const ok = this.applyCommand(c); this.cmdLog.push([this.tick, c, ok]); }
+  }
+  applyCommand(c) {
+    if (!c || typeof c !== "object" || this.phase === "ended") return false;
+    const slotOk = Number.isInteger(c.slot) && c.slot >= 0 && c.slot < this.players.length;
+    switch (c.type) {
+      case "tactic": return this.setTeamTactic(c.team, c);
+      case "formation": return this.setFormation(c.team, c.id);
+      case "powerup": return slotOk && (c.k === 0 || c.k === 1) && this.activatePowerUp(this.players[c.slot], c.k);
+      case "sub": if (!slotOk || typeof c.charId !== "string") return false; try { return !!this.substitute(c.slot, c); } catch { return false; }
+      case "energy": return this.addEnergy(c.team, c.v);
+      default: return false;
+    }
+  }
 
   // ── Boucle principale ────────────────────────────────────
   step() {
     if (this.phase === "ended") return false;
+    if (this.cmdQueue.length) this.applyQueue();
     this.tick++; this.time = this.tick * DT;
-    this.auras = this.auras.filter(a => a.until > this.time); this.slows = this.slows.filter(a => a.until > this.time);
+    if (this.auras.length) this.auras = this.auras.filter(a => a.until > this.time);
+    if (this.slows.length) this.slows = this.slows.filter(a => a.until > this.time);
+    if (this.debuffs.length) this.debuffs = this.debuffs.filter(a => a.until > this.time);
 
     if (this.phase === "setpiece" && this.time >= this.setPiece.until) this.autoTakeSetPiece();
     if (this.phase === "goal" || this.phase === "halftime") {
       for (const p of this.players) { p.vx *= 0.9; p.vz *= 0.9; p.x += p.vx * DT; p.z += p.vz * DT; }
+      if (this.phase === "halftime" && this.holdHalftime) return true; // mi-temps pilotée de l'extérieur (Manager)
       if (this.time >= this.phaseUntil) {
-        if (this.phase === "halftime") { this.half = 2; this.event("SECOND_HALF"); }
-        this.kickoff(this.pendingKick ?? 0);
+        if (this.phase === "halftime") this.startSecondHalf();
+        else if (this.playClock >= this.halfSeconds * this.half) { // but marqué pendant la prolongation de fin de période
+          if (this.half === 1) this.startHalftime(); else { this.finish(); return false; }
+        } else this.kickoff(this.pendingKick ?? 0);
       }
       return true;
     }
-    if (this.playTime() >= this.halfSeconds * this.half) {
-      if (this.half === 1) { this.phase = "halftime"; this.phaseUntil = this.time + 5; this.pendingKick = 1; this.event("HALFTIME"); return true; }
+    if (this.playClock >= this.halfSeconds * this.half && !this.inGrace()) {
+      if (this.half === 1) { this.startHalftime(); return true; }
       this.finish(); return false;
     }
-    // le jeu démarre à la fin du compte à rebours ou dès que le porteur touche le ballon
+    // le jeu démarre à la fin du compte à rebours ou dès que le porteur HUMAIN touche le ballon
     if (this.phase === "kickoff" && (this.time >= this.phaseUntil || (this.owner() && this.owner().human && (this.inputs[this.ball.owner].shoot || this.inputs[this.ball.owner].pass)))) this.phase = "play";
 
     for (const p of this.players) this.stepPlayer(p, this.inputs[p.slot]);
     this.collidePlayers();
     if (this.phase === "setpiece") this.holdSetPiece();
     this.stepBall();
-    if (this.phase === "play") this.checkFirewalls();
-    if (this.phase === "play") this.playClock += DT;
+    if (this.phase === "play") {
+      this.checkFirewalls();
+      const ps = this.pendingShot;
+      if (ps && this.ball.owner < 0 && this.time - ps.t > SHOT_WINDOW) this.resolveShot("miss");
+      // possession : temps de ballon contrôlé + temps de vol des passes RÉUSSIES (crédité à la réception par un
+      // partenaire) ; un ballon libre, une passe interceptée ou un long dégagement perdu ne comptent pour personne
+      const o = this.ball.owner, pp = this.pendingPass, fl = this.possFlight;
+      if (o >= 0) {
+        const t = this.players[o].team;
+        if (fl.n && fl.team === t) this.possSteps[t] += fl.n;
+        fl.n = 0; this.possSteps[t]++;
+      } else if (pp && this.time - pp.t < 2.5) {
+        const t = this.players[pp.from].team;
+        if (fl.team !== t) { fl.team = t; fl.n = 0; }
+        fl.n++;
+      } else fl.n = 0;
+      if (this.fatigue) this.stepFatigue();
+      this.playClock += DT;
+    }
     return true;
+  }
+
+  // prolongation de fin de période : tir ou coup franc en l'air (B15)
+  inGrace() {
+    if (this.ball.owner >= 0 || this.playClock >= this.halfSeconds * this.half + 4) return false;
+    const ps = this.pendingShot, pp = this.pendingPass;
+    return !!((ps && this.time - ps.t < 3) || (pp && pp.setPiece && this.time - pp.t < 3));
+  }
+
+  startHalftime() {
+    this.phase = "halftime"; this.phaseUntil = this.time + this.halftimeSeconds; this.pendingKick = 1;
+    this.pendingShot = null; this.pendingPass = null; this.setPiece = null; // B5
+    for (const p of this.players) { p.charging = false; p.charge = 0; }
+    if (this.fatigue) for (const p of this.players) { p.energy = Math.min(100, p.energy + FATIGUE.halftime); p.stamina = p.energy; } // repos
+    this.event("HALFTIME");
+  }
+
+  // 2e période : le temps additionnel de la 1re (prolongation) n'est pas pris sur la 2e
+  startSecondHalf() {
+    if (this.phase !== "halftime") return false;
+    this.half = 2; this.playClock = this.halfSeconds;
+    this.event("SECOND_HALF");
+    this.kickoff(this.pendingKick ?? 1);
+    return true;
+  }
+
+  // fatigue de match : l'énergie baisse en jeu selon l'Endurance, l'activité et la stratégie
+  stepFatigue() {
+    const base = FATIGUE.perMatch / (2 * this.halfSeconds);
+    for (const p of this.players) {
+      const c = this.teamCfg[p.team];
+      const endu = 1.3 - 0.6 * statOf(p, "Endurance", this) / 99;
+      const act = 0.6 + 0.25 * Math.min(1, hyp(p.vx, p.vz) / 5) + (p.sprinting ? 0.45 : 0) + (p.pressing ? 0.2 : 0);
+      let rate = base * endu * c.drainPow * act;
+      if (this.isKeeper(p)) rate *= FATIGUE.keeper;
+      if (activeFx(p, "noStaminaDrain", this) || activeFx(p, "freeSprint", this)) rate *= FATIGUE.noDrain;
+      p.energy = Math.max(0, p.energy - rate * DT);
+      if (p.stamina > p.energy) p.stamina = p.energy; // l'endurance de sprint reste plafonnée par l'énergie
+    }
   }
 
   playTime() { return this.playClock; }
@@ -212,6 +455,14 @@ export class ArenaSim {
     const t = this.time;
     if (p.kickCd > 0) p.kickCd -= DT;
     if (p.tackleCd > 0) p.tackleCd -= DT;
+    // coup d'envoi d'un bot : il garde le ballon jusqu'à la fin du compte à rebours (B8)
+    if (this.phase === "kickoff" && !p.human && this.ball.owner === p.slot) inp = { ...emptyInput(), aim: inp.aim };
+    // cap de référence pour classer un geste : celui d'avant le pas courant, mémorisé quand le stick s'oriente (B1)
+    const face0 = p.facing; const sm = hyp(inp.mx || 0, inp.mz || 0);
+    if (sm > GESTURE.STICK) {
+      const sd = Math.atan2(inp.mz, inp.mx);
+      if (p.refStick == null || Math.abs(wrap(sd - p.refStick)) > GESTURE.REF_TURN) { p.refHeading = face0; p.refStick = sd; p.refAt = t; }
+    } else p.refStick = null;
     const frozen = this.phase === "kickoff" && this.ball.owner !== p.slot; // seuls les joueurs du coup d'envoi bougent librement
     // pressing : on harcèle le porteur adverse (poursuite automatique, récupérations plus propres mais moins sûres)
     const o = this.owner(); let mv = frozen ? { ...inp, mx: inp.mx * 0.6, mz: inp.mz * 0.6 } : inp;
@@ -244,12 +495,20 @@ export class ArenaSim {
     // tir chargé : on charge tant que le bouton est maintenu, on frappe au relâchement
     if (p.shootLock && !inp.shoot) p.shootLock = false; // la touche de tir doit être relâchée après une récupération
     if (own && inp.shoot && p.kickCd <= 0 && !p.shootLock) { p.charging = true; p.charge = Math.min(1, p.charge + DT / 0.85); }
-    else if (own && p.charging && !inp.shoot) { this.shoot(p, aim, p.charge); p.charging = false; p.charge = 0; }
+    else if (own && p.charging && !inp.shoot) { this.shoot(p, aim, p.charge, inp); p.charging = false; p.charge = 0; }
     else if (!own) { p.charging = false; p.charge = 0; }
-    if (own && (inp.pass || inp.lob) && p.kickCd <= 0 && !p.charging) this.pass(p, aim, inp.lob);
-    if (inp.skill && p.skillCd <= t && p.stunUntil <= t && this.phase !== "setpiece") this.skillMove(p, inp);
-    if (inp.tackle && !own) {
-      if (this.isKeeper(p) && this.inOwnBox(p)) this.dive(p, inp);
+    if (own && (inp.pass || inp.lob) && p.kickCd <= 0 && !p.charging) this.pass(p, aim, inp.lob, inp);
+    if (inp.skill && p.skillCd <= t && p.stunUntil <= t && this.phase !== "setpiece") {
+      const heading = t - p.refAt <= GESTURE.REF_WINDOW + 1e-9 ? p.refHeading : face0;
+      this.skillMove(p, inp, heading);
+    }
+    if (inp.tackle && this.ball.owner !== p.slot) {
+      if (this.isKeeper(p) && this.inOwnBox(p)) {
+        // gardien dans sa surface : sortie dans les pieds d'un porteur à portée (B3), sinon plongeon
+        const c = this.owner(); const reach = 1.6 * Math.min(1.25, teamMul(this, p.team, "keeper"));
+        if (c && c.team !== p.team && this.phase === "play" && p.tackleCd <= 0 && p.stunUntil <= t && p.diveUntil <= t && hyp(c.x - p.x, c.z - p.z) < reach) this.keeperClaim(p, c);
+        else this.dive(p, inp);
+      }
       else if (p.tackleCd <= 0 && p.stunUntil <= t && this.phase !== "setpiece") this.tackle(p, inp);
     }
     if (p.action && p.actionUntil <= t) p.action = "";
@@ -276,27 +535,41 @@ export class ArenaSim {
       const tx = o.x + Math.cos(o.facing) * off, tz = o.z + Math.sin(o.facing) * off;
       b.vx = (tx - b.x) / DT * 0.6 + o.vx * 0.4; b.vz = (tz - b.z) / DT * 0.6 + o.vz * 0.4; b.vy = 0;
       b.x += (tx - b.x) * 0.6; b.z += (tz - b.z) * 0.6; b.y = BALL_R;
-      if (this.isKeeper(o) && this.inOwnBox(o) && o.holdUntil > this.time) { b.y = 1.0; }
+      // jamais dans une paroi ni au-delà du fond du filet (B4)
+      const mouth = Math.abs(b.z) < FIELD.GOAL_HW - BALL_R;
+      const xl = mouth ? FIELD.HX + FIELD.GOAL_D - BALL_R : FIELD.HX - BALL_R;
+      b.x = clamp(b.x, -xl, xl); b.z = clamp(b.z, -FIELD.HZ + BALL_R, FIELD.HZ - BALL_R);
+      if (this.isKeeper(o) && this.inOwnBox(o) && o.holdUntil > this.time) { b.y = 1.0; b.x = clamp(b.x, -FIELD.HX + 0.3, FIELD.HX - 0.3); return; }
+      // ballon porté au-delà de la ligne de but : but (le buteur est le porteur ; contre son camp si mauvais côté)
+      if (this.phase === "play" && mouth && Math.abs(b.x) > FIELD.HX + BALL_R) {
+        b.owner = -1; o.kickCd = 0.3; o.holdUntil = 0; b.vx = o.vx; b.vz = o.vz;
+        this.goal(b.x > 0 ? 0 : 1);
+      }
       return;
     }
     // vol libre
     const px = b.x, pz = b.z, py = b.y;
     this.applyMagnets();
-    const sp0 = hyp(b.vx, b.vy, b.vz); if (sp0 > 40) { b.vx *= 40 / sp0; b.vy *= 40 / sp0; b.vz *= 40 / sp0; }
-    b.vy -= G * DT;
-    if (b.curl) { const sp = hyp(b.vx, b.vz) || 1; b.vx += -b.vz / sp * b.curl * DT; b.vz += b.vx / sp * b.curl * DT; b.curl *= 0.97; }
-    b.x += b.vx * DT; b.y += b.vy * DT; b.z += b.vz * DT;
-    if (b.y < BALL_R) {
-      b.y = BALL_R;
-      if (b.vy < -1.5) { b.vy = -b.vy * 0.5; this.bounceEvt(Math.abs(b.vy)); } else b.vy = 0;
-      const f = Math.exp(-0.9 * DT); b.vx *= f; b.vz *= f; // roulement
-      if (hyp(b.vx, b.vz) < 0.05) { b.vx = 0; b.vz = 0; }
-    } else { const f = Math.exp(-0.08 * DT); b.vx *= f; b.vz *= f; }
+    const bv = flight(b); if (bv) this.bounceEvt(bv);
     this.ballWalls(px, py, pz);
     if (this.phase === "ended" || this.phase === "goal") return;
-    this.touchBall(px, pz);
+    // un ballon qui franchit la ligne ne peut plus être touché par un joueur placé derrière (B4)
+    this.touchBall(px, pz, this.goalCrossing(px, py, pz));
     if (this.ball.owner >= 0) return;
     this.checkGoal(px);
+  }
+
+  // paramètre (0..1) du segment parcouru où le ballon franchit une ligne de but dans le cadre (1 sinon)
+  goalCrossing(px, py, pz) {
+    const b = this.ball;
+    for (const s of [-1, 1]) {
+      if (s * px <= FIELD.HX && s * b.x > FIELD.HX) {
+        const f = (FIELD.HX - s * px) / (s * b.x - s * px);
+        const z = pz + (b.z - pz) * f, y = py + (b.y - py) * f;
+        if (Math.abs(z) < FIELD.GOAL_HW && y < FIELD.GOAL_H) return f;
+      }
+    }
+    return 1;
   }
 
   // power-up « aimant » : un ballon libre à portée est attiré vers le joueur
@@ -311,27 +584,42 @@ export class ArenaSim {
     }
   }
 
-  bounceEvt(v) { if (v > 2.5 && this.rng() < 0.5) this.events.push({ id: this.events.length, t: this.time, type: "BOUNCE", slot: -1, v: Math.round(v) }); }
+  bounceEvt(v) { if (v > 2.5 && this.fxRng() < 0.5) this.events.push({ id: this.events.length, t: this.time, type: "BOUNCE", slot: -1, v: Math.round(v) }); }
 
   ballWalls(px, py, pz) {
-    const b = this.ball; const HX = FIELD.HX, HZ = FIELD.HZ;
-    // montants et barre transversale
+    const b = this.ball; const HX = FIELD.HX, HZ = FIELD.HZ; const r = BALL_R + POST_R;
+    // montants : point le plus proche du segment parcouru (pas d'effet tunnel, B16) ; barre transversale
     for (const gx of [-HX, HX]) {
-      const crossed = (px - gx) * (b.x - gx) <= 0 || Math.abs(b.x - gx) < BALL_R + POST_R;
-      if (!crossed) continue;
-      for (const pzPost of [-FIELD.GOAL_HW, FIELD.GOAL_HW]) {
-        if (Math.abs(b.z - pzPost) < BALL_R + POST_R && b.y < FIELD.GOAL_H + BALL_R) {
-          b.vx = -b.vx * 0.75; b.vz += (b.z - pzPost) * 8; b.x = px; this.event("POST", this.ball.last); return;
+      if (Math.abs(px - gx) > 2.5 && Math.abs(b.x - gx) > 2.5 && (px - gx) * (b.x - gx) > 0) continue;
+      const sx = b.x - px, sz = b.z - pz, L2 = sx * sx + sz * sz;
+      for (const zp of [-FIELD.GOAL_HW, FIELD.GOAL_HW]) {
+        // premier contact du ballon (cercle de rayon r) avec le montant le long du segment parcouru
+        const ox = px - gx, oz = pz - zp, c = ox * ox + oz * oz - r * r;
+        let u = 0;
+        if (c > 0) {
+          if (L2 < 1e-12) continue;
+          const bq = 2 * (sx * ox + sz * oz), disc = bq * bq - 4 * L2 * c; if (disc < 0) continue;
+          u = (-bq - Math.sqrt(disc)) / (2 * L2); if (u < 0 || u > 1) continue;
         }
+        const cy = py + (b.y - py) * u; if (cy >= FIELD.GOAL_H + BALL_R) continue;
+        let nx = px + sx * u - gx, nz = pz + sz * u - zp; const d = hyp(nx, nz);
+        if (d > 1e-6) { nx /= d; nz /= d; } else { nx = -Math.sign(b.vx || 1); nz = 0; }
+        const vn = b.vx * nx + b.vz * nz; if (vn >= 0) continue;   // s'éloigne déjà du montant
+        b.vx -= 1.75 * vn * nx; b.vz -= 1.75 * vn * nz;             // restitution 0,75 sur la composante normale
+        b.x = gx + nx * r; b.z = zp + nz * r; b.y = cy;
+        this.event("POST", this.ball.last); return;
       }
-      if (Math.abs(b.z) < FIELD.GOAL_HW && Math.abs(b.y - FIELD.GOAL_H) < BALL_R + POST_R) {
+      const crossed = (px - gx) * (b.x - gx) <= 0 && px !== b.x;
+      const f = crossed ? (gx - px) / (b.x - px) : 1;
+      const zc = pz + (b.z - pz) * f, yc = py + (b.y - py) * f;
+      if ((crossed || Math.abs(b.x - gx) < r) && Math.abs(zc) < FIELD.GOAL_HW && Math.abs(yc - FIELD.GOAL_H) < r) {
         b.vx = -b.vx * 0.6; b.vy = -Math.abs(b.vy) * 0.5 - 1; b.x = px; this.event("POST", this.ball.last, { bar: true }); return;
       }
     }
     const inMouth = Math.abs(b.z) < FIELD.GOAL_HW - BALL_R && b.y < FIELD.GOAL_H - BALL_R;
     if (!inMouth) {
-      if (b.x > HX - BALL_R && px <= HX - BALL_R + 0.3) { b.x = HX - BALL_R; b.vx = -Math.abs(b.vx) * 0.7; this.bounceEvt(Math.abs(b.vx)); }
-      if (b.x < -HX + BALL_R && px >= -HX + BALL_R - 0.3) { b.x = -HX + BALL_R; b.vx = Math.abs(b.vx) * 0.7; this.bounceEvt(Math.abs(b.vx)); }
+      if (b.x > HX - BALL_R && px <= HX - BALL_R + 0.3) { b.x = HX - BALL_R; b.vx = -Math.abs(b.vx) * 0.7; this.bounceEvt(Math.abs(b.vx)); this.endWall(1); }
+      if (b.x < -HX + BALL_R && px >= -HX + BALL_R - 0.3) { b.x = -HX + BALL_R; b.vx = Math.abs(b.vx) * 0.7; this.bounceEvt(Math.abs(b.vx)); this.endWall(-1); }
     }
     if (b.z > HZ - BALL_R) { b.z = HZ - BALL_R; b.vz = -Math.abs(b.vz) * 0.7; this.bounceEvt(Math.abs(b.vz)); }
     if (b.z < -HZ + BALL_R) { b.z = -HZ + BALL_R; b.vz = Math.abs(b.vz) * 0.7; this.bounceEvt(Math.abs(b.vz)); }
@@ -343,6 +631,12 @@ export class ArenaSim {
       if (s * b.x > HX && Math.abs(b.z) > FIELD.GOAL_HW - BALL_R) { b.z = Math.sign(b.z) * (FIELD.GOAL_HW - BALL_R); b.vz = -b.vz * 0.2; }
       if (s * b.x > HX && b.y > FIELD.GOAL_H - BALL_R) { b.y = FIELD.GOAL_H - BALL_R; b.vy = -Math.abs(b.vy) * 0.2; }
     }
+  }
+
+  // rebond sur la paroi du fond (hors cadre) côté du but visé : tir manqué
+  endWall(side) {
+    const ps = this.pendingShot;
+    if (ps && Math.sign(this.goalX(ps.team)) === side) this.resolveShot("miss");
   }
 
   checkGoal(px) {
@@ -359,84 +653,113 @@ export class ArenaSim {
     const scorer = last && last.team === team ? last : null;
     let assist = -1;
     if (scorer) {
-      this.stats[scorer.slot].goals++;
+      this.bump(scorer, "goals");
       const prev = this.ball.prev >= 0 ? this.players[this.ball.prev] : null;
-      if (prev && prev.team === team && prev.slot !== scorer.slot && this.time - (this.ball.prevT || 0) < 8) { assist = prev.slot; this.stats[assist].assists++; }
+      if (prev && prev.team === team && prev.slot !== scorer.slot && this.time - (this.ball.prevT || 0) < 8) { assist = prev.slot; this.bump(prev, "assists"); }
     }
-    this.event("GOAL", scorer ? scorer.slot : -1, { team, own: !scorer, assist, score: [...this.score] }, scorer ? "but_marque" : null);
+    const kind = this.pendingShot?.kind || "open";
+    this.event("GOAL", scorer ? scorer.slot : -1, { team, own: !scorer, assist, score: [...this.score], kind }, scorer ? "but_marque" : null);
+    this.pendingShot = null; this.pendingPass = null; // B5
     this.phase = "goal"; this.phaseUntil = this.time + GOAL_PAUSE; this.pendingKick = 1 - team;
   }
 
-  // prise de balle / déviation au contact d'un joueur
-  touchBall(px = this.ball.x, pz = this.ball.z) {
+  // fin d'un tir en cours : arrêt, contre, but (aucun événement ici) ou tir manqué (MISS)
+  resolveShot(res) {
+    const ps = this.pendingShot; if (!ps) return;
+    this.pendingShot = null;
+    if (res === "miss") this.event("MISS", ps.from, {}, "tir_rate");
+  }
+
+  // prise de balle / déviation au contact d'un joueur ; tMax : fraction du trajet avant la ligne de but
+  touchBall(px = this.ball.x, pz = this.ball.z, tMax = 1) {
     const b = this.ball; let best = null;
     const sx = b.x - px, sz = b.z - pz, sl = sx * sx + sz * sz || 1e-9;
+    const pp = this.pendingPass;
     for (const p of this.players) {
       if ((p.stunUntil > this.time && p.diveUntil <= this.time) || p.kickCd > 0.12) continue;
+      // le passeur ne reprend pas sa propre passe tout de suite (sauf geste « auto-passe ») : un gardien qui
+      // relançait en lob et rattrapait son ballon à la main bouclait indéfiniment (relance « dégagement »)
+      if (pp && pp.from === p.slot && !pp.self && this.time - pp.t < 0.5) continue;
       // distance au segment parcouru par le ballon pendant le tick (tirs rapides)
       const t = clamp(((p.x - px) * sx + (p.z - pz) * sz) / sl, 0, 1);
+      if (t > tMax + 1e-9) continue; // derrière la ligne franchie : trop tard
       const d = hyp(p.x - (px + sx * t), p.z - (pz + sz * t));
       const keeperHands = this.isKeeper(p) && this.inOwnBox(p);
       const wall = keeperHands ? teamMul(this, p.team, "keeper") : 1; // power-up « mur » : allonge du gardien
       const reachH = keeperHands ? (p.diveUntil > this.time ? 2.4 : 2.1) * Math.min(1.25, wall) : 0.9;
       if (b.y > reachH) continue;
       const ctrl = 0.5 + statOf(p, "Dribble", this) / 99 * 0.25 + statOf(p, "Réflexes", this) / 99 * (keeperHands ? 0.55 : 0.12) + (keeperHands ? 0.25 : 0) + (p.diveUntil > this.time ? 0.9 : 0) + (wall - 1) * 0.9;
-      if (d < ctrl && (!best || d < best.d)) best = { p, d, keeperHands };
+      if (d < ctrl && (!best || d < best.d)) best = { p, d, t, keeperHands };
     }
     if (!best) return;
     const p = best.p; const rel = hyp(b.vx - p.vx, b.vz - p.vz);
+    const ps = this.pendingShot;
+    const shotLive = !!(ps && ps.team !== p.team && this.time - ps.t < SHOT_WINDOW);
     // gardien face à un tir : une seule tentative d'arrêt par tir (Réflexes, vitesse, placement, plongeon)
-    if (best.keeperHands && this.pendingShot && this.pendingShot.team !== p.team && rel > 9) {
-      const ps = this.pendingShot; ps.tried = ps.tried || {};
+    if (best.keeperHands && shotLive && rel > 9) {
+      ps.tried = ps.tried || {};
       if (ps.tried[p.slot] === false) return;           // déjà battu sur ce tir
       if (ps.tried[p.slot] === undefined) {
         const R = statOf(p, "Réflexes", this); const diving = p.diveUntil > this.time;
         const reach = diving ? 2.1 : 1.0;
         const wall = teamMul(this, p.team, "keeper"); const curling = Math.abs(b.curl) > 3 && ps.curl;
-        const pSave = clamp(1.03 - (rel - 12) / 26 * 0.5 - (best.d / reach) * 0.35 + (R - 60) / 100 * 0.6 + (diving ? 0.1 : 0) - (b.y > 1.6 ? 0.1 : 0) + (wall - 1) * 0.6 - (curling ? 0.15 : 0) - (ps.penalty ? 0.3 : 0), 0.08, 0.95);
+        const pSave = clamp(1.03 - (rel - 12) / 26 * 0.5 - (best.d / reach) * 0.35 + (R - 60) / 100 * 0.6 + (diving ? 0.1 : 0) - (b.y > 1.6 ? 0.1 : 0) + (wall - 1) * 0.6 - (curling ? 0.15 : 0) - (ps.kind === "penalty" ? 0.3 : 0), 0.08, 0.95);
         ps.tried[p.slot] = this.rng() < pSave;
         if (!ps.tried[p.slot]) { this.event("BEATEN", p.slot); return; }
       }
     }
     const limit = best.keeperHands ? 16 + statOf(p, "Réflexes", this) / 99 * 12 : 9 + statOf(p, "Dribble", this) / 99 * 7;
-    const shotOnGoal = this.pendingShot && this.pendingShot.team !== p.team && this.time - this.pendingShot.t < 2.5;
+    // issue du tir : arrêt (gardien, tir cadré seulement), contre (joueur de champ adverse), sinon manqué (B14)
+    const shotOutcome = () => {
+      if (!shotLive) return;
+      if (!best.keeperHands) { this.bump(p, "blocks"); this.event("BLOCK", p.slot, { shooter: ps.from }); this.pendingShot = null; }
+      else if (ps.onTarget) { this.bump(p, "saves"); this.event("SAVE", p.slot, { shooter: ps.from, ...(ps.kind === "penalty" ? { penalty: true } : {}), ...(rel < limit ? { catch: true } : { parry: true }) }, "arret"); this.pendingShot = null; }
+      else this.resolveShot("miss");
+    };
     if (rel < limit) {
-      if (best.keeperHands && shotOnGoal) { this.stats[p.slot].saves++; this.event("SAVE", p.slot, { catch: true }, "arret"); }
-      else if (shotOnGoal && p.team !== this.pendingShot.team) this.event("BLOCK", p.slot);
+      shotOutcome();
       this.giveBall(p);
       if (best.keeperHands) { p.holdUntil = this.time + 6; }
     } else {
-      // trop rapide : déviation (parade du gardien ou contre)
+      // trop rapide : déviation (parade du gardien ou contre), depuis le point de contact
+      b.x = px + sx * best.t; b.z = pz + sz * best.t;
       const dl = hyp(b.x - p.x, b.z - p.z) || 1; const nx = (b.x - p.x) / dl, nz = (b.z - p.z) / dl;
       const damp = best.keeperHands ? 0.35 : 0.5;
       const vn = b.vx * nx + b.vz * nz;
       b.vx = (b.vx - 2 * vn * nx) * damp; b.vz = (b.vz - 2 * vn * nz) * damp; b.vy = Math.abs(b.vy) * 0.4 + (best.keeperHands ? 2 : 0.5);
-      if (best.keeperHands && shotOnGoal) { this.stats[p.slot].saves++; this.event("SAVE", p.slot, { parry: true }, "arret"); }
-      this.pendingShot = null;
+      shotOutcome();
+      if (this.pendingShot && this.pendingShot.team !== p.team) this.resolveShot("miss");
+      // passe déviée par un adversaire : plus créditée (B6) ; un coéquipier (contrôle manqué) la laisse vivante
+      const pp = this.pendingPass;
+      if (pp && !pp.self && this.players[pp.from].team !== p.team) pp.deflected = true;
       this.touch(p);
     }
   }
 
-  touch(p) { const b = this.ball; if (b.last !== p.slot) { b.prev = b.last; b.prevT = this.time; b.last = p.slot; } this.stats[p.slot].touches++; }
+  touch(p) { const b = this.ball; if (b.last !== p.slot) { b.prev = b.last; b.prevT = this.time; b.last = p.slot; } this.bump(p, "touches"); }
 
   giveBall(p) {
-    const b = this.ball;
-    const passer = b.last >= 0 ? this.players[b.last] : null;
-    if (this.pendingPass && this.pendingPass.from !== p.slot) {
-      if (this.pendingPass.self) { /* une-deux avec la paroi / petit pont : pas une passe */ }
-      else if (passer && passer.team === p.team && this.pendingPass.from === passer.slot) {
-        this.stats[passer.slot].passesOk++;
-        if (activeFx(passer, "passBoost", this)) p.boostUntil = this.time + 2.5;
-      } else if (passer && passer.team !== p.team) this.event("INTERCEPT", p.slot, {}, "tacle_reussi");
+    const b = this.ball; const pp = this.pendingPass;
+    if (pp && pp.from !== p.slot && !pp.self) { // une-deux avec la paroi / petit pont : pas une passe
+      const passer = this.players[pp.from];
+      if (passer.team === p.team) {
+        if (!pp.deflected) {
+          this.bump(passer, "passesOk");
+          this.lastPass = { seq: ++this.passSeq, from: passer.slot, to: p.slot, fromChar: passer.char.id, toChar: p.char.id, team: p.team, t: this.time, d: Math.round(hyp(p.x - pp.x, p.z - pp.z) * 10) / 10, lob: !!pp.lob, through: !!pp.through };
+          if (activeFx(passer, "passBoost", this)) p.boostUntil = this.time + 2.5;
+        }
+      } else { this.bump(p, "interceptions"); this.event("INTERCEPT", p.slot, {}, "tacle_reussi"); }
     }
-    this.pendingPass = null; this.pendingShot = null;
+    if (this.pendingShot) this.resolveShot("miss"); // ballon repris sans arrêt ni contre : tir manqué
+    this.pendingPass = null;
     this.touch(p);
     b.owner = p.slot; b.curl = 0;
     p.holdUntil = 0;
+    this.lastPoss = p.team;
   }
 
   release(p) {
-    const b = this.ball; b.owner = -1; p.kickCd = 0.3;
+    const b = this.ball; b.owner = -1; p.kickCd = 0.3; p.holdUntil = 0; // B10
     b.x = p.x + Math.cos(p.facing) * 0.5; b.z = p.z + Math.sin(p.facing) * 0.5; b.y = Math.max(b.y, 0.11);
   }
 
@@ -454,18 +777,41 @@ export class ArenaSim {
     return aim;
   }
 
-  shoot(p, aim, charge) {
+  // Géométrie, pression et xG d'un tir depuis la position du tireur (avant la frappe).
+  shotInfo(p, kind) {
+    const gx = this.goalX(p.team); const g = shotGeometry(p.x, p.z, gx);
+    let dn = 99; const field = [];
+    for (const o of this.players) {
+      if (o.team === p.team) continue;
+      const d = hyp(o.x - p.x, o.z - p.z); if (d < dn) dn = d;
+      if (!this.isKeeper(o)) field.push(o);
+    }
+    const pressure = pressureOf(dn), blockers = blockersBetween(p, gx, field);
+    const skill = (statOf(p, "Finition", this) * 0.7 + statOf(p, "Sang-froid", this) * 0.3) / 100;
+    let xgRaw = shotXg({ dist: g.dist, angle: g.angle, pressure, blockers, kind }, skill), xg = xgRaw;
+    // xgRaw : chance réelle (sélection des tirs des bots) ; xg : valeur AFFICHÉE, légèrement ajustée par la matrice
+    // tactique (xgMod, Manager) — l'avantage tactique mesuré ne doit pas modifier le jeu qui le mesure
+    if (kind !== "penalty") { xgRaw = clamp(xgRaw * (activeFx(p, "perfectShot", this) ? 1.15 : 1), 0.01, 0.9); xg = clamp(xgRaw * this.teamCfg[p.team].xgMod, 0.01, 0.9); }
+    return { dist: g.dist, angle: g.angle, pressure, blockers, xg, xgRaw };
+  }
+
+  // opts (bots uniquement) : { chip: bool, curl: -1..1 }
+  shoot(p, aim, charge, opts = null) {
     const b = this.ball;
     const fin = statOf(p, "Finition", this), sf = statOf(p, "Sang-froid", this), force = statOf(p, "Force", this);
+    const chip = !p.human && !!opts?.chip, curlIn = !p.human && Number.isFinite(opts?.curl) ? clamp(opts.curl, -1, 1) : 0;
     const near = this.players.filter(o => o.team !== p.team && hyp(o.x - p.x, o.z - p.z) < 2.2).length;
-    let pressure = 1 + near * 0.35 * (1 - sf / 99 * 0.5);
+    let press = 1 + near * 0.35 * (1 - sf / 99 * 0.5);
     const sp = this.phase === "setpiece" ? this.setPiece : null;
-    if (sp) pressure *= sp.kind === "penalty" ? 1.35 - sf / 99 * 0.8 : 1.15 - sf / 99 * 0.4; // la pression du face-à-face
-    let dir = this.aimAssist(p, aim);
+    if (sp) press *= sp.kind === "penalty" ? 1.35 - sf / 99 * 0.8 : 1.15 - sf / 99 * 0.4; // la pression du face-à-face
+    const kind = sp ? sp.kind : "open";
+    const info = this.shotInfo(p, kind);
+    let dir = p.human ? this.aimAssist(p, aim) : aim; // aide à la visée réservée aux humains (les bots visent eux-mêmes)
     let power = (11 + charge * 17) * (0.82 + force / 99 * 0.33);
-    let err = (1 - fin / 99) * 0.16 * pressure * (1.15 - p.stamina / 100 * 0.3) * (0.5 + charge * 0.7);
+    let err = (1 - fin / 99) * 0.16 * press * (1.15 - p.stamina / 100 * 0.3) * (0.5 + charge * 0.7);
     let loft = 0.8 + charge * charge * 4.2 + this.rng() * 0.6;
     let curl = 0;
+    if (chip) { power = (8 + 6 * charge) * (0.82 + force / 99 * 0.33); loft = 4.5 + 2 * charge; } // lob par-dessus le gardien
     if (activeFx(p, "perfectShot", this)) { err *= 0.1; power *= 1.2; loft = Math.min(loft, 2.2); this.consumePu(p, "perfectShot"); }
     const ps = activeFx(p, "powerShot", this);
     if (ps) { power *= ps.value || 1.3; curl = (this.rng() < 0.5 ? -1 : 1) * 6; this.consumePu(p, "powerShot"); }
@@ -477,20 +823,44 @@ export class ArenaSim {
       const drift = (cs.value || 8) * (T / k - (1 - Math.exp(-k * T)) / (k * k));
       dir -= toward * (Math.sign(Math.cos(dir)) || 1) * Math.min(0.35, drift / Math.max(4, dGoal));
       err *= 0.6; loft = Math.min(loft, 2.4); this.consumePu(p, "curlShot");
+    } else if (curlIn && !ps) {
+      // frappe brossée choisie par un bot : effet modéré (Finition), visée pré-corrigée de la dérive
+      const dGoal = hyp(this.goalX(p.team) - p.x, p.z); const T = dGoal / power; const k = 0.914;
+      curl = curlIn * (2 + 3 * fin / 99);
+      const drift = Math.abs(curl) * (T / k - (1 - Math.exp(-k * T)) / (k * k));
+      dir -= Math.sign(curl) * Math.min(0.35, drift / Math.max(4, dGoal));
+      loft = Math.min(loft, 2.4);
     }
     dir += (this.rng() - 0.5) * 2 * err;
     loft += (this.rng() - 0.5) * err * 10;
     this.release(p);
     if (sp) this.endSetPiece();
     b.vx = Math.cos(dir) * power; b.vz = Math.sin(dir) * power; b.vy = Math.max(0.5, loft); b.curl = curl;
-    this.stats[p.slot].shots++;
-    // tir cadré ? (prédiction simple à la ligne de but)
-    const gx = this.goalX(p.team); const tHit = (gx - b.x) / (b.vx || 1e-6);
-    const onTarget = tHit > 0 && Math.abs(b.z + b.vz * tHit) < FIELD.GOAL_HW && (b.y + b.vy * tHit - 0.5 * G * tHit * tHit) < FIELD.GOAL_H;
-    if (onTarget) this.stats[p.slot].onTarget++;
-    this.pendingShot = { team: p.team, from: p.slot, t: this.time, onTarget, curl: !!cs, penalty: sp?.kind === "penalty" };
+    // tir cadré ? (trajectoire intégrée jusqu'à la ligne de but : effet et gravité compris)
+    const pred = this.predictShot(p.team);
+    const onTarget = pred.onTarget;
+    this.bump(p, "shots"); if (onTarget) this.bump(p, "onTarget");
+    this.cstat(p).xg += info.xg;
+    this.pendingShot = { team: p.team, from: p.slot, t: this.time, onTarget, curl: !!curl, kind, xg: info.xg, tried: {} };
     p.action = "kick"; p.actionUntil = this.time + 0.35;
-    this.event("SHOT", p.slot, { power: Math.round(power), onTarget });
+    const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
+    this.event("SHOT", p.slot, { power: Math.round(power), onTarget, x: r1(p.x), z: r1(p.z), dist: r1(info.dist), angle: r2(info.angle), pressure: info.pressure, blockers: info.blockers, xg: r2(info.xg), kind, ...(chip ? { chip: true } : {}), ...(curlIn ? { curl: r2(curlIn) } : {}) });
+  }
+
+  // Trajectoire du ballon libre intégrée (sans joueurs ni parois latérales) jusqu'à la ligne de but visée.
+  predictShot(team, b = this.ball) {
+    const s = Math.sign(this.goalX(team)); const q = { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz, curl: b.curl };
+    for (let i = 1; i <= 75; i++) {
+      const px = q.x, py = q.y, pz = q.z;
+      flight(q);
+      if (s * q.x >= FIELD.HX && s * px < FIELD.HX) {
+        const f = (FIELD.HX - s * px) / (s * q.x - s * px);
+        const zAt = pz + (q.z - pz) * f, yAt = py + (q.y - py) * f;
+        return { onTarget: Math.abs(zAt) < FIELD.GOAL_HW && yAt < FIELD.GOAL_H, zAt, yAt, tAt: (i - 1 + f) * DT };
+      }
+      if (s * q.vx <= 0) break;
+    }
+    return { onTarget: false, zAt: q.z, yAt: q.y, tAt: null };
   }
 
   passTarget(p, aim) {
@@ -507,12 +877,15 @@ export class ArenaSim {
     return best;
   }
 
-  pass(p, aim, lob) {
+  // opts (bots uniquement) : { target: {x, z} } = passe dans l'espace (appel en profondeur, lob par-dessus la ligne)
+  pass(p, aim, lob, opts = null) {
     const b = this.ball; const perfect = !!activeFx(p, "perfectPass", this);
     const vis = statOf(p, "Vision", this);
-    const tgt = this.passTarget(p, aim);
+    const target = !p.human && opts?.target && Number.isFinite(opts.target.x) && Number.isFinite(opts.target.z) ? opts.target : null;
+    const tgt = target ? null : this.passTarget(p, aim);
     let dir = aim, d = 12;
-    if (tgt) {
+    if (target) { dir = Math.atan2(target.z - p.z, target.x - p.x); d = clamp(hyp(target.x - p.x, target.z - p.z), 2, 40); }
+    else if (tgt) {
       const lead = Math.min(0.9, tgt.d / 16) * (0.7 + vis / 99 * 0.45); // anticipation de la course du receveur
       const tx = tgt.m.x + tgt.m.vx * lead, tz = tgt.m.z + tgt.m.vz * lead;
       dir = Math.atan2(tz - p.z, tx - p.x); d = hyp(tx - p.x, tz - p.z);
@@ -520,8 +893,9 @@ export class ArenaSim {
     let err = (1 - vis / 99) * 0.12 * (1.2 - p.stamina / 100 * 0.3);
     if (perfect) err = 0;
     dir += (this.rng() - 0.5) * 2 * err;
+    const setPiece = this.phase === "setpiece";
     this.release(p);
-    if (this.phase === "setpiece") this.endSetPiece();
+    if (setPiece) this.endSetPiece();
     if (lob) {
       const T = clamp(d / 11, 0.6, 1.6); const v = d / T * (perfect ? 1 : 1 + (this.rng() - 0.5) * err * 2);
       b.vx = Math.cos(dir) * v * 0.93; b.vz = Math.sin(dir) * v * 0.93; b.vy = G * T / 2;
@@ -529,8 +903,8 @@ export class ArenaSim {
       const v = clamp(d * 1.45 + 5, 8, 21) * (perfect ? 1.15 : 1);
       b.vx = Math.cos(dir) * v; b.vz = Math.sin(dir) * v; b.vy = 0.3;
     }
-    this.stats[p.slot].passes++;
-    this.pendingPass = { from: p.slot, t: this.time };
+    this.bump(p, "passes");
+    this.pendingPass = { from: p.slot, t: this.time, x: p.x, z: p.z, lob: !!lob, through: !!target, setPiece };
     p.action = "pass"; p.actionUntil = this.time + 0.3;
   }
 
@@ -558,20 +932,38 @@ export class ArenaSim {
     if (activeFx(p, "sureTackle", this)) { pr = 1; this.consumePu(p, "sureTackle"); }
     if (p.feintedUntil > t) pr *= 0.5;                                   // défenseur mis dans le vent
     if (opp.dodgeUntil > t) pr *= 1 - opp.dodge;                          // geste technique en cours
-    if (activeFx(opp, "tackleImmune", this) || opp.protectedUntil > t) pr = 0;
+    if (activeFx(opp, "tackleImmune", this)) pr = 0;
     if (this.isKeeper(opp) && this.inOwnBox(opp) && opp.holdUntil > t) pr = 0;
     if (this.rng() < pr) {
-      this.stats[p.slot].tackles++;
+      this.bump(p, "tackles");
       const b = this.ball; this.release(opp); opp.kickCd = 0.5; opp.stunUntil = t + 0.3;
-      this.touch(p);
-      if (slide) { b.vx = Math.cos(p.facing) * 6; b.vz = Math.sin(p.facing) * 6; b.vy = 0.4; } else this.giveBall(p);
+      if (slide) { this.touch(p); b.vx = Math.cos(p.facing) * 6; b.vz = Math.sin(p.facing) * 6; b.vy = 0.4; } else this.giveBall(p); // tacle debout : une seule touche (B14)
       p.shootLock = true;
       this.event("TACKLE", p.slot, { victim: opp.slot, slide }, "tacle_reussi");
-    } else if (pr > 0 && dO < 1.25) {
-      // faute : plus fréquente en glissé et par derrière, rare pour les bons défenseurs
+    } else if (pr > 0 && (dO < 1.25 || (slide && dO < 2))) {
+      // faute : plus fréquente en glissé et par derrière, rare pour les bons défenseurs ; un tacle glissé manqué
+      // peut faucher le porteur jusqu'à 2 m (moins souvent qu'au contact)
       const behind = Math.cos(opp.facing) * (p.x - opp.x) + Math.sin(opp.facing) * (p.z - opp.z) < -0.3 * dO;
-      if (this.rng() < (slide ? 0.32 : 0.16) * this.foulFactor(p) * (behind ? 1.6 : 1)) this.foul(p, opp, slide ? "slide" : "tackle");
+      if (this.rng() < (slide ? 0.32 : 0.16) * (dO < 1.25 ? 1 : 0.6) * this.foulFactor(p) * this.teamCfg[p.team].foulMul * (behind ? 1.6 : 1)) this.foul(p, opp, slide ? "slide" : "tackle");
     }
+  }
+
+  // Sortie du gardien dans les pieds d'un porteur adverse, dans sa surface (B3) : Réflexes contre Dribble.
+  keeperClaim(p, opp) {
+    const t = this.time; const d = hyp(opp.x - p.x, opp.z - p.z);
+    let pr = clamp(0.45 + (statOf(p, "Réflexes", this) - statOf(opp, "Dribble", this)) / 100 * 0.8 + (hyp(opp.vx, opp.vz) < 2 ? 0.1 : 0) - (opp.dodgeUntil > t ? 0.25 : 0), 0.12, 0.85);
+    if (activeFx(opp, "tackleImmune", this)) pr = 0;
+    if (this.rng() < pr) {
+      this.release(opp); opp.kickCd = 0.5; opp.stunUntil = t + 0.3;
+      this.giveBall(p); p.holdUntil = t + 6; p.tackleCd = 0.6;
+      p.action = "dive"; p.actionUntil = t + 0.4; p.diveDir = Math.sign(opp.z - p.z) || 1;
+      this.bump(p, "tackles");
+      this.event("TACKLE", p.slot, { victim: opp.slot, smother: true }, "tacle_reussi");
+      return true;
+    }
+    this.dive(p, { mx: 0, mz: Math.sign(this.ball.z - p.z) || 1 }); // raté : plongeon vers le ballon
+    if (pr > 0 && d < 1.0 && this.rng() < 0.14 * this.foulFactor(p) * this.teamCfg[p.team].foulMul) this.foul(p, opp, "tackle");
+    return false;
   }
 
   // Discipline : plus les caractéristiques défensives sont élevées, moins on commet de fautes
@@ -587,34 +979,46 @@ export class ArenaSim {
     const dfn = statOf(o, "Dribble", this) * 0.6 + statOf(o, "Force", this) * 0.25 + statOf(o, "Sang-froid", this) * 0.15;
     let pr = clamp(0.16 + (atk - dfn) / 100 * 0.6, 0.04, 0.42);
     if (o.dodgeUntil > t) pr *= 1 - o.dodge;
-    if (activeFx(o, "tackleImmune", this) || o.protectedUntil > t || (this.isKeeper(o) && this.inOwnBox(o) && o.holdUntil > t)) pr = 0;
+    if (activeFx(o, "tackleImmune", this) || (this.isKeeper(o) && this.inOwnBox(o) && o.holdUntil > t)) pr = 0;
     p.action = "press"; p.actionUntil = t + 0.25;
     if (this.rng() < pr) {
-      this.stats[p.slot].tackles++;
+      this.bump(p, "tackles");
       this.release(o); o.kickCd = 0.4; this.giveBall(p); p.shootLock = true;
       this.event("TACKLE", p.slot, { victim: o.slot, press: true }, "tacle_reussi");
-    } else if (pr > 0 && this.rng() < 0.012 * this.foulFactor(p)) this.foul(p, o, "press");
+    } else if (pr > 0 && this.rng() < 0.012 * this.foulFactor(p) * this.teamCfg[p.team].foulMul) this.foul(p, o, "press");
   }
 
   // ── Fautes, coups francs et penaltys (pas de cartons) ──
   foul(p, o, kind) {
-    this.stats[p.slot].fouls++;
+    this.bump(p, "fouls");
     this.event("FOUL", p.slot, { victim: o.slot, kind }, "faute");
     const gx = this.ownGoalX(p.team); // but défendu par le fautif
     const inBox = Math.abs(o.x - gx) < FIELD.BOX_D && Math.abs(o.z) < FIELD.BOX_HW;
     this.startSetPiece(inBox ? "penalty" : "freekick", o);
   }
 
-  startSetPiece(kind, taker) {
-    const t = this.time; const team = taker.team; const gx = this.goalX(team); const s = Math.sign(gx);
-    let x = clamp(taker.x, -FIELD.HX + 1, FIELD.HX - 1), z = clamp(taker.z, -FIELD.HZ + 1, FIELD.HZ - 1);
+  // tireur désigné : le joueur fauché (Arène) ou le meilleur frappeur de champ (Manager, « best »)
+  takerFor(fouled) {
+    if (this.teamCfg[fouled.team].penaltyTaker !== "best") return fouled;
+    const score = q => 0.6 * statOf(q, "Finition", this) + 0.4 * statOf(q, "Sang-froid", this);
+    let best = null, bs = -1;
+    for (const q of this.players) if (q.team === fouled.team && !this.isKeeper(q)) { const v = score(q); if (v > bs) { best = q; bs = v; } }
+    if (!best || (!this.isKeeper(fouled) && score(fouled) >= bs - 6)) return fouled; // le joueur fauché garde le ballon s'il frappe presque aussi bien
+    return best;
+  }
+
+  startSetPiece(kind, fouled) {
+    const t = this.time; const team = fouled.team; const gx = this.goalX(team); const s = Math.sign(gx);
+    let x = clamp(fouled.x, -FIELD.HX + 1, FIELD.HX - 1), z = clamp(fouled.z, -FIELD.HZ + 1, FIELD.HZ - 1);
     if (kind === "penalty") { x = gx - s * PEN_D; z = 0; }
+    const taker = this.takerFor(fouled);
     this.setPiece = { kind, team, taker: taker.slot, x, z, readyAt: t + 1.2, until: t + (kind === "penalty" ? 9 : 8) };
     this.phase = "setpiece"; this.pendingShot = null; this.pendingPass = null;
     for (const q of this.players) { q.charging = false; q.charge = 0; q.diveUntil = 0; q.stunUntil = 0; q.vx = 0; q.vz = 0; q.feintedUntil = 0; }
     // tireur derrière le ballon, face au but
     taker.facing = Math.atan2(0 - z, gx - x);
     Object.assign(this.ball, { x, y: BALL_R, z, vx: 0, vy: 0, vz: 0, owner: taker.slot, last: taker.slot, curl: 0 });
+    this.lastPoss = team;
     this.placeTaker(taker);
     const defs = this.players.filter(q => q.team !== team);
     if (kind === "penalty") {
@@ -631,7 +1035,7 @@ export class ArenaSim {
       }
     }
     this.holdSetPiece();
-    this.event(kind === "penalty" ? "PENALTY" : "FREEKICK", taker.slot, { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 });
+    this.event(kind === "penalty" ? "PENALTY" : "FREEKICK", taker.slot, { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, ...(taker !== fouled ? { fouled: fouled.slot } : {}) });
   }
 
   placeTaker(p) { const sp = this.setPiece; p.x = sp.x - Math.cos(p.facing) * 0.5; p.z = sp.z - Math.sin(p.facing) * 0.5; p.vx = 0; p.vz = 0; }
@@ -678,32 +1082,33 @@ export class ArenaSim {
   }
 
   // ── Gestes techniques (efficacité = Dribble) ──────────────
-  // Direction du stick par rapport au regard : aucune → feinte de corps ; vers l'arrière → roulette ;
-  // de côté → crochet ; vers l'avant → petit pont (défenseur devant) ou passement de jambes ;
-  // vers une paroi proche → une-deux avec la paroi ; sans ballon, contre une paroi → appui mural.
-  skillMove(p, inp) {
+  // Direction du stick par rapport au cap de référence (classifyGesture) : aucune → feinte de corps ;
+  // vers l'arrière → roulette ; de côté → crochet ; vers l'avant → passement de jambes, ou petit pont
+  // (défenseur devant ET sprint maintenu ou défenseur à l'arrêt) ; vers une paroi proche → une-deux avec
+  // la paroi ; dos à une paroi → appui mural (aussi sans ballon). Un seul événement SKILL par geste.
+  skillMove(p, inp, heading = p.facing) {
     const t = this.time; const q = statOf(p, "Dribble", this) / 99; const own = this.ball.owner === p.slot;
-    const m = hyp(inp.mx, inp.mz); const ix = m > 0.2 ? inp.mx / m : 0, iz = m > 0.2 ? inp.mz / m : 0;
-    const rel = m > 0.2 ? Math.atan2(Math.sin(Math.atan2(iz, ix) - p.facing), Math.cos(Math.atan2(iz, ix) - p.facing)) : null;
+    const m = hyp(inp.mx || 0, inp.mz || 0); const ix = m > 0.2 ? inp.mx / m : 0, iz = m > 0.2 ? inp.mz / m : 0;
     const wall = this.nearWall(p);
-    if (!own) { if (wall && wall.d < 1.3) this.wallKick(p, ix, iz, wall, q); return; }
-    let move;
-    if (wall && wall.d < 3.2 && m > 0.2 && ix * wall.nx + iz * wall.nz < -0.5) move = "wallpass";
-    else if (wall && wall.d < 1.1 && m > 0.2 && ix * wall.nx + iz * wall.nz > 0.5) move = "wallkick";
-    else if (rel == null) move = "feint";
-    else if (Math.abs(rel) > 2.2) move = "roulette";
-    else if (Math.abs(rel) < 0.7) move = this.defenderAhead(p) ? "nutmeg" : "stepover";
-    else move = "cut";
-    let ok = true;
+    const ahead = own ? this.defenderAhead(p, heading) : null;
+    const move = classifyGesture({ own, stick: { x: inp.mx || 0, z: inp.mz || 0 }, heading, wall, ahead: ahead ? { speed: hyp(ahead.vx, ahead.vz) } : null, sprint: !!inp.sprint });
+    if (!move) return;
+    if (!own) { this.wallKick(p, ix, iz, wall, q); this.event("SKILL", p.slot, { move: "wallkick", ok: true, beat: -1 }); return; } // appui mural sans ballon
+    const rel = m > 0.2 ? wrap(Math.atan2(iz, ix) - heading) : 0;
+    let ok = true, beat = -1;
     const dodge = (dur, base) => { p.dodgeUntil = t + dur; p.dodge = clamp(base + q * 0.45, 0, 0.92); };
     const burst = (ang, s) => { p.vx += Math.cos(ang) * s; p.vz += Math.sin(ang) * s; };
     switch (move) {
-      case "cut": { const side = Math.sign(rel) || 1; burst(p.facing + side * Math.PI / 2, 4 + q * 3); dodge(0.4, 0.3); p.diveDir = -side; break; }
+      case "cut": { const side = Math.sign(rel) || 1; burst(heading + side * Math.PI / 2, 4 + q * 3); dodge(0.4, 0.3); p.diveDir = -side; break; }
       case "feint": { // les défenseurs proches sont mis dans le vent, on repart du côté opposé au plus proche
-        const opp = this.nearestOpp(p, 3.5);
-        for (const o of this.players) if (o.team !== p.team && hyp(o.x - p.x, o.z - p.z) < 3.5 && this.rng() < 0.4 + q * 0.45 - (statOf(o, "Réflexes", this) - 60) / 200) o.feintedUntil = t + 0.25 + q * 0.35;
-        const side = opp ? -Math.sign(Math.cos(p.facing) * (opp.z - p.z) - Math.sin(p.facing) * (opp.x - p.x)) || 1 : 1;
-        burst(p.facing + side * 0.8, 2.5 + q * 2.5); dodge(0.35, 0.2); p.diveDir = -side; break;
+        const opp = this.nearestOpp(p, 3.5); let bd = 99;
+        for (const o of this.players) {
+          if (o.team === p.team) continue; const d = hyp(o.x - p.x, o.z - p.z);
+          if (d < 3.5 && this.rng() < 0.4 + q * 0.45 - (statOf(o, "Réflexes", this) - 60) / 200) { o.feintedUntil = t + 0.25 + q * 0.35; if (d < bd) { bd = d; beat = o.slot; } }
+        }
+        ok = beat >= 0; // réussie seulement si un défenseur a été mis dans le vent
+        const side = opp ? -Math.sign(Math.cos(heading) * (opp.z - p.z) - Math.sin(heading) * (opp.x - p.x)) || 1 : 1;
+        burst(heading + side * 0.8, 2.5 + q * 2.5); dodge(0.35, 0.2); p.diveDir = -side; break;
       }
       case "roulette": { // 360° ballon au pied : très dur à tacler, puis relance dans la direction voulue
         p.spinUntil = t + 0.45; dodge(0.5, 0.4);
@@ -711,33 +1116,37 @@ export class ArenaSim {
       }
       case "stepover": { // passement de jambes : petite accélération et défenseur face à soi déstabilisé
         const opp = this.nearestOpp(p, 3);
-        if (opp && this.rng() < 0.35 + q * 0.4) opp.feintedUntil = t + 0.2 + q * 0.3;
-        burst(p.facing, 2 + q * 2); dodge(0.3, 0.2); p.diveDir = this.rng() < 0.5 ? 1 : -1; break;
+        if (opp && this.rng() < 0.35 + q * 0.4) { opp.feintedUntil = t + 0.2 + q * 0.3; beat = opp.slot; }
+        burst(heading, 2 + q * 2); dodge(0.3, 0.2); p.diveDir = this.rng() < 0.5 ? 1 : -1; break;
       }
       case "nutmeg": { // petit pont : le ballon passe entre les jambes du défenseur
-        const d = this.defenderAhead(p);
+        const d = ahead;
         ok = this.rng() < clamp(0.25 + q * 0.55 - (statOf(d, "Réflexes", this) - 60) / 200 - (statOf(d, "Tacle", this) - 60) / 300, 0.08, 0.9);
+        p.facing = heading;
         if (ok) {
-          this.release(p); const b = this.ball; b.vx = Math.cos(p.facing) * 7; b.vz = Math.sin(p.facing) * 7; b.vy = 0.15;
-          this.pendingPass = { from: p.slot, t, self: true }; d.feintedUntil = t + 0.7; d.kickCd = 0.5; burst(p.facing, 4 + q * 2);
+          this.release(p); const b = this.ball; b.vx = Math.cos(heading) * 7; b.vz = Math.sin(heading) * 7; b.vy = 0.15;
+          this.pendingPass = { from: p.slot, t, self: true }; d.feintedUntil = t + 0.7; d.kickCd = 0.5; burst(heading, 4 + q * 2); beat = d.slot;
         } else { this.release(p); this.giveBall(d); this.event("INTERCEPT", d.slot, {}, "tacle_reussi"); }
         break;
       }
       case "wallpass": { // une-deux avec la paroi : frappe contre le mur, le ballon revient devant soi
-        const tx = -wall.nz, tz = wall.nx; const along = Math.sign(tx * Math.cos(p.facing) + tz * Math.sin(p.facing)) || 1;
+        const tx = -wall.nz, tz = wall.nx; const along = Math.sign(tx * Math.cos(heading) + tz * Math.sin(heading)) || 1;
         const aimX = p.x - wall.nx * wall.d + tx * along * (2.5 + q * 1.5), aimZ = p.z - wall.nz * wall.d + tz * along * (2.5 + q * 1.5);
         const dir = Math.atan2(aimZ - p.z, aimX - p.x) + (this.rng() - 0.5) * 2 * (1 - q) * 0.12 * (1.2 - statOf(p, "Vision", this) / 99 * 0.4);
         const v = 11 + q * 4; this.release(p); const b = this.ball; b.vx = Math.cos(dir) * v; b.vz = Math.sin(dir) * v; b.vy = 0.3;
         this.pendingPass = { from: p.slot, t, self: true }; p.boostUntil = t + 1; p.facing = Math.atan2(tz * along, tx * along); break;
       }
-      case "wallkick": this.wallKick(p, ix, iz, wall, q); break;
+      case "wallkick": this.wallKick(p, ix, iz, wall, q); break; // sa propre recharge et son action (un seul SKILL, B2)
     }
-    p.skillCd = t + 1.5 - q * 0.6 + (move === "roulette" || move === "nutmeg" ? 0.4 : 0);
-    if (move !== "wallkick") { p.action = move; p.actionUntil = t + (move === "roulette" ? 0.45 : 0.35); }
-    this.event("SKILL", p.slot, { move, ok }, ok ? "dribble_reussi" : null);
+    if (move !== "wallkick") {
+      p.skillCd = t + 1.5 - q * 0.6 + (move === "roulette" || move === "nutmeg" ? 0.4 : 0);
+      p.action = move; p.actionUntil = t + (move === "roulette" ? 0.45 : 0.35);
+    }
+    if (ok && beat >= 0) this.bump(p, "dribbles"); // dribble = geste réussi qui élimine un défenseur (événement DRIBBLE)
+    this.event("SKILL", p.slot, { move, ok, beat }, ok ? "dribble_reussi" : null);
   }
 
-  // Appui mural : le joueur prend appui sur la paroi pour rebondir (esquive, relance)
+  // Appui mural : le joueur prend appui sur la paroi pour rebondir (esquive, relance). N'émet pas d'événement.
   wallKick(p, ix, iz, wall, q) {
     const t = this.time; const tx = -wall.nz, tz = wall.nx;
     const along = (p.vx * tx + p.vz * tz) || (ix * tx + iz * tz) || 1;
@@ -747,20 +1156,22 @@ export class ArenaSim {
     p.vx = tx * sAlong + wall.nx * push; p.vz = tz * sAlong + wall.nz * push; p.facing = Math.atan2(p.vz, p.vx); p.diveDir = wallSide;
     p.dodgeUntil = t + 0.35; p.dodge = clamp(0.25 + q * 0.4, 0, 0.8); p.dashUntil = t + 0.25;
     p.skillCd = t + 1.2 - q * 0.4; p.action = "wallkick"; p.actionUntil = t + 0.4;
-    this.event("SKILL", p.slot, { move: "wallkick", ok: true });
   }
 
   // paroi la plus proche (hors bouche de but) : distance et normale vers l'intérieur du terrain
   nearWall(p) {
-    const walls = [{ d: FIELD.HZ - p.z, nx: 0, nz: -1 }, { d: FIELD.HZ + p.z, nx: 0, nz: 1 }];
-    if (Math.abs(p.z) > FIELD.GOAL_HW + 0.5) walls.push({ d: FIELD.HX - p.x, nx: -1, nz: 0 }, { d: FIELD.HX + p.x, nx: 1, nz: 0 });
-    return walls.sort((a, c) => a.d - c.d)[0];
+    let w = FIELD.HZ - p.z <= FIELD.HZ + p.z ? { d: FIELD.HZ - p.z, nx: 0, nz: -1 } : { d: FIELD.HZ + p.z, nx: 0, nz: 1 };
+    if (Math.abs(p.z) > FIELD.GOAL_HW + 0.5) {
+      if (FIELD.HX - p.x < w.d) w = { d: FIELD.HX - p.x, nx: -1, nz: 0 };
+      if (FIELD.HX + p.x < w.d) w = { d: FIELD.HX + p.x, nx: 1, nz: 0 };
+    }
+    return w;
   }
   nearestOpp(p, r) { let best = null; for (const o of this.players) { if (o.team === p.team) continue; const d = hyp(o.x - p.x, o.z - p.z); if (d < r && (!best || d < best.d)) best = { o, d }; } return best?.o || null; }
-  defenderAhead(p) {
+  defenderAhead(p, heading = p.facing) {
     for (const o of this.players) {
       if (o.team === p.team) continue; const dx = o.x - p.x, dz = o.z - p.z, d = hyp(dx, dz);
-      if (d < 2.4 && Math.abs(Math.atan2(Math.sin(Math.atan2(dz, dx) - p.facing), Math.cos(Math.atan2(dz, dx) - p.facing))) < 0.6) return o;
+      if (d < 2.4 && Math.abs(wrap(Math.atan2(dz, dx) - heading)) < 0.6) return o;
     }
     return null;
   }
@@ -768,7 +1179,7 @@ export class ArenaSim {
   dive(p, inp) {
     if (p.diveUntil > this.time || p.tackleCd > 0) return;
     const b = this.ball;
-    const dirZ = inp.mz !== 0 ? Math.sign(inp.mz) : Math.sign((b.z + b.vz * 0.3) - p.z) || 1;
+    const dirZ = inp.mz ? Math.sign(inp.mz) : Math.sign((b.z + b.vz * 0.3) - p.z) || 1;
     const reflex = statOf(p, "Réflexes", this);
     const s = 4.5 + reflex / 99 * 4.5;
     p.vx = (inp.mx || 0) * 2; p.vz = dirZ * s; p.diveUntil = this.time + 0.55; p.diveDir = dirZ;
@@ -779,13 +1190,13 @@ export class ArenaSim {
     const u = p.pus[k]; if (!u || u.cd > this.time || this.phase !== "play" && this.phase !== "kickoff") return false;
     const fx = u.def.arena; const t = this.time;
     if ((fx.effect === "shockwave" || fx.effect === "freezeNearest") && this.phase !== "play") return false; // pas pendant le coup d'envoi
-    // joueurs protégés : après une faute, ou gardien tenant le ballon dans sa surface
-    const shielded = q => q.protectedUntil > t || (this.isKeeper(q) && this.inOwnBox(q) && q.holdUntil > t && this.ball.owner === q.slot);
+    // joueurs protégés : « patch » anti-vol actif (B7), ou gardien tenant le ballon dans sa surface
+    const shielded = q => !!activeFx(q, "tackleImmune", this) || (this.isKeeper(q) && this.inOwnBox(q) && q.holdUntil > t && this.ball.owner === q.slot);
     u.until = t + fx.duration; u.cd = t + fx.cooldown;
-    this.stats[p.slot].powerups++;
+    this.bump(p, "powerups");
     const extra = { pu: u.def.id, effect: fx.effect, k };
     switch (fx.effect) {
-      case "teamStamina": for (const q of this.players) if (q.team === p.team) q.stamina = Math.min(100, q.stamina + fx.value); break;
+      case "teamStamina": for (const q of this.players) if (q.team === p.team) q.stamina = Math.min(q.energy ?? 100, q.stamina + fx.value); break;
       case "teamAura": this.auras.push({ kind: "mind", team: p.team, until: u.until, value: fx.value }); break;
       case "teamSpeed": this.auras.push({ kind: "speed", team: p.team, until: u.until, value: fx.value || 1.1 }); break;
       case "keeperWall": this.auras.push({ kind: "keeper", team: p.team, until: u.until, value: fx.value || 1.4 }); break;
@@ -818,6 +1229,17 @@ export class ArenaSim {
         break;
       }
     }
+    // récupération d'énergie (fatigue de match ; sans effet quand la fatigue est désactivée)
+    if (u.def.healStamina) for (const q of this.players) if (q.team === p.team) q.energy = Math.min(100, q.energy + u.def.healStamina);
+    // malus adverses. Manager (opponentDebuffs) : ceux du power-up (debuffOpponents), dans le rayon de l'aura de
+    // ralentissement (suit le lanceur), sinon pour toute l'équipe adverse, comme au Labo Tactique. Arène : seulement
+    // le malus historique de l'aura de ralentissement (Sang-froid −8), limité à son rayon (B9).
+    const deb = this.opponentDebuffs ? u.def.debuffOpponents : fx.effect === "slowAura" ? ARENA_AURA_MALUS : null;
+    if (deb) {
+      const radius = fx.effect === "slowAura" ? fx.radius || 0 : 0;
+      this.debuffs.push({ team: p.team, until: u.until, buffs: deb, radius, get x() { return p.x; }, get z() { return p.z; } });
+      extra.debuff = this.players.filter(q => q.team !== p.team && (!radius || hyp(q.x - p.x, q.z - p.z) < radius)).map(q => q.slot);
+    }
     this.event("POWERUP", p.slot, extra, "power_up");
     return true;
   }
@@ -827,6 +1249,7 @@ export class ArenaSim {
 
   checkFirewalls() {
     const o = this.owner(); if (!o) return;
+    if (activeFx(o, "tackleImmune", this) || (this.isKeeper(o) && this.inOwnBox(o) && o.holdUntil > this.time)) return; // B7
     for (const p of this.players) {
       if (p.team === o.team) continue;
       const fw = activeFx(p, "firewall", this); if (!fw) continue;
@@ -842,6 +1265,7 @@ export class ArenaSim {
 
   finish() {
     this.phase = "ended";
+    this.pendingShot = null; this.pendingPass = null;
     const r = this.ratings();
     this.event("END", -1, { score: [...this.score], mvp: r.mvp });
   }
@@ -867,11 +1291,21 @@ export class ArenaSim {
       sp: this.setPiece ? { k: this.setPiece.kind, tm: this.setPiece.team, x: r2(this.setPiece.x), z: r2(this.setPiece.z), p: this.setPiece.taker, r: Math.max(0, r2(this.setPiece.until - this.time)) } : null,
       b: [r2(b.x), r2(b.y), r2(b.z), r2(b.vx), r2(b.vy), r2(b.vz), b.owner],
       // p : [x, z, vx, vz, regard, endurance, drapeaux, charge, action, recharge PU1, sens du plongeon, recharge PU2, PU actifs (bits)]
-      p: this.players.map(p => { const act = p.pus.reduce((m, u, i) => m | (u.until > this.time ? 1 << i : 0), 0); return [r2(p.x), r2(p.z), r2(p.vx), r2(p.vz), r2(p.facing), Math.round(p.stamina),
+      //     + [énergie de match] seulement quand la fatigue de match est active (Manager) : l'Arène garde ses 13 champs
+      p: this.players.map(p => { const act = p.pus.reduce((m, u, i) => m | (u.until > this.time ? 1 << i : 0), 0); const row = [r2(p.x), r2(p.z), r2(p.vx), r2(p.vz), r2(p.facing), Math.round(p.stamina),
         (p.sprinting ? 1 : 0) | (p.stunUntil > this.time ? 2 : 0) | (p.diveUntil > this.time ? 4 : 0) | (act ? 8 : 0) | (p.charging ? 16 : 0) | (p.holdUntil > this.time ? 32 : 0) | (p.callUntil > this.time ? 64 : 0) | (p.dashUntil > this.time ? 128 : 0) | (p.pressing ? 256 : 0) | (p.feintedUntil > this.time ? 512 : 0),
-        r2(p.charge), p.action, cd(p.pus[0]), p.diveDir, cd(p.pus[1]), act]; }),
+        r2(p.charge), p.action, cd(p.pus[0]), p.diveDir, cd(p.pus[1]), act];
+        if (this.fatigue) row.push(Math.round(p.energy));
+        return row; }),
     };
   }
+}
+
+// Modificateurs de caractéristiques « propres » (synergies) : seules les 9 caractéristiques, valeurs finies.
+function cleanMods(o) {
+  const out = {};
+  if (o && typeof o === "object") for (const k of ALL_ATTRS) if (Number.isFinite(o[k])) out[k] = clamp(o[k], -30, 30);
+  return out;
 }
 
 // Changement de joueur : meilleur coéquipier à contrôler (jamais un autre humain).
