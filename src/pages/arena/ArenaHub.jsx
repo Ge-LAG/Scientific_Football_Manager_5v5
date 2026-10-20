@@ -56,7 +56,7 @@ export default function ArenaHub({ navigate }) {
         <Card>
           <Kicker color="var(--gold)">🎮 {t("help.controls")}</Kicker>
           <div className="row between small mb8"><span>{t("controls.move")}</span><span className="kbd">{keys.moveKeys}</span></div>
-          {["sprint", "shoot", "pass", "lob", "skill", "switch", "call", "pu1", "pu2"].map(k => <div key={k} className="row between small mb8"><span>{t("controls." + k)}</span><span className="kbd">{keys.keyOf(k)}</span></div>)}
+          {["sprint", "shoot", "pass", "lob", "skill", "switch", "call", "pu1", "pu2"].map(k => <div key={k} className="row between small mb8"><span>{t("controls." + k)}</span><span className="kbd">{keys.kbmOf(k)}</span></div>)}
           <p className="tiny muted mt8">{t("help.controlsNote")}</p>
           <button className="linkbtn mt8" onClick={() => navigate("/settings")}>⚙️ {t("help.customize")}</button>
           <button className="linkbtn mt8" onClick={() => navigate("/help")}>{t("ah.fullHelp")} →</button>

@@ -258,6 +258,15 @@ button { font: inherit; color: inherit; }
 .hud-pu-name { max-width: 76px; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: var(--white); }
 .hud-pu-state { font-size: 13px; }
 .hud-pu-key { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); font-size: 10px; padding: 1px 6px; }
+/* anneau de recharge du geste technique (W-060) */
+.hud-pus .hud-skill { position: relative; width: 72px; height: 72px; border-radius: 50%; align-self: flex-end; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--pc); background: radial-gradient(circle at 50% 40%, rgba(12,16,34,.92), rgba(5,8,20,.8)); box-shadow: inset 0 0 0 2px rgba(255,255,255,.12); font: 800 11px var(--f-ui, sans-serif); }
+.hud-pus .hud-skill::before { content: ""; position: absolute; inset: 0; border-radius: 50%; padding: 3px; background: conic-gradient(var(--pc) calc(var(--pct) * 360deg), rgba(255,255,255,.08) 0); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.hud-pus .hud-skill.pending { animation: glow .35s infinite; }
+.hud-skill-icon { font-size: 22px; line-height: 1; }
+/* navigation à la manette : anneau de focus toujours visible */
+[data-padnav] :focus { outline: 2px solid var(--cyan); outline-offset: 2px; }
+[data-padnav] [data-padnav-editing]:focus { outline-color: var(--gold); box-shadow: 0 0 0 4px rgba(255, 215, 0, .25); }
+@media (max-width: 760px) { .hud-pus .hud-skill { width: 58px; height: 58px; } }
 .hud-team { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 14px; background: rgba(5, 8, 20, .62); border: 1px solid rgba(255,255,255,.1); backdrop-filter: blur(6px); }
 .hud-mate { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 0; padding: 2px; cursor: pointer; border-radius: 10px; }
 .hud-mate.cur { background: color-mix(in srgb, var(--pc) 22%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--pc) 50%, transparent); }

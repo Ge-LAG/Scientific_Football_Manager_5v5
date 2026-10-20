@@ -1,11 +1,11 @@
-// W-032 : les trois scripts de test navigateur partagent un même facteur d'attente SMOKE_SLOW
+// W-032 : les scripts de test navigateur (W-060 : smoke-input.mjs en plus) partagent un même facteur d'attente SMOKE_SLOW
 // (défaut 1) qui multiplie waitFor et les attentes explicites — même verdict sur machine lente.
 // Vérifie aussi la commande npm run smoke:uat2 et le workflow GitHub manuel.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const FILES = ["scripts/smoke-browser.mjs", "scripts/smoke-online.mjs", "scripts/smoke-uat2.mjs"];
+const FILES = ["scripts/smoke-browser.mjs", "scripts/smoke-online.mjs", "scripts/smoke-uat2.mjs", "scripts/smoke-input.mjs"];
 const src = f => readFileSync(new URL("../" + f, import.meta.url), "utf8");
 
 for (const f of FILES) {
@@ -33,9 +33,9 @@ test("smoke-uat2.mjs : l'attente de stabilisation de caméra (settle) passe par 
   assert.match(src("scripts/smoke-uat2.mjs"), /Date\.now\(\) - t0 < waitMs\(90000\)/);
 });
 
-test("package.json : npm run smoke, smoke:online et smoke:uat2 existent", () => {
+test("package.json : npm run smoke, smoke:online, smoke:uat2 et smoke:input existent", () => {
   const scripts = JSON.parse(src("package.json")).scripts;
-  for (const name of ["smoke", "smoke:online", "smoke:uat2"]) {
+  for (const name of ["smoke", "smoke:online", "smoke:uat2", "smoke:input"]) {
     assert.ok(scripts[name], name + " absent");
     assert.match(scripts[name], /scripts\/smoke-\w+\.mjs/, name + " n'appelle pas le bon script");
   }

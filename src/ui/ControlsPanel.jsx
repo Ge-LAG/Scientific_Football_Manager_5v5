@@ -1,15 +1,18 @@
 // Réglages des contrôles : schéma (flèches + main gauche / clavier + souris), disposition du clavier,
-// clavier visuel, réaffectation des touches et des boutons de manette, options (souris, touches contextuelles,
-// changement de joueur automatique, vibrations).
-import { useEffect, useRef, useState } from "react";
+// clavier visuel, réaffectation des touches, des boutons de souris (4/5, molette) et de la manette,
+// options (souris, touches contextuelles, changement de joueur automatique, zone morte, vibrations, sprint progressif).
+import { useEffect, useState } from "react";
 import { useI18n } from "../i18n/index.jsx";
 import { useSession } from "../store/session.jsx";
+import { reducedFxOn } from "./reducedFx.js";
+import { registerPadOwner } from "./padNav.js";
 import { Seg } from "./components.jsx";
-import { ACTIONS, KEY_PRESETS, controlsOf, resolveBindings, codeLabel, padLabel, conflicts, detectLayout } from "../three/controls.js";
+import { ACTIONS, MOVE_ACTIONS, ESSENTIAL_ACTIONS, KEY_PRESETS, PAD_BUTTONS, DEADZONE_RANGE, controlsOf, resolveBindings, codeLabel, padLabel, padPressed, isStandardPad, padDisplayName, mouseBindable, conflicts, bindingConflicts, modifierKeysIn, detectLayout } from "../three/controls.js";
 
 export const ACTION_ICONS = { up: "⬆️", down: "⬇️", left: "⬅️", right: "➡️", sprint: "🏃", shoot: "🎯", pass: "👟", lob: "🌈", skill: "🌀", tackle: "🦶", press: "🧲", switch: "🔄", call: "🙋", pu1: "⚡", pu2: "⚡", cam: "🎥", board: "📋", menu: "⏸️" };
 const GROUP = { up: "move", down: "move", left: "move", right: "move", sprint: "move", shoot: "ball", pass: "ball", lob: "ball", skill: "ball", tackle: "def", press: "def", switch: "meta", call: "meta", pu1: "pu", pu2: "pu", cam: "sys", board: "sys", menu: "sys" };
 const GROUP_COLOR = { move: "#B8FF00", ball: "#00F0FF", def: "#8B5CF6", meta: "#FFD700", pu: "#FF00E5", sys: "#8a93a8" };
+const CAPTURE_MS = 8000; // une capture sans réponse s'annule (B16)
 
 // clavier visuel (bloc gauche + flèches), positions physiques
 const KB_ROWS = [
@@ -21,72 +24,119 @@ const KB_ROWS = [
 ];
 const WIDE = { Tab: 1.4, CapsLock: 1.7, ShiftLeft: 2.1, ControlLeft: 1.4, AltLeft: 1.2, Space: 5.2, Escape: 1 };
 
+// après la capture d'un bouton de souris : ni menu contextuel, ni navigation, ni clic sur l'élément situé dessous
+function swallowMouse(ms = 600) {
+  const stop = e => { e.preventDefault(); e.stopPropagation(); };
+  const types = ["mouseup", "click", "auxclick", "contextmenu"];
+  for (const ty of types) window.addEventListener(ty, stop, true);
+  setTimeout(() => { for (const ty of types) window.removeEventListener(ty, stop, true); }, ms);
+}
+const standardPads = () => { try { return [...(navigator.getGamepads?.() || [])].filter(isStandardPad); } catch { return []; } };
+const latestPad = () => standardPads().reduce((x, y) => (!x || (+y.timestamp || 0) > (+x.timestamp || 0) ? y : x), null);
+
 export function ControlsPanel() {
   const { t, lang } = useI18n();
   const { settings, setSettings } = useSession();
   const c = controlsOf(settings); const b = resolveBindings(c);
   const [detected, setDetected] = useState(null);
-  const [capture, setCapture] = useState(null); // { action, kind: "key" | "pad", index }
-  const [padName, setPadName] = useState(null);
+  const [capture, setCapture] = useState(null); // { action, kind: "key" | "mouse" | "pad", index }
+  const [capMsg, setCapMsg] = useState(null);
+  const [padInfo, setPadInfo] = useState(null); // { name, standard }
   const set = patch => setSettings({ controls: { ...c, ...patch } });
   const L = code => codeLabel(code, c.layout, lang);
-  const dup = conflicts(b.keys);
+  const P = i => padLabel(i, c.padStyle);
+  const dup = conflicts(b.keys), dupMouse = bindingConflicts(b.mouse), dupPad = bindingConflicts(b.pad);
+  const mods = modifierKeysIn(b.keys);
+  const shiftBound = ACTIONS.some(a => b.keys[a].some(k => k === "ShiftLeft" || k === "ShiftRight"));
 
   useEffect(() => { detectLayout().then(setDetected); }, []);
-  // manette détectée
+  // manette détectée (standard ou non)
   useEffect(() => {
-    const scan = () => { const p = [...(navigator.getGamepads?.() || [])].find(x => x && x.connected); setPadName(p ? p.id.replace(/\(.*?\)/g, "").trim().slice(0, 48) : null); };
+    const scan = () => {
+      let all = []; try { all = [...(navigator.getGamepads?.() || [])].filter(x => x && x.connected); } catch { /* API absente */ }
+      const p = all.find(isStandardPad) || all[0];
+      setPadInfo(p ? { name: padDisplayName(p.id), standard: isStandardPad(p) } : null);
+    };
     scan(); window.addEventListener("gamepadconnected", scan); window.addEventListener("gamepaddisconnected", scan);
     const h = setInterval(scan, 2000);
     return () => { window.removeEventListener("gamepadconnected", scan); window.removeEventListener("gamepaddisconnected", scan); clearInterval(h); };
   }, []);
 
-  // capture d'une touche ou d'un bouton pour la réaffectation
-  const capRef = useRef(capture); capRef.current = capture;
+  // capture d'une touche, d'un bouton de souris ou de manette pour la réaffectation
   useEffect(() => {
-    if (!capture) return;
-    if (capture.kind === "key") {
-      const onKey = e => {
+    if (!capture) return undefined;
+    const { action, kind, index } = capture;
+    const done = () => setCapture(null);
+    const offs = [];
+    const on = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); offs.push(() => target.removeEventListener(type, fn, opts)); };
+    const timer = setTimeout(done, CAPTURE_MS);
+    on(window, "blur", done);
+    const setList = (field, list) => set({ [field]: { ...b[field], [action]: list } });
+    if (kind === "key") {
+      on(window, "keydown", e => {
         e.preventDefault(); e.stopPropagation();
-        const cap = capRef.current; if (!cap) return;
-        if (e.code === "Escape" && cap.action !== "menu") { setCapture(null); return; }
-        const keys = { ...b.keys };
-        const list = [...(keys[cap.action] || [])];
-        if (e.code === "Backspace" || e.code === "Delete") list.splice(cap.index, 1);
-        else list[cap.index] = e.code;
-        keys[cap.action] = [...new Set(list.filter(Boolean))].slice(0, 3);
-        set({ keys }); setCapture(null);
+        if (e.code === "Escape" && action !== "menu") return done();
+        const list = [...(b.keys[action] || [])];
+        if (e.code === "Backspace" || e.code === "Delete") {
+          list.splice(index, 1);
+          if (ESSENTIAL_ACTIONS.includes(action) && !list.filter(Boolean).length) { setCapMsg(t("ctl.essential")); return done(); } // B15
+        } else list[index] = e.code;
+        setList("keys", [...new Set(list.filter(Boolean))].slice(0, 3)); setCapMsg(null); done();
+      }, true);
+      on(window, "pointerdown", e => { if (!e.target?.closest?.("[data-capture]")) done(); }, true); // clic ailleurs : annulé
+    } else if (kind === "mouse") {
+      const bind = code => {
+        if (!mouseBindable(action, code)) return;
+        const list = [...(b.mouse[action] || [])]; list[index] = code;
+        setList("mouse", [...new Set(list.filter(Boolean))].slice(0, 2)); setCapMsg(null); done();
       };
-      window.addEventListener("keydown", onKey, true);
-      return () => window.removeEventListener("keydown", onKey, true);
+      // clic gauche ailleurs que sur la case armée : capture annulée, le clic suit son cours (B16) ;
+      // le clic gauche s'affecte en cliquant sur la case armée elle-même ; les autres boutons s'affectent partout
+      on(window, "mousedown", e => {
+        if (e.button === 0 && !e.target?.closest?.("[data-armed]")) { done(); return; }
+        e.preventDefault(); e.stopPropagation();
+        if (e.button >= 0 && e.button <= 4) { swallowMouse(); bind("Mouse" + e.button); }
+      }, true);
+      on(window, "wheel", e => { if (!e.deltaY) return; e.preventDefault(); bind(e.deltaY < 0 ? "WheelUp" : "WheelDown"); }, { capture: true, passive: false });
+      on(window, "keydown", e => {
+        if (e.code === "Escape") { e.preventDefault(); done(); }
+        else if (e.code === "Backspace" || e.code === "Delete") { e.preventDefault(); const list = [...(b.mouse[action] || [])]; list.splice(index, 1); setList("mouse", list); done(); }
+      }, true);
+    } else {
+      // manette : on attend l'appui d'un NOUVEAU bouton (seuil commun, boutons hors mapping ignorés : B14)
+      const owner = registerPadOwner("capture"); owner.set(true); offs.push(() => owner.release()); // pas de navigation pendant la capture
+      let raf = 0, base = null, key = null;
+      const poll = () => {
+        const p = latestPad();
+        if (p) {
+          const k = p.id + "#" + p.index; if (k !== key) { key = k; base = null; }
+          const pressed = Array.from({ length: PAD_BUTTONS }, (_, i) => padPressed(p.buttons?.[i]));
+          if (!base) base = pressed;
+          const i = pressed.findIndex((v, j) => v && !base[j]);
+          if (i >= 0) { const list = [...(b.pad[action] || [])]; list[index] = i; setList("pad", [...new Set(list.filter(x => x != null))].slice(0, 3)); setCapMsg(null); done(); return; }
+          base = base.map((v, j) => v && pressed[j]);
+        }
+        raf = requestAnimationFrame(poll);
+      };
+      raf = requestAnimationFrame(poll); offs.push(() => cancelAnimationFrame(raf));
+      on(window, "keydown", e => { if (e.code === "Escape") { e.preventDefault(); done(); } }, true);
+      on(window, "pointerdown", e => { if (!e.target?.closest?.("[data-capture]")) done(); }, true);
     }
-    // manette : on attend l'appui d'un nouveau bouton
-    let raf = 0; let base = null;
-    const poll = () => {
-      const p = [...(navigator.getGamepads?.() || [])].find(x => x && x.connected);
-      if (p) {
-        const pressed = p.buttons.map(x => x.pressed || x.value > 0.5);
-        if (!base) base = pressed;
-        const i = pressed.findIndex((v, k) => v && !base[k]);
-        if (i >= 0) { const pad = { ...b.pad }; const list = [...(pad[capture.action] || [])]; list[capture.index] = i; pad[capture.action] = [...new Set(list)].slice(0, 3); set({ pad }); setCapture(null); return; }
-        base = base.map((v, k) => v && pressed[k]);
-      }
-      raf = requestAnimationFrame(poll);
-    };
-    raf = requestAnimationFrame(poll);
-    const esc = e => { if (e.code === "Escape") setCapture(null); };
-    window.addEventListener("keydown", esc);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("keydown", esc); };
+    return () => { clearTimeout(timer); offs.forEach(f => f()); };
   }, [capture]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const actionsOfKey = code => b.keyToActions.get(code) || [];
-  const keyChip = (a, i) => {
-    const code = b.keys[a][i]; const cap = capture?.kind === "key" && capture.action === a && capture.index === i;
-    return <button key={i} type="button" className={"kbd bind" + (cap ? " cap" : "") + (code && dup.has(code) ? " dup" : "")} onClick={() => setCapture({ action: a, kind: "key", index: i })} aria-label={t("ctl.rebind", { action: t("controls." + a) })}>{cap ? t("ctl.pressKey") : code ? L(code) : "+"}</button>;
+  const chip = (a, i, kind, label, ariaKey, dupSet, value) => {
+    const cap = capture?.kind === kind && capture.action === a && capture.index === i;
+    return <button key={kind + i} type="button" data-capture="" data-armed={cap ? "" : undefined} className={"kbd bind" + (kind === "key" ? "" : " " + kind) + (cap ? " cap" : "") + (value != null && dupSet.has(value) ? " dup" : "")} onClick={() => { setCapMsg(null); setCapture({ action: a, kind, index: i }); }} aria-label={t(ariaKey, { action: t("controls." + a) })}>{cap ? t(kind === "key" ? "ctl.pressKey" : kind === "mouse" ? "ctl.pressMouse" : "ctl.pressButton") : label ?? "+"}</button>;
   };
-  const padChip = (a, i) => {
-    const btn = b.pad[a]?.[i]; const cap = capture?.kind === "pad" && capture.action === a && capture.index === i;
-    return <button key={i} type="button" className={"kbd bind pad" + (cap ? " cap" : "")} onClick={() => setCapture({ action: a, kind: "pad", index: i })} aria-label={t("ctl.rebindPad", { action: t("controls." + a) })}>{cap ? t("ctl.pressButton") : btn != null ? padLabel(btn, c.padStyle) : "+"}</button>;
+  const keyChip = (a, i) => { const code = b.keys[a][i]; return chip(a, i, "key", code ? L(code) : null, "ctl.rebind", dup, code); };
+  const mouseChip = (a, i) => { const code = b.mouse[a]?.[i]; return chip(a, i, "mouse", code ? L(code) : null, "ctl.rebindMouse", dupMouse, code); };
+  const padChip = (a, i) => { const btn = b.pad[a]?.[i]; return chip(a, i, "pad", btn != null ? P(btn) : null, "ctl.rebindPad", dupPad, btn); };
+  // essai : même dosage qu'en match (intensité, effets réduits)
+  const testVibration = () => {
+    const k = (b.vibration ? b.vibrationIntensity : 0) * (reducedFxOn(settings) ? 0.5 : 1);
+    if (k > 0) latestPad()?.vibrationActuator?.playEffect?.("dual-rumble", { duration: 300, strongMagnitude: 0.8 * k, weakMagnitude: 0.5 * k })?.catch?.(() => {});
   };
 
   return (
@@ -115,24 +165,31 @@ export function ControlsPanel() {
       <div className="kb-legend">{Object.entries(GROUP_COLOR).map(([g, col]) => <span key={g} className="tiny"><span className="dot" style={{ background: col }} /> {t("ctl.group." + g)}</span>)}</div>
 
       <div className="row between mt16"><div className="label" style={{ margin: 0 }}>{t("ctl.bindings")}</div>
-        <div className="row"><button className="btn small ghost" onClick={() => set({ keys: null })}>↺ {t("ctl.resetKeys")}</button><button className="btn small ghost" onClick={() => set({ pad: null })}>↺ {t("ctl.resetPad")}</button></div></div>
+        <div className="row"><button className="btn small ghost" onClick={() => set({ keys: null })}>↺ {t("ctl.resetKeys")}</button><button className="btn small ghost" onClick={() => set({ mouse: null })}>↺ {t("ctl.resetMouse")}</button><button className="btn small ghost" onClick={() => set({ pad: null })}>↺ {t("ctl.resetPad")}</button></div></div>
       {dup.size > 0 && <p className="tiny" style={{ color: "var(--coral)" }}>⚠ {t("ctl.conflicts", { keys: [...dup].map(L).join(", ") })}</p>}
+      {dupMouse.size > 0 && <p className="tiny" style={{ color: "var(--coral)" }}>⚠ {t("ctl.mouseConflicts", { buttons: [...dupMouse].map(L).join(", ") })}</p>}
+      {dupPad.size > 0 && <p className="tiny" style={{ color: "var(--coral)" }}>⚠ {t("ctl.padConflicts", { buttons: [...dupPad].map(P).join(", ") })}</p>}
+      {mods.length > 0 && <p className="tiny" style={{ color: "var(--gold)" }}>⚠ {t("ctl.modifierWarn", { keys: mods.map(L).join(", ") })}</p>}
+      {capMsg && <p className="tiny" role="status" style={{ color: "var(--gold)" }}>⚠ {capMsg}</p>}
       <div style={{ overflowX: "auto" }}>
         <table className="table bind-table">
-          <thead><tr><th>{t("help.action")}</th><th>{t("help.keyboard")}</th><th>{t("help.gamepad")}</th></tr></thead>
+          <thead><tr><th>{t("help.action")}</th><th>{t("ctl.col.keys")}</th><th>{t("ctl.col.mouse")}</th><th>{t("help.gamepad")}</th></tr></thead>
           <tbody>{ACTIONS.map(a => (
             <tr key={a}>
               <td className="small"><span className="dot" style={{ background: GROUP_COLOR[GROUP[a]] }} /> {ACTION_ICONS[a]} {t("controls." + a)}</td>
               <td><div className="row" style={{ gap: 4 }}>{[0, 1].map(i => (i < b.keys[a].length + 1 ? keyChip(a, i) : null))}</div></td>
-              <td>{["up", "down", "left", "right"].includes(a) ? <span className="tiny muted">{t("controls.leftStick")}</span> : <div className="row" style={{ gap: 4 }}>{[0, 1].map(i => (i < (b.pad[a]?.length || 0) + 1 ? padChip(a, i) : null))}</div>}</td>
+              <td>{MOVE_ACTIONS.includes(a) ? <span className="tiny muted">—</span> : <div className="row" style={{ gap: 4, opacity: b.mouseCamera ? 1 : 0.55 }}>{[0, 1].map(i => (i < (b.mouse[a]?.length || 0) + 1 ? mouseChip(a, i) : null))}</div>}</td>
+              <td>{MOVE_ACTIONS.includes(a) ? <span className="tiny muted">{t("controls.leftStick")}</span> : <div className="row" style={{ gap: 4 }}>{[0, 1].map(i => (i < (b.pad[a]?.length || 0) + 1 ? padChip(a, i) : null))}</div>}</td>
             </tr>))}</tbody>
         </table>
       </div>
       <p className="tiny muted">{t("ctl.bindHelp")}</p>
+      {!b.mouseCamera && <p className="tiny muted">{t("ctl.mouseOff")}</p>}
+      {shiftBound && <p className="tiny muted">ℹ {t("ctl.stickyNote", { key: L("ShiftLeft") })}</p>}
 
       <div className="label mt16">{t("ctl.mouse")}</div>
       <Seg value={c.mouseCamera == null ? "auto" : c.mouseCamera ? "on" : "off"} onChange={v => set({ mouseCamera: v === "auto" ? null : v === "on" })} options={["auto", "on", "off"].map(v => ({ value: v, label: t("ctl.mouse." + v) }))} />
-      <p className="tiny muted mt8">{t("ctl.mouseNote")}</p>
+      <p className="tiny muted mt8">{t("ctl.mouseNote", { menu: b.keys.menu.map(L).join(" / ") })}</p>
       <label className="label mt16" htmlFor="sens">{t("settings.sensitivity")} — {settings.sensitivity.toFixed(1)}</label>
       <input id="sens" className="range" type="range" min="0.3" max="2.5" step="0.1" value={settings.sensitivity} onChange={e => setSettings({ sensitivity: +e.target.value })} />
       <div className="row mt8"><label className="row small"><input type="checkbox" checked={settings.invertY} onChange={e => setSettings({ invertY: e.target.checked })} /> {t("settings.invertY")}</label></div>
@@ -143,12 +200,20 @@ export function ControlsPanel() {
       <p className="tiny muted mt8">{t("settings.autoSwitch.note")}</p>
 
       <div className="label mt16">🎮 {t("ctl.gamepad")}</div>
-      <p className="small" style={{ color: padName ? "var(--lime)" : "var(--muted)" }}>{padName ? t("ctl.padFound", { name: padName }) : t("ctl.padNone")}</p>
+      <p className="small" style={{ color: padInfo ? (padInfo.standard ? "var(--lime)" : "var(--gold)") : "var(--muted)" }}>{padInfo ? (padInfo.standard ? t("ctl.padFound", { name: padInfo.name }) : t("ctl.padNonStandard", { name: padInfo.name })) : t("ctl.padNone")}</p>
       <Seg value={c.padStyle} onChange={v => set({ padStyle: v })} options={[{ value: "xbox", label: "Xbox" }, { value: "ps", label: "PlayStation" }]} />
+      <label className="label mt16" htmlFor="deadzone">{t("ctl.deadzone", { pct: Math.round(b.deadzone * 100) })}</label>
+      <input id="deadzone" className="range" type="range" min={DEADZONE_RANGE[0]} max={DEADZONE_RANGE[1]} step="0.01" value={b.deadzone} onChange={e => set({ deadzone: +e.target.value })} />
+      <p className="tiny muted">{t("ctl.deadzoneNote")}</p>
+      <div className="row mt8"><label className="row small"><input type="checkbox" checked={b.analogSprint} onChange={e => set({ analogSprint: e.target.checked })} /> {t("ctl.analogSprint", { pad: b.pad.sprint.map(P).join(" / ") || "—" })}</label></div>
       <div className="row mt8">
-        <label className="row small"><input type="checkbox" checked={c.vibration} onChange={e => set({ vibration: e.target.checked })} /> {t("ctl.vibration")}</label>
-        <button className="btn small ghost" disabled={!padName} onClick={() => { const p = [...(navigator.getGamepads?.() || [])].find(x => x && x.connected); p?.vibrationActuator?.playEffect?.("dual-rumble", { duration: 300, strongMagnitude: 0.8, weakMagnitude: 0.5 })?.catch?.(() => {}); }}>📳 {t("ctl.testVibration")}</button>
+        <label className="row small"><input type="checkbox" checked={b.vibration} onChange={e => set({ vibration: e.target.checked })} /> {t("ctl.vibration")}</label>
+        <button className="btn small ghost" disabled={!padInfo?.standard} onClick={testVibration}>📳 {t("ctl.testVibration")}</button>
       </div>
+      <label className="label mt8" htmlFor="vibint">{t("ctl.vibrationIntensity", { pct: Math.round(b.vibrationIntensity * 100) })}</label>
+      <input id="vibint" className="range" type="range" min="0" max="1" step="0.1" value={b.vibrationIntensity} disabled={!b.vibration} onChange={e => set({ vibrationIntensity: +e.target.value })} />
+      <p className="tiny muted">{t("ctl.vibrationNote")}</p>
+      <p className="tiny muted mt8">{t("ctl.padNav", { a: P(0), b: P(1), lb: P(4), rb: P(5), start: P(9) })}</p>
       <p className="tiny muted mt8">{t("ctl.padNote")}</p>
     </div>
   );

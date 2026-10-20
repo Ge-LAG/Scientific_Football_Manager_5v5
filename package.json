@@ -18,7 +18,8 @@
     "smoke": "node scripts/smoke-browser.mjs",
     "smoke:online": "node scripts/smoke-online.mjs",
     "smoke:uat2": "node scripts/smoke-uat2.mjs",
-    "brand": "node scripts/build-brand.mjs"
+    "brand": "node scripts/build-brand.mjs",
+    "smoke:input": "node scripts/smoke-input.mjs"
   },
   "dependencies": {
     "react": "^19.3.0",

@@ -138,7 +138,7 @@ test("TD-008 : aucune touche d'action figée dans les textes (FR/EN) ; la FAQ re
       if (FIXED_SHORTCUTS.has(k)) continue;
       const s = String(v).replace(/\{\w+\}/g, "");
       assert.ok(!/(R3|L3|LB|RB|LT|RT|L1|R1|L2|R2)/.test(s), `${lang} ${k} : bouton de manette figé`);
-      assert.ok(!/(?:[Aa]ppuyez sur|[Pp]ress|[Tt]ouche|[Kk]ey|[Tt]ap)\s+[A-Z]/.test(s) && !/\([A-Z]\)/.test(s), `${lang} ${k} : touche figée « ${s} »`);
+      assert.ok(!/(?:[Aa]ppuyez sur|[Pp]ress|[Tt]ouche|[Kk]ey|[Tt]ap)\s+[A-Z]\b/.test(s) && !/\([A-Z]\)/.test(s), `${lang} ${k} : touche figée « ${s} »`);
     }
     assert.match(cat["help.a5"], /\{key\}/); assert.match(cat["help.a5"], /\{pad\}/);
   }

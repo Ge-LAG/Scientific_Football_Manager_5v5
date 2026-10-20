@@ -13,6 +13,9 @@ export const BTN = { sprint: 1, shoot: 2, pass: 4, lob: 8, tackle: 16, pu: 32, a
 const EDGE = BTN.pass | BTN.lob | BTN.tackle | BTN.pu | BTN.call | BTN.skill | BTN.pu2; // press est maintenu
 const STAT_KEYS = ["goals", "assists", "saves", "tackles", "shots", "powerups"];
 const SWITCH_MS = 250; // délai minimal entre deux changements de joueur
+// entrée sans nouvelle depuis ce délai : considérée neutre (onglet masqué, page quittée, client figé — B4) ;
+// le client renvoie son entrée maintenue toutes les ~150 ms. Neutre = rien de maintenu : un tir chargé est annulé, jamais frappé.
+export const STALE_INPUT_MS = 500;
 const HALVES = [60, 120, 180, 300];
 
 export class ArenaRoom extends BaseRoom {
@@ -31,6 +34,7 @@ export class ArenaRoom extends BaseRoom {
     this.teams = [{ name: "Labo Alpha", color: "#00F0FF" }, { name: "Labo Oméga", color: "#FF00E5" }];
     this.sim = null; this.brain = null; this.evSent = 0; this.inputs = {}; this.startAt = null;
     this.paused = false;
+    this.inputClock = () => Date.now(); // horloge des entrées (remplaçable dans les tests)
   }
 
   // revanche : mêmes noms et couleurs d'équipes que le match terminé (réglés par l'hôte au salon)
@@ -256,7 +260,8 @@ export class ArenaRoom extends BaseRoom {
     const b = (msg.b | 0) & 2047;
     const num = v => (Number.isFinite(v) ? v : 0);
     // les boutons « front » (passe, tacle…) sont conservés jusqu'au tick suivant
-    this.inputs[slot] = { mx: Math.max(-1, Math.min(1, num(msg.mx))), mz: Math.max(-1, Math.min(1, num(msg.mz))), aim: num(msg.aim), b, edge: ((prev?.edge || 0) | (b & EDGE)) };
+    // idle : entrée « neutre » du client (onglet masqué, page quittée, fin, fermeture de la vue) — périmée aussitôt
+    this.inputs[slot] = { mx: Math.max(-1, Math.min(1, num(msg.mx))), mz: Math.max(-1, Math.min(1, num(msg.mz))), aim: num(msg.aim), b, edge: ((prev?.edge || 0) | (b & EDGE)), at: msg.idle === true ? -Infinity : this.inputClock() };
   }
 
   // ── Match ────────────────────────────────────────────────
@@ -295,8 +300,13 @@ export class ArenaRoom extends BaseRoom {
       if (!s.memberId) continue;
       const i = this.inputs[s.slot];
       if (!i) { sim.setInput(s.slot, {}); continue; }
-      const bits = (i.b & ~EDGE) | i.edge;
-      sim.setInput(s.slot, { mx: i.mx, mz: i.mz, aim: i.aim, sprint: !!(bits & BTN.sprint), shoot: !!(i.b & BTN.shoot), pass: !!(bits & BTN.pass), lob: !!(bits & BTN.lob), tackle: !!(bits & BTN.tackle), pu: !!(bits & BTN.pu), pu2: !!(bits & BTN.pu2), press: !!(i.b & BTN.press), aimFace: !!(bits & BTN.aimFace), call: !!(bits & BTN.call), skill: !!(bits & BTN.skill) });
+      // entrée périmée : direction et boutons maintenus relâchés ; un front reçu est encore joué une fois
+      const stale = !(this.inputClock() - (i.at ?? -Infinity) <= STALE_INPUT_MS);
+      // rien de maintenu : un tir en cours de charge est annulé, pas frappé (le relâcher le déclencherait)
+      if (stale) { const p = sim.players?.[s.slot]; if (p?.charging) { p.charging = false; p.charge = 0; } }
+      const heldB = stale ? 0 : i.b & ~EDGE;
+      const bits = heldB | i.edge;
+      sim.setInput(s.slot, { mx: stale ? 0 : i.mx, mz: stale ? 0 : i.mz, aim: i.aim, sprint: !!(bits & BTN.sprint), shoot: !!(heldB & BTN.shoot), pass: !!(bits & BTN.pass), lob: !!(bits & BTN.lob), tackle: !!(bits & BTN.tackle), pu: !!(bits & BTN.pu), pu2: !!(bits & BTN.pu2), press: !!(heldB & BTN.press), aimFace: !!(bits & BTN.aimFace), call: !!(bits & BTN.call), skill: !!(bits & BTN.skill) });
       i.edge = 0;
     }
     this.brain.update();

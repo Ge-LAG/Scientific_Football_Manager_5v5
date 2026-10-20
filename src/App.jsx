@@ -20,6 +20,7 @@ import ArenaHub from "./pages/arena/ArenaHub.jsx";
 import { reloadOnChunkError } from "./net/reload.js";
 import Logo from "./ui/Logo.jsx";
 import { BRAND, footerParams } from "../shared/brand.js";
+import { usePadNavigation } from "./ui/padNav.js";
 // Three.js chargé à la demande ; si les fichiers ont changé (nouvelle version déployée), on recharge la page une fois.
 const ArenaRoomPage = lazy(() => import("./pages/arena/ArenaRoomPage.jsx").catch(reloadOnChunkError));
 const LookEditor = lazy(() => import("./pages/LookEditor.jsx").catch(reloadOnChunkError));
@@ -96,6 +97,7 @@ function Shell({ path, navigate }) {
 
 function WithGame() {
   const [path, navigate] = useHashRoute();
+  const { settings } = useSession(); usePadNavigation(settings); // manette : navigation dans les menus, fin de match, hubs, réglages
   return <GameProvider navigate={navigate}><Shell path={path} navigate={navigate} /></GameProvider>;
 }
 

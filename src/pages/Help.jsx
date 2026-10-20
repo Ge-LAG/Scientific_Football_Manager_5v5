@@ -6,6 +6,7 @@ import { matchupFactor } from "../../shared/manager/engine.js";
 import { attrName, domainWord } from "../../shared/data/content.js";
 
 import { useBindings } from "../ui/bindings.js";
+import { padLabel } from "../three/controls.js";
 import { STAT_BUDGET, STAT_MIN, STAT_MAX } from "../../shared/data/stats.js";
 
 const SKILLS = ["cut", "feint", "roulette", "stepover", "nutmeg", "wallpass", "wallkick"];
@@ -17,7 +18,8 @@ export const CONTROLS = ["sprint", "shoot", "pass", "lob", "skill", "tackle", "p
 export default function Help({ navigate }) {
   const { t, lang } = useI18n(); const keys = useBindings();
   // réponses de la FAQ : touches effectives (schéma, disposition et réaffectations du joueur)
-  const faq = { 5: { key: keys.keyOf("call"), pad: keys.padOf("call") } };
+  const faq = { 5: { key: keys.kbmOf("call"), pad: keys.padOf("call") } };
+  const P = i => padLabel(i, keys.controls.padStyle);
   return (
     <div className="page mid">
       <h1 className="h1">{t("help.title")}</h1>
@@ -38,14 +40,15 @@ export default function Help({ navigate }) {
           <tbody>
             <tr><td>{t("controls.move")}</td><td><span className="kbd">{keys.moveKeys}</span></td><td className="small muted">{t("controls.leftStick")}</td></tr>
             <tr><td>{t("controls.camera")}</td><td><span className="kbd">{keys.mouse ? t("controls.mouse") : "—"}</span></td><td className="small muted">{t("controls.rightStick")}</td></tr>
-            {CONTROLS.map(k => <tr key={k}><td>{t("controls." + k)}</td><td><span className="kbd">{keys.keyOf(k)}</span></td><td className="small muted">{keys.padOf(k)}</td></tr>)}
+            {CONTROLS.map(k => <tr key={k}><td>{t("controls." + k)}</td><td><span className="kbd">{keys.kbmOf(k)}</span></td><td className="small muted">{keys.padOf(k)}</td></tr>)}
           </tbody></table>
-        <p className="tiny muted mt8">{t("help.controlsNote")} {keys.controls.contextKeys && t("controls.contextHint", { pass: keys.keyOf("pass"), shoot: keys.keyOf("shoot") })}</p>
+        <p className="tiny muted mt8">{t("help.controlsNote")} {keys.controls.contextKeys && t("controls.contextHint", { pass: keys.kbmOf("pass"), shoot: keys.kbmOf("shoot") })}</p>
+        <p className="tiny muted mt8">🎮 {t("ctl.padNav", { a: P(0), b: P(1), lb: P(4), rb: P(5), start: P(9) })}</p>
         {navigate && <button className="btn small ghost mt8" onClick={() => navigate("/settings")}>⚙️ {t("help.customize")}</button>}
       </Card>
       <Card className="mt16">
         <Kicker color="var(--magenta)">🌀 {t("help.skills")}</Kicker>
-        <p className="small muted mb8">{t("help.skillsLead", { key: keys.keyOf("skill") })}</p>
+        <p className="small muted mb8">{t("help.skillsLead", { key: keys.kbmOf("skill"), pad: keys.padOf("skill") })}</p>
         <div style={{ overflowX: "auto" }}>
           <table className="table"><thead><tr><th>{t("help.action")}</th><th>{t("help.skillHowTitle")}</th><th>{t("help.skillEffectTitle")}</th></tr></thead>
             <tbody>{SKILLS.map(k => <tr key={k}><td><b>{t("skill." + k)}</b></td><td className="small">{t("help.skillHow." + k)}</td><td className="small muted">{t("help.skillEffect." + k)}</td></tr>)}</tbody></table>
@@ -53,7 +56,7 @@ export default function Help({ navigate }) {
       </Card>
       <Card className="mt16">
         <Kicker color="var(--violet)">🛡️ {t("help.defense")}</Kicker>
-        <p className="small" style={{ lineHeight: 1.7 }}>{t("help.defenseText", { tackle: keys.keyOf("tackle"), press: keys.keyOf("press") })}</p>
+        <p className="small" style={{ lineHeight: 1.7 }}>{t("help.defenseText", { tackle: keys.kbmOf("tackle"), press: keys.kbmOf("press"), tacklePad: keys.padOf("tackle"), pressPad: keys.padOf("press") })}</p>
       </Card>
       <Card className="mt16">
         <Kicker color="var(--lime)">📊 {t("help.stats")}</Kicker>
