@@ -1,0 +1,81 @@
+arena low near : appels 55 (max 65), triangles 114610 (max 115378) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-arena-low-near.jpg
+arena low far : appels 70 (max 82), triangles 123416 (max 124552) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-arena-low-far.jpg
+arena low broadcast : appels 53 (max 59), triangles 114381 (max 116377) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-arena-low-broadcast.jpg
+arena low : 1.3875000000000002 i/s, 4285.6 ms CPU/image ; crowd[x278] 1×, 24186 tri | avatar:david 2×, 8771 tri | avatar:roland 2×, 8589 tri | avatar:djilani 2×, 7966 tri | avatar:henry 2×, 7907 tri | avatar:loic 4×, 7829 tri
+arena medium near : appels 79 (max 80), triangles 197115 (max 212419) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-arena-medium-near.jpg
+arena medium far : appels 88 (max 94), triangles 212753 (max 212983) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-arena-medium-far.jpg
+arena medium broadcast : appels 87 (max 88), triangles 214429 (max 215209) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-arena-medium-broadcast.jpg
+arena medium : 0.6575 i/s, 8662.349999999999 ms CPU/image ; crowd[x698] 1×, 60726 tri | avatar:roland 3×, 15903 tri | avatar:david 7×, 15625 tri | avatar:djilani 7×, 15167 tri | avatar:henry 3×, 14963 tri | avatar:yacine 3×, 14667 tri
+arena high near : appels 91 (max 92), triangles 390114 (max 390402) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-arena-high-near.jpg
+arena high far : appels 96 (max 101), triangles 390164 (max 390416) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-arena-high-far.jpg
+arena high broadcast : appels 104 (max 107), triangles 389120 (max 413014) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-arena-high-broadcast.jpg
+arena high : 0.4935 i/s, 11438.3 ms CPU/image ; crowd[x1468] 1×, 127716 tri | avatar:roland 3×, 24170 tri | avatar:david 3×, 23035 tri | avatar:djilani 3×, 22724 tri | avatar:henry 3×, 22581 tri | avatar:yacine 3×, 22460 tri
+arena ultra near : appels 117 (max 150), triangles 607316 (max 829376) — au-dessus de la cible indicative triangles 829376 > 550000
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-arena-ultra-near.jpg
+arena ultra far : appels 151 (max 151), triangles 874334 (max 874334) — au-dessus de la cible indicative calls 151 > 150, triangles 874334 > 550000
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-arena-ultra-far.jpg
+arena ultra broadcast : appels 157 (max 157), triangles 874622 (max 874976) — au-dessus de la cible indicative calls 157 > 150, triangles 874976 > 550000
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-arena-ultra-broadcast.jpg
+arena ultra : 0.5780000000000001 i/s, 9778.8 ms CPU/image ; crowd[x1782] 1×, 155034 tri | avatar:roland 3×, 24170 tri | avatar:david 3×, 23035 tri | avatar:djilani 3×, 22724 tri | avatar:henry 3×, 22581 tri | avatar:yacine 3×, 22460 tri
+manager low tv : appels 64 (max 65), triangles 115798 (max 123431) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-manager-low-tv.jpg
+manager low tactical : appels 58 (max 59), triangles 125227 (max 125273) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-manager-low-tactical.jpg
+manager low goal : appels 55 (max 61), triangles 123499 (max 123965) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-manager-low-goal.jpg
+manager low : 2.243 i/s, 2593.85 ms CPU/image ; crowd[x278] 1×, 24186 tri | avatar:david 6×, 8815 tri | avatar:roland 2×, 8513 tri | avatar:patrice 2×, 8048 tri | avatar:henry 2×, 7983 tri | avatar:djilani 2×, 7966 tri
+manager medium tv : appels 95 (max 97), triangles 232975 (max 233169) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-manager-medium-tv.jpg
+manager medium tactical : appels 91 (max 97), triangles 231359 (max 231521) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-manager-medium-tactical.jpg
+manager medium goal : appels 91 (max 92), triangles 232115 (max 232979) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-manager-medium-goal.jpg
+manager medium : 1.322 i/s, 4466.8 ms CPU/image ; crowd[x698] 1×, 60726 tri | avatar:aurelien 3×, 17397 tri | avatar:roland 7×, 15759 tri | avatar:david 3×, 15581 tri | avatar:henry 7×, 15195 tri | avatar:djilani 3×, 15123 tri
+manager high tv : appels 99 (max 102), triangles 387663 (max 410548) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-manager-high-tv.jpg
+manager high tactical : appels 100 (max 102), triangles 412292 (max 413444) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-manager-high-tactical.jpg
+manager high goal : appels 91 (max 100), triangles 344302 (max 388984) — dans le budget
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-manager-high-goal.jpg
+manager high : 0.9964999999999999 i/s, 5900.35 ms CPU/image ; crowd[x1468] 1×, 127716 tri | avatar:roland 7×, 23894 tri | avatar:david 3×, 23035 tri | avatar:henry 3×, 22901 tri | avatar:djilani 3×, 22724 tri | avatar:loic 3×, 20945 tri
+manager ultra tv : appels 152 (max 160), triangles 837140 (max 882392) — au-dessus de la cible indicative calls 160 > 150, triangles 882392 > 550000
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-manager-ultra-tv.jpg
+manager ultra tactical : appels 162 (max 166), triangles 888048 (max 888188) — au-dessus de la cible indicative calls 166 > 150, triangles 888188 > 550000
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-manager-ultra-tactical.jpg
+manager ultra goal : appels 156 (max 157), triangles 841986 (max 887472) — au-dessus de la cible indicative calls 157 > 150, triangles 887472 > 550000
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\budget-manager-ultra-goal.jpg
+manager ultra : 0.6515 i/s, 8699.2 ms CPU/image ; crowd[x1782] 1×, 155034 tri | avatar:aurelien 3×, 26061 tri | avatar:roland 7×, 23894 tri | avatar:david 3×, 23035 tri | avatar:henry 3×, 22901 tri | avatar:djilani 3×, 22724 tri
+A/B tour 1 base : 3167.9 / 3243.9 ms CPU/image (1.84 / 1.989 i/s), 70 appels
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\ab-low-base.jpg
+A/B tour 1 new : 3370.7 / 3388.7 ms CPU/image (1.853 / 1.872 i/s), 47 appels
+capture C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\ab-low-new.jpg
+A/B tour 2 base : 3163.2 / 3215.9 ms CPU/image (1.987 / 1.997 i/s), 66 appels
+A/B tour 2 new : 3714.5 / 3695.6 ms CPU/image (1.702 / 1.736 i/s), 50 appels
+A/B tour 3 base : 3347.5 / 3360.8 ms CPU/image (1.867 / 1.874 i/s), 72 appels
+A/B tour 3 new : 3619.5 / 3697.8 ms CPU/image (1.739 / 1.746 i/s), 50 appels
+A/B tour 4 base : 3296.8 / 3261.2 ms CPU/image (1.869 / 1.951 i/s), 77 appels
+A/B tour 4 new : 3503.9 / 3510.4 ms CPU/image (1.743 / 1.818 i/s), 55 appels
+A/B low : 3564.9 vs 3252.6 ms CPU/image (9.6 %, limite 15 %) — OK
+┌─────────┬───────────┬──────────┬───────┬──────────┬────────────────────────────┬────────────────────┬───────────────────┬──────┬───────────┐
+│ (index) │ scene     │ level    │ calls │ tris     │ budget                     │ fps                │ cpuMsPerFrame     │ ok   │ error     │
+├─────────┼───────────┼──────────┼───────┼──────────┼────────────────────────────┼────────────────────┼───────────────────┼──────┼───────────┤
+│ 0       │ 'arena'   │ 'low'    │ 82    │ '124.6k' │ '90 / 150000'              │ 1.3875000000000002 │ 4285.6            │ true │ undefined │
+│ 1       │ 'arena'   │ 'medium' │ 94    │ '215.2k' │ '110 / 250000'             │ 0.6575             │ 8662.349999999999 │ true │ undefined │
+│ 2       │ 'arena'   │ 'high'   │ 107   │ '413k'   │ '130 / 450000'             │ 0.4935             │ 11438.3           │ true │ undefined │
+│ 3       │ 'arena'   │ 'ultra'  │ 157   │ '875k'   │ '150 / 550000 (indicatif)' │ 0.5780000000000001 │ 9778.8            │ true │ undefined │
+│ 4       │ 'manager' │ 'low'    │ 65    │ '125.3k' │ '90 / 150000'              │ 2.243              │ 2593.85           │ true │ undefined │
+│ 5       │ 'manager' │ 'medium' │ 97    │ '233.2k' │ '110 / 250000'             │ 1.322              │ 4466.8            │ true │ undefined │
+│ 6       │ 'manager' │ 'high'   │ 102   │ '413.4k' │ '130 / 450000'             │ 0.9964999999999999 │ 5900.35           │ true │ undefined │
+│ 7       │ 'manager' │ 'ultra'  │ 166   │ '888.2k' │ '150 / 550000 (indicatif)' │ 0.6515             │ 8699.2            │ true │ undefined │
+└─────────┴───────────┴──────────┴───────┴──────────┴────────────────────────────┴────────────────────┴───────────────────┴──────┴───────────┘
+rapport C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\render\s6\budget\render-budget.json
+exit 0

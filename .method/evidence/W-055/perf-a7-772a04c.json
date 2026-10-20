@@ -1,0 +1,145 @@
+{
+ "machine": {
+  "cores": 8,
+  "cpu": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+  "node": "v26.7.0",
+  "loadavg": [
+   0,
+   0,
+   0
+  ],
+  "date": "2026-10-20T10:38:01.400Z"
+ },
+ "watched": [
+  {
+   "speed": 1,
+   "halfTicks": 1200,
+   "ended": true,
+   "gameSeconds": 262.2,
+   "realSecondsAtSpeed": 262.2,
+   "msPerTickCpu": 0.668,
+   "msPerTickWall": 0.904,
+   "pumpMs": {
+    "median": 0.099,
+    "p99": 3.466,
+    "max": 174.438
+   },
+   "snapsPerRealSecond": 20.01,
+   "snapBytes": {
+    "mean": 2006,
+    "max": 2930
+   },
+   "score": [
+    0,
+    1
+   ]
+  },
+  {
+   "speed": 2,
+   "halfTicks": 1200,
+   "ended": true,
+   "gameSeconds": 293.8,
+   "realSecondsAtSpeed": 156.2,
+   "msPerTickCpu": 0.415,
+   "msPerTickWall": 0.923,
+   "pumpMs": {
+    "median": 0.153,
+    "p99": 9.163,
+    "max": 223.017
+   },
+   "snapsPerRealSecond": 20.01,
+   "snapBytes": {
+    "mean": 2001,
+    "max": 3109
+   },
+   "score": [
+    0,
+    3
+   ]
+  },
+  {
+   "speed": 4,
+   "halfTicks": 1200,
+   "ended": true,
+   "gameSeconds": 322,
+   "realSecondsAtSpeed": 99,
+   "msPerTickCpu": 0.388,
+   "msPerTickWall": 0.832,
+   "pumpMs": {
+    "median": 0.231,
+    "p99": 13.171,
+    "max": 121.557
+   },
+   "snapsPerRealSecond": 20.01,
+   "snapBytes": {
+    "mean": 1972,
+    "max": 3217
+   },
+   "score": [
+    0,
+    4
+   ]
+  },
+  {
+   "speed": 4,
+   "halfTicks": 1200,
+   "ended": true,
+   "gameSeconds": 311.1,
+   "realSecondsAtSpeed": 91.6,
+   "msPerTickCpu": 0.417,
+   "msPerTickWall": 0.591,
+   "pumpMs": {
+    "median": 0.252,
+    "p99": 8.954,
+    "max": 107.192
+   },
+   "snapsPerRealSecond": 20.01,
+   "snapBytes": {
+    "mean": 1978,
+    "max": 2961
+   },
+   "score": [
+    2,
+    1
+   ]
+  }
+ ],
+ "headless": {
+  "short": {
+   "wallMs": [
+    244,
+    351,
+    382,
+    654
+   ],
+   "cpuMs": [
+    298,
+    359,
+    360,
+    436
+   ],
+   "medianWallS": 0.382,
+   "medianCpuS": 0.36
+  },
+  "normal": {
+   "wallMs": [
+    765,
+    823,
+    1232,
+    1388
+   ],
+   "cpuMs": [
+    344,
+    344,
+    484,
+    484
+   ],
+   "medianWallS": 1.232,
+   "medianCpuS": 0.484
+  }
+ },
+ "estimator": {
+  "wallUsPerMatch": 159.4,
+  "cpuUsPerMatch": 172
+ }
+}

@@ -1,0 +1,43 @@
+2ee265ab15e107cb11522e264da5ab3b62414748
+✔ clavier : valeurs maintenues, un seul front par appui (répétition ignorée), réaffectation (3.3689ms)
+✔ clavier : relâchement jamais filtré (B9), Échap reçu sur un curseur (B12), saisie de texte ignorée (0.5069ms)
+✔ clavier : Tab / Espace / flèches bloqués en jeu, libres dans les menus et en fin de match (B12) (0.3488ms)
+✔ clavier : Espace tenu au coup de sifflet final — sa répétition et son relâchement n'activent pas « Rejouer » (B12) (0.3833ms)
+✔ clavier : touches encore enfoncées à la fermeture du menu ignorées jusqu'au relâchement (0.8469ms)
+✔ préréglages : plus de Ctrl (B2), déplacement et menu toujours affectés (B15), avertissement des touches de modification (2.2611ms)
+✔ libellés : AZERTY / QWERTZ complets (B21), souris FR / EN, « ß » intact (0.6885ms)
+✔ souris : le premier clic verrouille seulement (mouvements bruts demandés), puis clics, boutons 4/5 (0.7513ms)
+✔ souris : regard (0,24 rad pour 100 px), tangage borné, molette (zoom borné ou action affectée) (1.6869ms)
+✔ souris : perte de focus et perte du verrouillage relâchent tout (B8), Échap du navigateur ouvre le menu (B5) (0.6745ms)
+✔ souris : repli sans mouvements bruts, avis si le verrouillage est refusé, clic milieu et préréglage flèches (M11) (7.9302ms)
+✔ manette : Y et L3 = un seul front de geste, RT maintenu = sprint, stick analogique avec zone morte radiale (1.0407ms)
+✔ manette non standard ou à la dérive : ignorée, jamais prioritaire sur le clavier (B1) (1.1776ms)
+✔ manette : la plus récemment active prend la main ; branchement / débranchement signalés (0.9454ms)
+✔ manette : vibrations seulement en jeu à la manette, dosées par l'intensité et les effets réduits (0.8756ms)
+✔ manette : première lecture — boutons déjà enfoncés (A ou Start qui ont lancé le match) ni front ni prise en main (0.2912ms)
+✔ manette : sprint à mi-course de la gâchette (option) — jamais un demi-sprint au prix d'un sprint complet (4.7772ms)
+✔ zone morte radiale : bornes, valeurs non numériques, réglage borné (0.4546ms)
+✔ réaffectation souris : boutons valides seulement, molette pour les actions ponctuelles, conflits détectés (0.4009ms)
+✔ visée : souris = caméra, manette = stick gauche ; stick au neutre, le regard du serveur n'est jamais forcé (3.792ms)
+✔ gestes : correspondance attendue direction (relative à la course) → geste (0.4958ms)
+✔ gestes : table attendue = classifyGesture du moteur (toutes directions, parois, défenseur, sprint) (5.624ms)
+✔ gestes : la recharge estimée est celle de la simulation (feinte, indépendant de B0) (1.6998ms)
+✔ tampon du geste : un appui ~150 ms avant la fin de la recharge part dès qu'elle finit, renvoyé jusqu'à confirmation, sinon abandonné (0.4861ms)
+✔ tampon du geste avec le vrai serveur : estimation de la recharge en avance de 60 ms — l'appui n'est pas perdu, un seul geste (9.2614ms)
+✔ liaison : bits envoyés — menu ouvert / fin de match = aucun bouton (B10) ; ralenti passé = touche consommée (B11) (0.4777ms)
+✔ liaison : renvoi des bits maintenus toutes les 150 ms, entrée neutre (idle) si l'onglet est masqué ou la page quittée (B4) (0.8674ms)
+✔ navigation manette : fronts, répétition des directions, reprise sans appui fantôme (0.8886ms)
+✔ navigation manette : stick droit — zone morte du joueur, défilement seulement après une vraie poussée (dérive : rien) (2.6418ms)
+✔ navigation manette : B ne quitte jamais le site (profondeur d'historique de l'application) (0.6716ms)
+✔ navigation manette : choix spatial du voisin, propriétaires (jeu, capture) (0.8317ms)
+✔ serveur : entrée sans nouvelle depuis ~500 ms considérée neutre (B4) ; un front reçu reste joué une fois (5.1631ms)
+✔ serveur : entrée neutre ou périmée pendant un tir chargé — le tir est annulé, pas frappé ; relâcher normalement frappe (13.2965ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 244.2433
+exit 0

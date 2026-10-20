@@ -1,0 +1,397 @@
+{
+  "date": "2026-10-20T13:31:47.108Z",
+  "tier": "medium",
+  "gl": "d3d11",
+  "renderer": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "feedback": [
+    {
+      "evT": 5.5,
+      "receiptRenderClock": 5.431,
+      "renderFireClock": 5.543,
+      "soundAtReceiptMsBeforeRender": 101,
+      "sound": "kick",
+      "rumble": true
+    },
+    {
+      "evT": 7.5,
+      "receiptRenderClock": 7.371,
+      "renderFireClock": 7.483,
+      "soundAtReceiptMsBeforeRender": 112,
+      "sound": "kick",
+      "rumble": true
+    },
+    {
+      "evT": 9.4,
+      "receiptRenderClock": 9.3,
+      "renderFireClock": 9.406,
+      "soundAtReceiptMsBeforeRender": 96,
+      "sound": "kick",
+      "rumble": true
+    }
+  ],
+  "marks": {
+    "before": 3,
+    "after": 6,
+    "last": {
+      "kind": "slide",
+      "x": -2.27,
+      "z": 6.61,
+      "t": 11.57
+    }
+  },
+  "ownGoal": {
+    "setup": {
+      "def": 6,
+      "team": 1,
+      "gx": 20,
+      "name": "Lucien"
+    },
+    "scorer": {
+      "scorer": {
+        "name": "Lucien",
+        "team": 1,
+        "own": true
+      },
+      "clockSeen": true,
+      "lang": "fr"
+    },
+    "replayStart": 2.64,
+    "replayEnd": 5.61,
+    "kickoff": 6.12,
+    "liveCelebrationSeconds": 5.9,
+    "liveBeforeReplay": 2.56,
+    "hiddenDuringReplay": [
+      [
+        10.79,
+        3
+      ],
+      [
+        10.85,
+        3
+      ],
+      [
+        10.9,
+        3
+      ],
+      [
+        10.95,
+        3
+      ],
+      [
+        11,
+        3
+      ],
+      [
+        11.05,
+        3
+      ],
+      [
+        11.1,
+        3
+      ],
+      [
+        11.16,
+        3
+      ],
+      [
+        11.21,
+        2
+      ],
+      [
+        11.27,
+        2
+      ],
+      [
+        11.42,
+        1
+      ],
+      [
+        11.48,
+        1
+      ],
+      [
+        11.52,
+        1
+      ],
+      [
+        11.57,
+        1
+      ],
+      [
+        11.63,
+        0
+      ],
+      [
+        11.69,
+        0
+      ],
+      [
+        11.75,
+        0
+      ],
+      [
+        11.8,
+        0
+      ],
+      [
+        11.85,
+        0
+      ],
+      [
+        11.9,
+        0
+      ],
+      [
+        11.95,
+        0
+      ],
+      [
+        12,
+        0
+      ],
+      [
+        12.05,
+        0
+      ],
+      [
+        12.1,
+        0
+      ],
+      [
+        12.15,
+        0
+      ],
+      [
+        12.2,
+        0
+      ],
+      [
+        12.25,
+        0
+      ],
+      [
+        12.3,
+        0
+      ],
+      [
+        12.36,
+        0
+      ],
+      [
+        12.4,
+        0
+      ],
+      [
+        12.45,
+        0
+      ],
+      [
+        12.51,
+        0
+      ],
+      [
+        12.57,
+        0
+      ],
+      [
+        12.61,
+        0
+      ],
+      [
+        12.66,
+        0
+      ],
+      [
+        12.71,
+        0
+      ],
+      [
+        12.77,
+        0
+      ],
+      [
+        12.81,
+        0
+      ],
+      [
+        12.86,
+        0
+      ],
+      [
+        12.91,
+        0
+      ],
+      [
+        12.97,
+        0
+      ],
+      [
+        13.01,
+        0
+      ]
+    ],
+    "hiddenAfter": 0,
+    "sampleStates": [
+      {
+        "t": 0.45,
+        "replay": false,
+        "ph": "goal",
+        "states": {
+          "cheer": 5,
+          "dejected": 5
+        }
+      },
+      {
+        "t": 1.32,
+        "replay": false,
+        "ph": "goal",
+        "states": {
+          "cheer": 5,
+          "dejected": 5
+        }
+      },
+      {
+        "t": 1.85,
+        "replay": false,
+        "ph": "goal",
+        "states": {
+          "cheer": 5,
+          "dejected": 5
+        }
+      },
+      {
+        "t": 2.4,
+        "replay": false,
+        "ph": "goal",
+        "states": {
+          "cheer": 5,
+          "dejected": 5
+        }
+      },
+      {
+        "t": 2.98,
+        "replay": true,
+        "ph": "goal",
+        "states": {
+          "loco": 9,
+          "tackle": 1
+        }
+      },
+      {
+        "t": 3.69,
+        "replay": true,
+        "ph": "goal",
+        "states": {
+          "loco": 9,
+          "poke": 1
+        }
+      },
+      {
+        "t": 4.26,
+        "replay": true,
+        "ph": "goal",
+        "states": {
+          "loco": 8,
+          "pass": 2
+        }
+      },
+      {
+        "t": 4.79,
+        "replay": true,
+        "ph": "goal",
+        "states": {
+          "loco": 10
+        }
+      },
+      {
+        "t": 5.34,
+        "replay": true,
+        "ph": "goal",
+        "states": {
+          "cheer": 5,
+          "dejected": 5
+        }
+      },
+      {
+        "t": 5.92,
+        "replay": false,
+        "ph": "goal",
+        "states": {
+          "cheer": 5,
+          "dejected": 5
+        }
+      },
+      {
+        "t": 6.48,
+        "replay": false,
+        "ph": "kickoff",
+        "states": {
+          "loco": 10
+        }
+      },
+      {
+        "t": 7.04,
+        "replay": false,
+        "ph": "kickoff",
+        "states": {
+          "loco": 10
+        }
+      },
+      {
+        "t": 7.62,
+        "replay": false,
+        "ph": "kickoff",
+        "states": {
+          "loco": 10
+        }
+      },
+      {
+        "t": 8.18,
+        "replay": false,
+        "ph": "play",
+        "states": {
+          "loco": 9,
+          "pass": 1
+        }
+      }
+    ],
+    "debug": {
+      "names": [
+        "0:Djilani:0",
+        "1:Henry:0",
+        "2:Joffrey:0",
+        "3:Franck:0",
+        "4:Loïc:0",
+        "5:Roland:1",
+        "6:Lucien:1",
+        "7:Médéric:1",
+        "8:Yacine:1",
+        "9:David:1"
+      ],
+      "events": [
+        "3.5 TACKLE 9",
+        "5.5 POWERUP 7",
+        "5.5 SHOT 4",
+        "5.9 SKILL 9",
+        "7.5 SHOT 4",
+        "8 BLOCK 8",
+        "8 INTERCEPT 8",
+        "9.4 SHOT 4",
+        "10.1 BLOCK 6",
+        "11.6 SKILL 9",
+        "12.8 GOAL -1 own"
+      ]
+    }
+  },
+  "langSwitch": "en",
+  "manager": {
+    "jumbo": {
+      "scorer": null,
+      "clockSeen": false,
+      "lang": "fr"
+    },
+    "c": 0,
+    "ph": "play"
+  },
+  "logs": []
+}

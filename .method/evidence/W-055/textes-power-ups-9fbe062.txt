@@ -1,0 +1,17 @@
+{
+ "player": "Catalyse Sociale ★\nmental\n🏟️ Effet en jeu (Arène et Labo Tactique) : Les adversaires proches (9 m) sont ralentis de 25 %.\n✦ Bonus du lanceur : Vision +10, Tacle +6 · adversaires à moins de 9 m : Sang-froid −8\n⏱ 8 s d'effet · recharge 46 s (temps de jeu)",
+ "library": [
+  "Ro\nHotfix de Production ★\nRoland · Informatique\nCONTRÔLE\n⏱ 8 s d'effet · recharge 45 s (temps de jeu)\n🏟️ Patch appliqué : impossible de te prendre le ballon.\nVision +10\nSang-froid +8\nVitesse -6",
+  "He\nStack Overflow ★\nHenry · Informatique\nDÉFENSE\n⏱ 7 s d'effet · recharge 50 s (temps de jeu)\n🏟️ La pile déborde : portée de tacle ×1,6.\nTacle +12\nEndurance +10\nVision -10",
+  "Lu\nLoad Balancer ★\nLucien · Informatique\nCONTRÔLE\n⏱ 9 s d'effet · recharge 48 s (temps de jeu)\n🏟️ Passes parfaitement réparties : précision maximale et ballon plus rapide.\nVision +12\nTacle +6\nVitesse -8",
+  "Lo\nTir Vectoriel ★\nLoïc · Physique et Mécanique\nATTAQUE\n⏱ 6 s d'effet · recharge 50 s (temps de jeu)\n🏟️ Prochain tir : trajectoire vectorielle parfaite, puissance +20 %.\nFinition +12\nForce +6\nTacle -10"
+ ],
+ "libraryOld": false,
+ "setup": [
+  "Accès refusé : tout porteur adverse qui entre dans ton pare-feu (3 m) perd le ballon. · Bonus du lanceur : Tacle +12, Force +10, Finition −12 · 8 s d'effet · recharge 50 s (temps de jeu)",
+  "Honeypot déployé : les adversaires à moins de 7 m s'engluent et ralentissent de 22 %. · Bonus du lanceur : Tacle +10, Vision +6 · adversaires à moins de 7 m : Vitesse −5 · 8 s d'effet · recharge 50 s (temps de jeu)",
+  "Chaque tir doit être validé deux fois : portée de ton gardien ×1,5. · Bonus du lanceur : Tacle +10, Sang-froid +8, Vitesse −8 · 8 s d'effet · recharge 58 s (temps de jeu)",
+  "Passes chiffrées AES-256 : précision maximale et transmission plus rapide. · Bonus du lanceur : Vision +10, Sang-froid +6, Force −6 · 8 s d'effet · recharge 48 s (temps de jeu)"
+ ]
+}
+logs []

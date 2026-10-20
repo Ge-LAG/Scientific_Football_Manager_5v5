@@ -1,0 +1,2 @@
+after setEnded(true): ended = true
+after 100 s of frames: ended = true phase = kickoff beds@10s = true beds@100s = false recentCrowd = ["applause"]

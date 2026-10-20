@@ -1,0 +1,6 @@
+{"fit":{"G":1.268,"kA":1.27,"kC":0.77,"kK":1.45,"kS":0.27,"meanGoals":2.15,"fittedOn":360,"meanObserved":0.89},"seconds":22.4}
+écrit shared/manager/estimate.data.js
+
+real	0m22.672s
+user	0m0.015s
+sys	0m0.031s

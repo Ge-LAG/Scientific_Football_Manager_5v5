@@ -1,0 +1,11 @@
+medium tour 1 base : en jeu 9.477 ms GPU / 60 i/s / 3.54 ms JS ; 9.919 ms GPU / 60 i/s / 3.99 ms JS ; épinglé broadcast 10.265, near 10.016, goal 10.343
+medium tour 1 new : en jeu 9.95 ms GPU / 60 i/s / 3.54 ms JS ; 9.883 ms GPU / 58.8 i/s / 3.89 ms JS ; épinglé broadcast 9.965, near 10.319, goal 9.604
+medium tour 2 new : en jeu 10.421 ms GPU / 59.9 i/s / 3.9 ms JS ; 10.103 ms GPU / 59.2 i/s / 3.76 ms JS ; épinglé broadcast 10.348, near 10.44, goal 10.046
+medium tour 2 base : en jeu 9.579 ms GPU / 60 i/s / 4.12 ms JS ; 9.421 ms GPU / 60 i/s / 3.63 ms JS ; épinglé broadcast 9.68, near 9.704, goal 10.271
+medium : GPU en jeu 10.026 contre 9.528 ms (5.2 %), 59.5 contre 60 i/s, JS 0.5 % ; épinglé {"broadcast":1.8,"near":5.3,"goal":-4.7} %
+high tour 1 base : en jeu 10.534 ms GPU / 60 i/s / 4.84 ms JS ; 11.048 ms GPU / 55.7 i/s / 5.06 ms JS ; épinglé broadcast 12.05, near 9.992, goal 11.344
+high tour 1 new : en jeu 10.577 ms GPU / 58.5 i/s / 4.9 ms JS ; 11.407 ms GPU / 53.8 i/s / 3.7 ms JS ; épinglé broadcast 11.619, near 10.495, goal 10.028
+high tour 2 new : en jeu 11.467 ms GPU / 55 i/s / 5.14 ms JS ; 12.24 ms GPU / 52.5 i/s / 4.95 ms JS ; épinglé broadcast 11.374, near 10.388, goal 10.813
+high tour 2 base : en jeu 11.268 ms GPU / 54.8 i/s / 4.83 ms JS ; 11.587 ms GPU / 54.2 i/s / 5.48 ms JS ; épinglé broadcast 12.49, near 11.588, goal 12.38
+high : GPU en jeu 11.437 contre 11.158 ms (2.5 %), 54.4 contre 55.3 i/s, JS -0.4 % ; épinglé {"broadcast":-6.3,"near":-3.2,"goal":-12.1} %
+GPU : ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11) ; rapport : C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\render-s6\gpu-ab-final-mh\render-gpu-ab.json

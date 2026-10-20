@@ -1,0 +1,45 @@
+{
+ "mode": "arena",
+ "machine": {
+  "cores": 8,
+  "cpu": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+  "node": "v26.7.0",
+  "platform": "win32",
+  "load": [
+   0,
+   0,
+   0
+  ],
+  "tacticsVersion": "2026.10.20-s8",
+  "date": "2026-10-20T11:47:48.577Z"
+ },
+ "level": "normal",
+ "matches": 10,
+ "half": 180,
+ "avg": {
+  "goals": 5,
+  "shots": 62.9,
+  "onTargetPct": 54.8,
+  "xg": 12,
+  "saves": 12.6,
+  "misses": 21.4,
+  "blocks": 23.9,
+  "slides": 2.9,
+  "smothers": 0.3,
+  "fouls": 1,
+  "penalties": 0,
+  "calls": 32.8,
+  "medSpeed": 5.7,
+  "over55Pct": 56.7,
+  "sprintPct": 30.5
+ },
+ "gestures": {
+  "feint": "284 (39 %)",
+  "roulette": "115 (15.8 %)",
+  "cut": "206 (28.3 %)",
+  "wallkick": "17 (2.3 %)",
+  "stepover": "72 (9.9 %)",
+  "nutmeg": "13 (1.8 %)",
+  "wallpass": "21 (2.9 %)"
+ }
+}

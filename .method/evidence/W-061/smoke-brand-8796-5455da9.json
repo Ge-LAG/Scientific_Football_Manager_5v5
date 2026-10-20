@@ -1,0 +1,116 @@
+{
+ "base": "http://localhost:8796",
+ "date": "2026-10-20T02:15:22.777Z",
+ "results": [
+  {
+   "name": "sans JavaScript : écran d'attente masqué",
+   "ok": true,
+   "detail": "display none"
+  },
+  {
+   "name": "sans JavaScript : message visible (au premier plan), FR et EN",
+   "ok": true,
+   "detail": "Pro Scientific Soccer a besoin de JavaScript : activez-le dans votre navigateur pour jouer. Pro Scientific Soccer needs "
+  },
+  {
+   "name": "sans JavaScript : logo statique chargé",
+   "ok": true,
+   "detail": "largeur naturelle 600"
+  },
+  {
+   "name": "démarrage bloqué : lien de secours invisible au début",
+   "ok": true,
+   "detail": "{\"vis\":\"hidden\",\"op\":0}"
+  },
+  {
+   "name": "démarrage bloqué : « Recharger la page » visible après 15 s (FR, EN), écran d'attente toujours là",
+   "ok": true,
+   "detail": "Le chargement est plus long que prévu. Recharger la page Loading is taking longer than expected. Reload the page → http://localhost:8796/?v=2"
+  },
+  {
+   "name": "écran d'attente retiré au montage",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "html sans fond (transparent) : le fond passe au canevas",
+   "ok": true,
+   "detail": "rgba(0, 0, 0, 0)"
+  },
+  {
+   "name": "décor d'ambiance visible (lueurs/grille ≠ fond uni #050508)",
+   "ok": true,
+   "detail": "11,7,17 | 19,8,25 | 7,7,13 | 14,20,41"
+  },
+  {
+   "name": "en-tête : logo complet 44 px, marque seule masquée, nom accessible",
+   "ok": true,
+   "detail": "139×44 px"
+  },
+  {
+   "name": "accueil : logo animé, sans filtre CSS",
+   "ok": true,
+   "detail": "filter none"
+  },
+  {
+   "name": "pied de page FR",
+   "ok": true,
+   "detail": "Pro Scientific Soccer (anciennement Lab League) · Là où la science rencontre le football · Aucune donnée personnelle collectée"
+  },
+  {
+   "name": "identifiants uniques #/",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "identifiants uniques #/roster",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "identifiants uniques #/help",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "identifiants uniques #/leaderboard",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "pied de page EN",
+   "ok": true,
+   "detail": "Pro Scientific Soccer (formerly Lab League) · Where science meets football · No personal data collected"
+  },
+  {
+   "name": "« Effets réduits » : logo d'accueil fixe",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "mouvement réduit du système : logo d'accueil fixe",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390 px : marque seule dans l'en-tête, sans débordement",
+   "ok": true,
+   "detail": "débordement 0 px"
+  },
+  {
+   "name": "og:url et og:image absolus",
+   "ok": true,
+   "detail": "http://localhost:8796/ http://localhost:8796/og-image.png"
+  },
+  {
+   "name": "og:image servie (PNG)",
+   "ok": true,
+   "detail": "200 image/png"
+  },
+  {
+   "name": "aucune erreur console ni exception",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+  await M("M9 fin du match : souris libérée (B3), Espace tenu au sifflet et activation pendant le délai de grâce sans effet, focus sur Rejouer, croix à la manette, vrai clic sur « Retour au menu »", async () => {
+    // Espace (tir, schéma clavier + souris) enfoncé avant le coup de sifflet et tenu (répétition automatique du clavier)
+    const space = (type, extra = {}) => cmd("Input.dispatchKeyEvent", { type, code: "Space", key: " ", windowsVirtualKeyCode: 32, nativeVirtualKeyCode: 32, ...extra });
+    // relevé côté page (indépendant de la cadence du rendu logiciel) : apparition de l'écran de fin, état de ses boutons,
+    // et activation de « Rejouer » à cet instant (ce que fait A à la manette ou un clic martelé : element.click())
+    await evaluate(`(() => { const L = window.__endLog = []; const mo = new MutationObserver(() => { const fs = document.querySelector(".hud-menu fieldset"); if (!fs) return;
+      if (!L.length) { const b = [...fs.querySelectorAll("button")].find(x => x.textContent.includes("Rejouer")); L.push({ t: performance.now(), disabled: fs.disabled, clicked: !!b }); b?.click(); }
+      else if (L.length === 1 && !fs.disabled) { L.push({ t: performance.now(), disabled: false }); mo.disconnect(); } });
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] }); })()`);
+    await space("rawKeyDown"); let repeats = 0;
+    await evaluate(`(() => { const s = window.__si.room().sim; if (s.phase === "setpiece") s.endSetPiece(); s.phase = "play"; s.half = 2; s.playClock = s.halfSeconds * 2 - 0.2; })()`);
+    const tEnd = Date.now();
+    while (!(await evaluate(`window.__endLog.length >= 2`))) { // Espace tenu jusqu'à la fin du délai de grâce…
+      if (Date.now() - tEnd > waitMs(60000)) throw new Error("écran de fin absent ou jamais activé");
+      await space("rawKeyDown", { autoRepeat: true }); repeats++; await tick(120);
+    }
+    for (let k = 0; k < 6; k++) { await space("rawKeyDown", { autoRepeat: true }); repeats++; await tick(120); } // …et encore après (focus sur « Rejouer »)
+    const focused = await evaluate(`document.activeElement?.textContent || ""`);
+    await space("keyUp"); await sleep(1200); // relâché : pas de clic sur « Rejouer »
+    const log = await evaluate(`window.__endLog`);
+    const after = await evaluate(`({ phase: window.__llGame?.room?.phase, hash: location.hash, end: !!document.querySelector(".hud-menu fieldset") })`);
+    const free = await evaluate(`document.pointerLockElement === null`);
+    await shot("m9-fin-de-match");
+    info(`M9 : écran de fin, boutons inactifs ${log[0].disabled} pendant ${Math.round(log[1].t - log[0].t)} ms, « Rejouer » activé pendant ce délai : ${log[0].clicked} ; Espace tenu (${repeats} répétitions) puis relâché → phase ${after.phase}, adresse ${after.hash}, écran de fin ${after.end}`);
+    check(log[0].disabled === true && log[1].t - log[0].t >= 900 && log[0].clicked, "boutons de l'écran de fin actifs dès le coup de sifflet");
+    check(after.phase === "ended" && after.hash.includes("/arena/play") && after.end, "Espace ou une activation pendant le délai a relancé / quitté le match");
+    await pad("connect");

@@ -1,0 +1,3 @@
+match 1: sampled beds {"bed":false,"excited":true} sample loop sources 1
+after evict: bank crowd.bed state = idle beds.sampled = {"bed":false,"excited":false} memory.decoded = 9600
+match 2: new bed loop sources 1 uses OLD buffer: [ false ] bank crowd.bed state: idle bank buffer is the one playing: false

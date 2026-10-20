@@ -1,0 +1,50 @@
+start 13:23:38
+
+Différence de buts par match (ligne − colonne) ± erreur type :
+ligne\col      equilibre    pressing     counter  possession      attack    park_bus
+equilibre     +0.03±0.28  +0.00±0.18  +0.03±0.16  +0.58±0.15  +0.34±0.19  +0.31±0.15
+pressing      +0.00±0.18  +0.29±0.28  -0.57±0.17  +1.23±0.19  +0.27±0.19  +0.46±0.15
+counter       -0.03±0.16  +0.57±0.17  +0.19±0.20  -0.95±0.17  +0.64±0.18  +0.35±0.13
+possession    -0.58±0.15  -1.23±0.19  +0.95±0.17  +0.01±0.21  -0.64±0.17  -0.13±0.13
+attack        -0.34±0.19  -0.27±0.19  -0.64±0.18  +0.64±0.17  +0.26±0.24  -0.29±0.14
+park_bus      -0.31±0.15  -0.46±0.15  -0.35±0.13  +0.13±0.13  +0.29±0.14  -0.05±0.16
+
+Possession (%) de la ligne :
+ligne\col      equilibre    pressing     counter  possession      attack    park_bus
+equilibre           49.8        51.5        58.2        43.1        56.5          52
+pressing            48.5        50.5        56.7        36.8          54        52.4
+counter             41.8        43.3          50        29.7          51        48.9
+possession          56.9        63.2        70.3        50.1        67.5        66.1
+attack              43.5          46          49        32.5        50.1        47.1
+park_bus              48        47.6        51.1        33.9        52.9        49.5
+
+Profil (en ligne, contre les 5 autres) :
+equilibre    {"gf":2.31,"ga":2.05,"gf1":1.15,"ga1":1.04,"poss":52.3,"shots":24.84,"shotsA":22.66,"xg":6.16,"xga":5.51,"passes":90.37,"passOk":0.75,"long":20.48,"line":12.56,"press2":0.38,"tackles":31.26,"fouls":1.13,"energy":75.3}
+pressing     {"gf":2.49,"ga":2.22,"gf1":1.31,"ga1":1.06,"poss":49.7,"shots":26.23,"shotsA":21.59,"xg":6.91,"xga":5.1,"passes":87.58,"passOk":0.72,"long":14.94,"line":16.07,"press2":0.81,"tackles":36.26,"fouls":1.54,"energy":32.1}
+counter      {"gf":2.23,"ga":2.12,"gf1":1.05,"ga1":1.1,"poss":43,"shots":25.79,"shotsA":24.62,"xg":5.53,"xga":6.13,"passes":78.4,"passOk":0.67,"long":34.61,"line":11.2,"press2":0.22,"tackles":34.48,"fouls":0.99,"energy":77.6}
+possession   {"gf":1.99,"ga":2.32,"gf1":1.01,"ga1":1.11,"poss":64.8,"shots":16.91,"shotsA":20.77,"xg":4.83,"xga":5.62,"passes":81.76,"passOk":0.77,"long":14.53,"line":12.84,"press2":0.77,"tackles":22.43,"fouls":0.67,"energy":81.8}
+attack       {"gf":2.4,"ga":2.58,"gf1":1.16,"ga1":1.29,"poss":43.6,"shots":26.99,"shotsA":26.51,"xg":6.51,"xga":6.53,"passes":76.07,"passOk":0.7,"long":16.29,"line":14.22,"press2":0.79,"tackles":31.78,"fouls":1.29,"energy":61.1}
+park_bus     {"gf":1.47,"ga":1.61,"gf1":0.72,"ga1":0.8,"poss":46.7,"shots":17.97,"shotsA":22.57,"xg":4.07,"xga":5.11,"passes":95.55,"passOk":0.69,"long":45.68,"line":9.86,"press2":0.16,"tackles":35.13,"fouls":0.94,"energy":70.1}
+buts/match 4.29 · tirs cadrés 57 % · tirs/match 46.2
+
+Formations (équilibre contre 2-2 équilibre) :
+2-2    {"strikersHigh":0.18,"holdersBack":0.43,"defLine":14.11,"gdVs22":-0.04,"se":0.36,"n":48}
+1-2-1  {"strikersHigh":0.194,"holdersBack":0.25,"defLine":14.69,"gdVs22":0.42,"se":0.26,"n":48}
+2-1-1  {"strikersHigh":0.108,"holdersBack":0.824,"defLine":11.28,"gdVs22":0.21,"se":0.26,"n":48}
+1-1-2  {"strikersHigh":0.501,"holdersBack":0.314,"defLine":14.56,"gdVs22":0.35,"se":0.27,"n":48}
+
+Acceptation W-055 A6 :
+  OK    no-dominant — aucune stratégie ne bat les 5 autres
+  OK    possession>=56 — possession contre équilibre : 56.9 %
+  OK    1-1-2 two strikers — deux joueurs dans le dernier tiers (possession) : 1-1-2 0.501 / 2-2 0.18
+  OK    2-1-1 two holders — deux défenseurs restent derrière (possession) : 2-1-1 0.824 / 2-2 0.43
+  OK    diagonal noise — diagonales (bruit) : 0.03±0.28 0.29±0.28 0.19±0.2 0.01±0.21 0.26±0.24 -0.05±0.16
+  OK    on-target 35-65 — tirs cadrés 57 %
+durée 290.6 s, 3072 matchs, 6 workers
+écrit shared/manager/tactics-matrix.json
+
+real	4m50.976s
+user	0m0.031s
+sys	0m0.015s
+matrix done 13:28:33
+estimator done 13:28:56

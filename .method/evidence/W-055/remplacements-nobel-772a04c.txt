@@ -1,0 +1,1 @@
+{"matches":12,"nobelMatchesWithSubs":12,"share":1,"meanSubsPerMatch":3}

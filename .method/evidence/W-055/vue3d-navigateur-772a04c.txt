@@ -1,0 +1,226 @@
+10:23:24 jpeg s6-01-3d-play-x1 75 191660
+10:23:33 jpeg s6-02-3d-skill-stepover 75 154942
+10:24:27 A2 {"latestSamples":334,"playSamples":334,"gameSecondsCovered":53.4,"roomSpeed":1,"velocity":{"n":2672,"median":5.86,"p90":8.78,"over55":0.546,"over4":0.684},"positionDelta":{"n":2656,"median":5.7,"over55":0.532},"latestActions":{"pass":91,"kick":16,"feint":2,"dive":22,"stepover":3,"cut":4,"press":15,"tackle":10},"snapsReceived":541,"snapActions":{"feint":4,"pass":136,"kick":23,"dive":31,"stepover":4,"cut":8,"press":22,"tackle":12,"roulette":1},"snapSkillStarts":{"feint":4,"stepover":2,"cut":3,"roulette":1},"aevSkillEvents":{"feint":6,"stepover":2,"cut":3,"roulette":2},"aevSkillN":13,"goalsDuringSampling":0,"playTsHistogram":{"1":541},"skillShot":{"slot":6,"act":"stepover","file":"C:\\Users\\gllme\\AppData\\Local\\Temp\\claude\\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\\79df28bc-74e5-4b3d-aa3c-108d2c545f62\\scratchpad\\evidence\\engine\\s6-02-3d-skill-stepover.jpg","bytes":154942,"quality":75},"err":null}
+10:25:14 jpeg s6-03-3d-goal-replay 75 155211
+10:25:15 REPLAY {"replayGame":{"goalSimT":78.3,"frames":[{"real":-0.54,"game":-4.27,"dist":7.06,"cam":0},{"real":-0.36,"game":-5.83,"dist":4.4,"cam":0},{"real":0,"game":-5.95,"dist":3.39,"cam":1},{"real":0.24,"game":-6.19,"dist":2.68,"cam":1},{"real":0.48,"game":-6.35,"dist":2.19,"cam":1},{"real":0.71,"game":-6.51,"dist":1.73,"cam":1},{"real":0.96,"game":-6.67,"dist":1.27,"cam":1},{"real":1.18,"game":-6.84,"dist":0.79,"cam":1},{"real":1.41,"game":-6.92,"dist":0.43,"cam":1},{"real":1.65,"game":-7,"dist":0.12,"cam":1},{"real":1.89,"game":-7.12,"dist":0.19,"cam":1},{"real":2.14,"game":-7.28,"dist":0.56,"cam":1},{"real":2.39,"game":-0.15,"dist":0.65,"cam":1},{"real":2.64,"game":-0.15,"dist":0.66,"cam":1},{"real":2.89,"game":0.27,"dist":0.84,"cam":0}],"matchedReplayFrames":4,"firstGame":-6.92,"lastGame":-7.28,"medianRate":-0.5,"overallRate":-0.49},"goalsTotal":2,"goalsSinceX4":2,"replayDetected":1,"replaySeen":[{"at":145490,"fov":50.67,"cam":[12.59,2.89,8.62]}],"replayFrames":12,"replayMaxConsecutiveFrames":12,"goalPhaseSnapTs":{"1":147},"screenshot":{"file":"C:\\Users\\gllme\\AppData\\Local\\Temp\\claude\\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\\79df28bc-74e5-4b3d-aa3c-108d2c545f62\\scratchpad\\evidence\\engine\\s6-03-3d-goal-replay.jpg","bytes":155211,"quality":75},"roomPhase":"playing"}
+{
+ "base": "http://localhost:8792",
+ "date": "2026-10-20T10:22:45.462Z",
+ "sampleSeconds": 60,
+ "steps": [
+  "match started at x1, 3D view on",
+  "60 s sampled",
+  "speed x4"
+ ],
+ "fill": [
+  [
+   960,
+   600,
+   960,
+   600,
+   1
+  ],
+  [
+   960,
+   600,
+   960,
+   600,
+   0.6
+  ]
+ ],
+ "a2": {
+  "latestSamples": 334,
+  "playSamples": 334,
+  "gameSecondsCovered": 53.4,
+  "roomSpeed": 1,
+  "velocity": {
+   "n": 2672,
+   "median": 5.86,
+   "p90": 8.78,
+   "over55": 0.546,
+   "over4": 0.684
+  },
+  "positionDelta": {
+   "n": 2656,
+   "median": 5.7,
+   "over55": 0.532
+  },
+  "latestActions": {
+   "pass": 91,
+   "kick": 16,
+   "feint": 2,
+   "dive": 22,
+   "stepover": 3,
+   "cut": 4,
+   "press": 15,
+   "tackle": 10
+  },
+  "snapsReceived": 541,
+  "snapActions": {
+   "feint": 4,
+   "pass": 136,
+   "kick": 23,
+   "dive": 31,
+   "stepover": 4,
+   "cut": 8,
+   "press": 22,
+   "tackle": 12,
+   "roulette": 1
+  },
+  "snapSkillStarts": {
+   "feint": 4,
+   "stepover": 2,
+   "cut": 3,
+   "roulette": 1
+  },
+  "aevSkillEvents": {
+   "feint": 6,
+   "stepover": 2,
+   "cut": 3,
+   "roulette": 2
+  },
+  "aevSkillN": 13,
+  "goalsDuringSampling": 0,
+  "playTsHistogram": {
+   "1": 541
+  },
+  "skillShot": {
+   "slot": 6,
+   "act": "stepover",
+   "file": "C:\\Users\\gllme\\AppData\\Local\\Temp\\claude\\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\\79df28bc-74e5-4b3d-aa3c-108d2c545f62\\scratchpad\\evidence\\engine\\s6-02-3d-skill-stepover.jpg",
+   "bytes": 154942,
+   "quality": 75
+  },
+  "err": null
+ },
+ "replay": {
+  "replayGame": {
+   "goalSimT": 78.3,
+   "frames": [
+    {
+     "real": -0.54,
+     "game": -4.27,
+     "dist": 7.06,
+     "cam": 0
+    },
+    {
+     "real": -0.36,
+     "game": -5.83,
+     "dist": 4.4,
+     "cam": 0
+    },
+    {
+     "real": 0,
+     "game": -5.95,
+     "dist": 3.39,
+     "cam": 1
+    },
+    {
+     "real": 0.24,
+     "game": -6.19,
+     "dist": 2.68,
+     "cam": 1
+    },
+    {
+     "real": 0.48,
+     "game": -6.35,
+     "dist": 2.19,
+     "cam": 1
+    },
+    {
+     "real": 0.71,
+     "game": -6.51,
+     "dist": 1.73,
+     "cam": 1
+    },
+    {
+     "real": 0.96,
+     "game": -6.67,
+     "dist": 1.27,
+     "cam": 1
+    },
+    {
+     "real": 1.18,
+     "game": -6.84,
+     "dist": 0.79,
+     "cam": 1
+    },
+    {
+     "real": 1.41,
+     "game": -6.92,
+     "dist": 0.43,
+     "cam": 1
+    },
+    {
+     "real": 1.65,
+     "game": -7,
+     "dist": 0.12,
+     "cam": 1
+    },
+    {
+     "real": 1.89,
+     "game": -7.12,
+     "dist": 0.19,
+     "cam": 1
+    },
+    {
+     "real": 2.14,
+     "game": -7.28,
+     "dist": 0.56,
+     "cam": 1
+    },
+    {
+     "real": 2.39,
+     "game": -0.15,
+     "dist": 0.65,
+     "cam": 1
+    },
+    {
+     "real": 2.64,
+     "game": -0.15,
+     "dist": 0.66,
+     "cam": 1
+    },
+    {
+     "real": 2.89,
+     "game": 0.27,
+     "dist": 0.84,
+     "cam": 0
+    }
+   ],
+   "matchedReplayFrames": 4,
+   "firstGame": -6.92,
+   "lastGame": -7.28,
+   "medianRate": -0.5,
+   "overallRate": -0.49
+  },
+  "goalsTotal": 2,
+  "goalsSinceX4": 2,
+  "replayDetected": 1,
+  "replaySeen": [
+   {
+    "at": 145490,
+    "fov": 50.67,
+    "cam": [
+     12.59,
+     2.89,
+     8.62
+    ]
+   }
+  ],
+  "replayFrames": 12,
+  "replayMaxConsecutiveFrames": 12,
+  "goalPhaseSnapTs": {
+   "1": 147
+  },
+  "screenshot": {
+   "file": "C:\\Users\\gllme\\AppData\\Local\\Temp\\claude\\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\\79df28bc-74e5-4b3d-aa3c-108d2c545f62\\scratchpad\\evidence\\engine\\s6-03-3d-goal-replay.jpg",
+   "bytes": 155211,
+   "quality": 75
+  },
+  "roomPhase": "playing"
+ },
+ "fps": 2.3,
+ "console": []
+}
+exit 0

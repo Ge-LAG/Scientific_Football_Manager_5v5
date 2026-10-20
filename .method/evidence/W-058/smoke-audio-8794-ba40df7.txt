@@ -1,0 +1,31 @@
+Audio smoke — 2026-10-20T10:54:46.305Z — http://localhost:8794
+OK  bundle: entry + static imports carry no audio engine / voice channel (loaded on demand)
+      {"initialFiles":6,"initialBytes":711740,"totalJsBytes":1820087}
+OK  held samples (Millerntor recordings, PO listening pending) are NOT in the build
+      {"shippedMp3":50,"held":0}
+OK  server: mp3 MIME + ranges (206, suffix, 416) + 304 + If-Range (weak tag → 200, Last-Modified → 206) + 404 /assets + SPA + 400
+      {"type":"audio/mpeg","ranges":"bytes","cache":"public, max-age=31536000, immutable","r206":206,"range":"bytes 0-1023/48384","suffix":206,"r416":416,"r304":304,"ifRangeWeak":200,"ifRangeDate":[206,10],"missing":[404,"text/plain; charset=utf-8"],"spa":[200,true],"badUri":400,"html":[200,"none",true,true,304]}
+OK  menus: engine loaded on demand after first paint, locked until the first gesture, then ONE running AudioContext; UI samples; menu loop starts after its delay
+      {"before":{"acs":0,"state":"locked"},"contexts":1,"uiSamples":6,"music":{"playing":true,"scene":"menu","blockedThenRetried":true},"loopFetch":206,"loopAfterMs":2476}
+OK  Settings: audio card (lazy chunk) — sliders persist in ll.settings, mute shortcut text from bindings (active / disabled when the M key is bound), reduced-audio note
+      {"saved":{"music":0.5,"sfx":0.9,"crowd":0.6,"ui":0.6,"voice":0.9},"engineCrowd":0.6,"muteTextFree":true,"muteTextWhenBound":true,"reducedNote":true,"captureKB":59}
+OK  Arena: ONE AudioContext, Tier 1 + 2 decoded, crowd samples at 24 kHz, generated buffers at their own rate, resident audio memory ≤ 25 MB
+      {"acs":1,"ctxRate":48000,"owners":2,"sampled":{"bed":false,"excited":true},"samples":{"ready":30,"failed":0,"loading":0,"queued":0,"active":0,"peak":3,"fetched":45,"bytes":555840,"tiers":["ui",1,2]},"rates":{"excited":24000,"ooh":24000,"applause":24000,"kick":48000},"heldFetched":0,"buffers":["pink","brown","white","drum"],"memoryMB":{"generated":2.87,"decoded":8.77,"total":11.65},"phase":"play"}
+OK  polyphony on real WebAudio: a procedural chant (60 sources) no longer silences kick / pass / tackle
+      {"chant":true,"ole":true,"liveCrowd":72,"liveFx":1,"kick":true,"pass":true,"tackle":true}
+OK  subtitles: own aria-live region, event feed still announced (polite) so no event is lost for screen readers, never over the minimap at 1024 and 760 px
+      {"760":{"sub":{"l":32,"t":527,"r":728,"b":588},"minimap":{"l":16,"t":599,"r":184,"b":700},"overlap":false,"live":"polite","feed":"polite"},"1024":{"sub":{"l":200,"t":605,"r":824,"b":688},"minimap":{"l":16,"t":599,"r":184,"b":700},"overlap":false,"live":"polite","feed":"polite"},"captureKB":99}
+OK  pause menu: muffle on, mute shortcut text, M toggles mute → persisted in ll.settings + 🔇 in the HUD, M again unmutes
+      {"menu":{"muffled":true,"text":true},"on":{"muted":true,"saved":true,"icon":true,"unmuffled":true},"off":{"muted":false,"saved":false}}
+OK  peak at MAXIMUM master volume (+12 dB over default): goal horn + roar + kicks + post + whistle stacked on the match bed — limiter output and final output (soft clipper) measured
+      {"preClipPeak":1.1224,"preClipDbfs":1,"outputPeak":0.9788,"outputDbfs":-0.19,"clipper":true}
+OK  hidden page (second tab in front, real visibilitychange) → AudioContext suspended, speech volume 0; visible again → running
+      {"emulated":false,"hidden":{"ac":"suspended","speechVol":0},"acs":1}
+OK  end of match (forced through window.__llLocal): ONE applause (final whistle + crowd.end no longer stack), result stinger, murmur then silence (beds stopped) under the end screen
+      {"applause":1,"crowdAfterEnd":["applause"],"murmurAt3s":true,"bedsStoppedAfterS":16.9,"stingers":["draw"],"captureKB":80}
+OK  leave the match: crowd released, beds stopped, hotkey removed, eviction of match audio scheduled, menu music back, still ONE AudioContext
+      {"acs":1,"owners":0,"beds":false,"ticking":false,"hotkeys":0,"evictPending":true,"music":{"scene":"menu","playing":true}}
+OK  Manager (wave-1 call sites unchanged): createSfx façade claims the crowd in phase « play »; on the report screen the crowd falls silent (no permanent hiss)
+      {"during":{"acs":1,"owners":1,"beds":true,"phase":"play","hotkeys":1},"report":{"owners":1,"beds":false,"ended":false,"music":"match","silentAfterMs":32190},"captureKB":76}
+OK  no page exceptions / console errors during the whole run
+      

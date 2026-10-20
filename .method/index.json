@@ -7139,12 +7139,12 @@
         "audio"
       ],
       "kind": "work",
-      "status": "ready",
-      "sha256": "3b2bba6bc20c1603a8d2274b0e66adbe4641305535cd5f8bb451bc4325751768",
-      "chars": 2010,
-      "size": 3451,
-      "mtime_ns": 1791835959845358900,
-      "revision": 1,
+      "status": "review",
+      "sha256": "1feb3a8058412855afb9672cfc647d24b32a0ce0583c0a410b0c8bb0f90d6a9c",
+      "chars": 2791,
+      "size": 6356,
+      "mtime_ns": 1792505158582605400,
+      "revision": 2,
       "owner": "SWE-2 (agent)",
       "reviewed": "",
       "review_by": "",
@@ -7159,10 +7159,30 @@
       ],
       "applies_to": [],
       "paths": [],
-      "watch": [],
-      "candidate": "",
-      "environment": "",
-      "evidence_digest": "",
+      "watch": [
+        "src/audio/commentary.js",
+        "src/audio/commentaryLines.js",
+        "src/audio/commentator.js",
+        "src/audio/speech.js",
+        "src/audio/voice.js",
+        "src/audio/voices.js",
+        "src/audio/Subtitles.jsx",
+        "src/audio/subtitles.css",
+        "src/audio/useCommentary.js",
+        "src/pages/arena/ArenaGame.jsx",
+        "src/pages/Settings.jsx",
+        "src/i18n/fr.js",
+        "src/i18n/en.js",
+        "scripts/smoke-audio.mjs",
+        "tests/audio-commentary.test.js",
+        "tests/audio-commentator.test.js",
+        "tests/audio-speech.test.js",
+        "tests/audio-voices.test.js",
+        "tests/fake-speech.js"
+      ],
+      "candidate": "sprint-8 : 2ee265a (fusion du lot audio, tête de lot ba40df7, server/index.js résolu par le fichier préparé), 20/10/2026",
+      "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (WebAudio réel, sans sortie audio) ; serveur de test jetable 127.0.0.1:8794 ; 127.0.0.1:8791 après fusion",
+      "evidence_digest": "7bc6fa194f9ca6bfd0fdab0cb64bf06e3414c6b6140aef8a6ae558d5500cec6c",
       "criteria": [
         {
           "id": "A1",
@@ -7181,13 +7201,59 @@
           "text": "Arène et Manager concernés ; textes FR/EN ; npm test et build verts."
         }
       ],
-      "evidence": [],
-      "body_digest": "4e6a93ac02f4519694315d56fc90c3bffa7d8dfd9015132aa380357a361ca044",
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/W-058/s6-arena-subtitle-1024.jpg",
+          "check": "node --test tests/audio-commentary.test.js ; PORT=8794 node scripts/test-server.mjs ; SMOKE_SLOW=2 node scripts/smoke-audio.mjs http://localhost:8794 … dist",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A1",
+          "text": "Sous-titres dans leur propre région aria-live, activables séparément de la voix, jamais sur la minicarte (1024 et 760 px) ; fil des événements annoncé (polite)."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/audio-commentary.test.js",
+          "check": "node --test tests/audio-commentary.test.js tests/audio-commentator.test.js tests/audio-speech.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A2",
+          "text": "But > penalty/coup franc > arrêt > power-up, délai minimal 2,5 s, pas de répétition immédiate, préemption par un but (tests purs) ; normalisation du texte prononcé."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/audio-voices.test.js",
+          "check": "node --test tests/audio-settings.test.js tests/audio-voices.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A3",
+          "text": "Volume, débit et voix FR/EN persistés ; sans speechSynthesis, sous-titres seuls, sans erreur."
+        },
+        {
+          "result": "pending",
+          "ref": "../evidence/W-058/smoke-audio-8794-ba40df7.txt",
+          "check": "npm test ; npm run build ; PORT=8794 node scripts/test-server.mjs ; SMOKE_SLOW=2 node scripts/smoke-audio.mjs http://localhost:8794 … dist",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A4",
+          "text": "Arène intégrée, textes FR/EN, 370/370 et build verts au lot, 626/626 après fusion. Manager : API prête, intégration vague 2 (MatchView.jsx)."
+        }
+      ],
+      "body_digest": "56c7af6625ba33e4863d9d118997ce2ceeee39e049259837407c7dd4fba31c35",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
-        "../docs/roadmap.html#roadmap"
+        "../docs/roadmap.html#roadmap",
+        "../evidence/W-058/s6-arena-subtitle-1024.jpg",
+        "../../tests/audio-commentary.test.js",
+        "../../tests/audio-voices.test.js",
+        "../evidence/W-058/smoke-audio-8794-ba40df7.txt",
+        "../evidence/vague1/npm-test-2ee265a.txt"
       ],
       "anchors": [
         "W-041"
@@ -7649,17 +7715,19 @@
       ],
       "kind": "work",
       "status": "ready",
-      "sha256": "ee9ee2b4a68de7706ff0e76c89351772264d854ecf8b68964a077addb260f327",
-      "chars": 2435,
-      "size": 3837,
-      "mtime_ns": 1791835959890081900,
-      "revision": 1,
+      "sha256": "d1c5513242f9251e121cd68438e4ccbe4bea05125c333af93dd7df1968dc9033",
+      "chars": 2657,
+      "size": 4110,
+      "mtime_ns": 1792505163386336200,
+      "revision": 2,
       "owner": "SWE-2 (agent)",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
       "review_digest": "",
-      "requires": [],
+      "requires": [
+        "D-003"
+      ],
       "supersedes": [],
       "components": [
         "manager-online",
@@ -7692,11 +7760,13 @@
         }
       ],
       "evidence": [],
-      "body_digest": "f919b502841eab1d5bcfaadc65338e40001d58972506405ff3de3699e2c26e4e",
+      "body_digest": "a8a17ee2bd3b26ee9929a46527ef9e02859d04f1b47209b07f5d45c521d81e14",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
+        "../records/D-003.html#D-003",
+        "W-053.html#W-053",
         "../docs/roadmap.html#roadmap"
       ],
       "anchors": [
@@ -8169,12 +8239,12 @@
         "pro-scientific-soccer"
       ],
       "kind": "work",
-      "status": "ready",
-      "sha256": "11a3521a4e2d90bb91ea043d8e2dea1e8a7ad6bf82d4a5c393d9b3c99a22891f",
-      "chars": 6445,
-      "size": 8903,
-      "mtime_ns": 1792445043151038700,
-      "revision": 1,
+      "status": "review",
+      "sha256": "8c5983d43dbfafccb28fb76082bc11ba00447005cc4342f9259885d89bdd799d",
+      "chars": 7986,
+      "size": 14221,
+      "mtime_ns": 1792505147763322400,
+      "revision": 2,
       "owner": "Claude (agent)",
       "reviewed": "",
       "review_by": "",
@@ -8192,10 +8262,43 @@
       ],
       "applies_to": [],
       "paths": [],
-      "watch": [],
-      "candidate": "",
-      "environment": "",
-      "evidence_digest": "",
+      "watch": [
+        "shared/manager/engine.js",
+        "shared/manager/ai.js",
+        "shared/manager/report.js",
+        "shared/manager/estimate.js",
+        "shared/manager/estimate.data.js",
+        "shared/manager/puInfo.js",
+        "shared/manager/tactics-matrix.js",
+        "shared/manager/tactics-matrix.json",
+        "shared/manager/translate.js",
+        "shared/manager/season.js",
+        "shared/rooms/managerRoom.js",
+        "src/three/managerAdapter.js",
+        "src/pages/manager/MatchView.jsx",
+        "src/pages/manager/ReportView.jsx",
+        "src/pages/manager/reportModel.js",
+        "src/render2d/pitch.js",
+        "scripts/calibrate-tactics.mjs",
+        "scripts/smoke-browser.mjs",
+        "src/i18n/fr.js",
+        "src/i18n/en.js",
+        "tests/manager-report-contract.test.js",
+        "tests/manager-engine.test.js",
+        "tests/manager-room.test.js",
+        "tests/manager-view.test.js",
+        "tests/manager-motion.test.js",
+        "tests/manager-fatigue.test.js",
+        "tests/manager-stats.test.js",
+        "tests/manager-tactics.test.js",
+        "tests/manager-bots.test.js",
+        "tests/tactics-matrix.test.js",
+        "tests/powerup-texts.test.js",
+        "tests/estimate.test.js"
+      ],
+      "candidate": "sprint-8 : de28398 (fusion du lot engine, tête de lot 9fbe062) ; vérifié en tête 2ee265a, 20/10/2026",
+      "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader ; serveur de test jetable 127.0.0.1:8792 (lot), 127.0.0.1:8791 (après fusion)",
+      "evidence_digest": "f927762b1b908dd6c0328a2b4cbae6ffa55b056db5dd9e0cc52c26084643ac86",
       "criteria": [
         {
           "id": "A1",
@@ -8234,8 +8337,99 @@
           "text": "Textes FR/EN ; npm test et npm run build verts ; les étapes Manager de scripts/smoke-browser.mjs passent sur le port 8792 (attentes adaptées si besoin, en gardant les règles de structure de tests/smoke-slow.test.js )."
         }
       ],
-      "evidence": [],
-      "body_digest": "839e156db3c6b65141b9b9dc06b5295c8f29c6309147831509d6f7275628993f",
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/W-055/sondes-revue-9fbe062.txt",
+          "check": "node --test tests/manager-engine.test.js tests/manager-room.test.js ; sonde replay-room-unlogged.mjs",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A1",
+          "text": "Façade sur ArenaSim (formations, stratégies, causerie, synergies) ; commandes validées ; rejeu graine + journal identique, réglages de salle journalisés."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-055/vue3d-navigateur-772a04c.txt",
+          "check": "manager3d-check.mjs (60 s à ×1, Chrome sans interface, 8792) ; node --test tests/manager-view.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A2",
+          "text": "Médiane 5,86 m/s, 54,6 % des échantillons > 5,5 m/s ; gestes (6 sur 7), tacles, plongeons et ralenti vus en 3D ; ralenti juste à ×1/×2/×4 (test) ; 2D vue en fumée."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/manager-report-contract.test.js",
+          "check": "node --test tests/manager-report-contract.test.js tests/manager-stats.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A3",
+          "text": "Contrat C1 épinglé avant la bascule et vert ; dribbles du rapport = événements DRIBBLE (98 = 98) ; xG à chaque tir."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-055/textes-power-ups-9fbe062.txt",
+          "check": "node --test tests/powerup-texts.test.js ; pu-texts-check.mjs (navigateur, 8792)",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A4",
+          "text": "Effet Arène + bonus ; durées et recharges dans l'instantané ; textes FR/EN générés depuis le moteur ; test de mutation."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-055/remplacements-nobel-772a04c.txt",
+          "check": "nobel-subs.mjs (12 matchs complets) ; node --test tests/manager-fatigue.test.js tests/sim-fatigue.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A5",
+          "text": "Bots Nobel : remplacements dans 12 matchs complets sur 12 ; fatigue de match, café et soins testés."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-055/calibration-9fbe062.txt",
+          "check": "node scripts/calibrate-tactics.mjs --n 160 --nf 48 --workers 6 --write ; --estimator --n 360 --write ; node --test tests/tactics-matrix.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A6",
+          "text": "3 072 matchs, 6 contrôles OK : pas de stratégie dominante, possession 56,9 % contre équilibre, 1-1-2 0,501 et 2-1-1 0,824 (2-2 : 0,18 et 0,43) ; ▲/▼, toast et Nobel issus de la matrice."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-055/perf-a7-772a04c.json",
+          "check": "perf-a7.mjs ; node scripts/calibrate-tactics.mjs --bench --n 4 ; durée de npm test",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A7",
+          "text": "×4 : 0,39 à 0,42 ms CPU par tick ; 20,01 instantanés/s ; estimateur 172 µs par match ; npm test 143,9 s (référence 154 s)."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-055/sondes-revue-9fbe062.txt",
+          "check": "node --test tests/manager-motion.test.js tests/manager-engine.test.js ; sondes penalty-end et grace",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A8",
+          "text": "B1 à B15 corrigés ou caducs ; penalty final résolu avant END ; aucun tir coupé par le sifflet sur 60 matchs ; cartons supprimés."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-055/smoke-browser-8792-9fbe062.txt",
+          "check": "npm test ; npm run build ; SMOKE_SLOW=2 node scripts/smoke-browser.mjs http://localhost:8792 …",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A9",
+          "text": "Lot : 269/269, build vert, fumée 8/8 sur 8792. Après fusion (2ee265a, evidence/vague1) : 626/626, build vert, fumée 8/8 sur 8791."
+        }
+      ],
+      "body_digest": "4099a076a7210efb462d3c90c04026add58b7bd944fbbc54a0d15c854c9f6951",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -8243,7 +8437,16 @@
         "W-056.html#W-056",
         "../records/D-002.html#D-002",
         "../records/D-003.html#D-003",
-        "../docs/roadmap.html#roadmap"
+        "../docs/roadmap.html#roadmap",
+        "../evidence/W-055/sondes-revue-9fbe062.txt",
+        "../evidence/W-055/vue3d-navigateur-772a04c.txt",
+        "../../tests/manager-report-contract.test.js",
+        "../evidence/W-055/textes-power-ups-9fbe062.txt",
+        "../evidence/W-055/remplacements-nobel-772a04c.txt",
+        "../evidence/W-055/calibration-9fbe062.txt",
+        "../evidence/W-055/perf-a7-772a04c.json",
+        "../evidence/W-055/sondes-revue-9fbe062.txt",
+        "../evidence/W-055/smoke-browser-8792-9fbe062.txt"
       ],
       "anchors": [
         "W-055"
@@ -8273,12 +8476,12 @@
         "pro-scientific-soccer"
       ],
       "kind": "work",
-      "status": "ready",
-      "sha256": "7610c1fe155a72d4c791ac0359ff3aa0c9fa371ec6220027cf6800e47db79f2f",
-      "chars": 5492,
-      "size": 7457,
-      "mtime_ns": 1792444976839219100,
-      "revision": 1,
+      "status": "review",
+      "sha256": "1789b11ddc1ec39b38ccb800bcef38d4fa94e916bd5b98e655d2a1fdb2879f23",
+      "chars": 7070,
+      "size": 12060,
+      "mtime_ns": 1792505150276257500,
+      "revision": 2,
       "owner": "Claude (agent)",
       "reviewed": "",
       "review_by": "",
@@ -8293,10 +8496,30 @@
       ],
       "applies_to": [],
       "paths": [],
-      "watch": [],
-      "candidate": "",
-      "environment": "",
-      "evidence_digest": "",
+      "watch": [
+        "shared/action/sim.js",
+        "shared/action/bot.js",
+        "shared/action/tactics.js",
+        "shared/action/xg.js",
+        "shared/action/ai/common.js",
+        "shared/action/ai/gestures.js",
+        "shared/action/ai/keeper.js",
+        "shared/action/ai/onball.js",
+        "shared/action/ai/powerups.js",
+        "shared/action/ai/shots.js",
+        "shared/action/ai/teamplan.js",
+        "scripts/calibrate-tactics.mjs",
+        "tests/ai-arena-goals.test.js",
+        "tests/ai-behaviour.test.js",
+        "tests/ai-gestures.test.js",
+        "tests/gestures-classify.test.js",
+        "tests/sim-determinism.test.js",
+        "tests/sim-fatigue.test.js",
+        "tests/sim-fixes.test.js"
+      ],
+      "candidate": "sprint-8 : de28398 (fusion du lot engine, tête de lot 9fbe062) ; vérifié en tête 2ee265a, 20/10/2026",
+      "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader ; serveur de test jetable 127.0.0.1:8792 (lot), 127.0.0.1:8791 (après fusion)",
+      "evidence_digest": "f4d210be878c6908908c3d7a5d578b8a3cf0bddd3c85d8b30235de2ae7d3eabf",
       "criteria": [
         {
           "id": "A1",
@@ -8335,8 +8558,99 @@
           "text": "Les tests existants de l'Arène restent verts (attentes calées sur une graine mises à jour seulement avec justification) ; un test ajouté pour chaque bug corrigé."
         }
       ],
-      "evidence": [],
-      "body_digest": "aa45c48dea0e4e42c5228ec3afc484d4d4edc9cca83ebcc2b248c49d1c219ce0",
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../../tests/ai-behaviour.test.js",
+          "check": "node --test tests/ai-behaviour.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A1",
+          "text": "Bloc, marquage dédoublonné, couverture, appels CALL, passes dans la course et lobs testés ; passe en retrait : un joueur de champ va au ballon hors de la surface (sonde : 71 → 0 pas sans poursuivant)."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-056/arene-normal-9fbe062.txt",
+          "check": "node --test tests/ai-gestures.test.js ; node scripts/calibrate-tactics.mjs --arena --n 10 --level normal",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A2",
+          "text": "Test des 20 matchs Expert vert ; 10 matchs normal : les 7 gestes, maximum feinte 39 % (appui mural 2,3 %)."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/ai-behaviour.test.js",
+          "check": "node --test tests/ai-behaviour.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A3",
+          "text": "Tacles glissés, pressing à deux, power-ups au bon moment, sortie du gardien et plongeon sur penalty : tests verts (inchangé depuis l'étape 3)."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-056/arene-normal-9fbe062.txt",
+          "check": "node scripts/calibrate-tactics.mjs --arena --n 10 --level normal ; node --test tests/ai-behaviour.test.js tests/ai-arena-goals.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A4",
+          "text": "Niveau normal, 10 graines : 5,0 buts par match, 54,8 % de tirs cadrés ; choix placement, force, brossé testé."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-060/input-test-2ee265a.txt",
+          "check": "node --test tests/gestures-classify.test.js tests/input.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A5",
+          "text": "Classification depuis le cap de course (matrice 0 à 300 ms), un seul SKILL par geste, feint.ok si un défenseur est effacé ; parité client/moteur active et verte après fusion (33/33 à 2ee265a)."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-055/sondes-revue-9fbe062.txt",
+          "check": "node --test tests/sim-fixes.test.js ; sondes penalty-end et grace",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A6",
+          "text": "B3 à B16 corrigés, chacun avec un test ; tolérance de fin de mi-temps (B15) respectée aussi par le moteur Manager ; malus de l'aura lente limité à son rayon (B9)."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-056/bench-9fbe062.txt",
+          "check": "node --test tests/sim-determinism.test.js ; node scripts/calibrate-tactics.mjs --bench --n 4",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A7",
+          "text": "Déterminisme testé ; CPU par pas : 59,6 µs (normal), 64,5 µs (difficile), 54,4 µs (variante Manager), cible ≤ 120 µs."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/ai-behaviour.test.js",
+          "check": "node --test tests/ai-behaviour.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A8",
+          "text": "Test « niveaux : Expert et Facile diffèrent tactiquement » vert (2e presseur, marquage, bloc, gestes, choix des tirs)."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-055/npm-test-9fbe062.txt",
+          "check": "npm test",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A9",
+          "text": "Tests de l'Arène existants non modifiés, un test par bug corrigé ; 269/269 au lot, 626/626 après fusion."
+        }
+      ],
+      "body_digest": "97a3ca42dc4eeab356027b104597d364c8dd459b49c1a66e20be7e34a53a21e5",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -8345,7 +8659,17 @@
         "../records/D-002.html#D-002",
         "W-060.html#W-060",
         "W-057.html#W-057",
-        "../docs/roadmap.html#roadmap"
+        "../docs/roadmap.html#roadmap",
+        "../../tests/ai-behaviour.test.js",
+        "../evidence/W-056/arene-normal-9fbe062.txt",
+        "../../tests/ai-behaviour.test.js",
+        "../evidence/W-056/arene-normal-9fbe062.txt",
+        "../evidence/W-060/input-test-2ee265a.txt",
+        "../evidence/W-055/sondes-revue-9fbe062.txt",
+        "../evidence/W-056/bench-9fbe062.txt",
+        "../../tests/ai-behaviour.test.js",
+        "../evidence/W-055/npm-test-9fbe062.txt",
+        "../evidence/vague1/npm-test-2ee265a.txt"
       ],
       "anchors": [
         "W-056"
@@ -8375,12 +8699,12 @@
         "pro-scientific-soccer"
       ],
       "kind": "work",
-      "status": "ready",
-      "sha256": "91e61f705f017e8dd4c592ddf17822b93738bc3f5a1c2eb060dc64515adf23b1",
-      "chars": 6121,
-      "size": 8188,
-      "mtime_ns": 1792444976977309500,
-      "revision": 1,
+      "status": "review",
+      "sha256": "94a5481256958c9866076120cf3cee120e6174f5a53d7acc7ec1fc386ec3c88e",
+      "chars": 7967,
+      "size": 13118,
+      "mtime_ns": 1792505152859228500,
+      "revision": 2,
       "owner": "Claude (agent)",
       "reviewed": "",
       "review_by": "",
@@ -8393,10 +8717,23 @@
       ],
       "applies_to": [],
       "paths": [],
-      "watch": [],
-      "candidate": "",
-      "environment": "",
-      "evidence_digest": "",
+      "watch": [
+        "src/three/arenaView.js",
+        "src/three/render/*.js",
+        "src/three/visual/*.js",
+        "src/three/visual/avatar/*.js",
+        "src/three/puVisuals.js",
+        "src/three/avatarPreview.js",
+        "scripts/render-budget.mjs",
+        "scripts/render-gpu-ab.mjs",
+        "scripts/render-views.mjs",
+        "tests/render-*.test.js",
+        "tests/crowd-reactions.test.js",
+        "tests/uat2-fixes.test.js"
+      ],
+      "candidate": "sprint-8 : dc14875 (fusion du lot render, tête de lot 89321e7) ; vérifié en tête 2ee265a, 20/10/2026",
+      "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader ; serveur de test jetable 127.0.0.1:8793 avec build de référence 3a7ff54 en /base/ ; GPU réel Intel Iris Xe (ANGLE Direct3D11) pour render-gpu-ab ; 127.0.0.1:8791 après fusion",
+      "evidence_digest": "336710a55093c029c29accd4249ed4686fb974074c68e7921657ebc357a389bb",
       "criteria": [
         {
           "id": "A1",
@@ -8431,8 +8768,89 @@
           "text": "Tests de la logique pure ajoutée (file de minutage des événements, correspondance des réactions du public, déterminisme des célébrations, logique de qualité au temps par image, table des budgets) — node:test sans WebGL (modules purs)."
         }
       ],
-      "evidence": [],
-      "body_digest": "eaf64c03b269c2306f778c74690ffb535c698d352e0b77111c0fc758002c58e1",
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/W-057/high-kickoffTifoHome.jpg",
+          "check": "VIEWS=kickoffTifoHome,goalHomeScarves,awayDismay,olaWide,jumbotron,dugouts node scripts/render-views.mjs http://localhost:8793 high … ; node --test tests/crowd-reactions.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A1",
+          "text": "Public en un appel instancié (87 triangles par figurant, 7 variantes de tête, enfants), tenues bicolores, écharpes, drapeaux, tifo, réactions par équipe, ola, sièges vides ; 260 / 680 / 1 450 / 1 800 places selon le niveau."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-057/owngoal-jumbo-fr.jpg",
+          "check": "verify-s6.mjs (8793) ; node --test tests/render-stadium.test.js tests/render-stadium-scene.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A2",
+          "text": "Toits et anneau LED, drapeaux de coin, bancs avec remplaçants, photographes, écran géant vivant (setBrandDrawer, CSC/OG, FR/EN), environnement PMREM, ondes d'impact sur la vitre."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-057/verifications-navigateur.json",
+          "check": "node --test tests/render-animator.test.js tests/render-celebrations.test.js tests/render-match-moments.test.js ; verify-s6.mjs (8793)",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A3",
+          "text": "Lacet lissé, inclinaison, sprint, touches de conduite, 7 gestes chorégraphiés, gardien, célébrations déterministes ; but : 5 joueurs en joie et 5 abattus en direct, puis ralenti."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/render-event-timeline.test.js",
+          "check": "node --test tests/render-event-timeline.test.js tests/render-quality.test.js tests/render-gpu-timer.test.js ; lecture de src/three/managerAdapter.js à 2ee265a",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A4",
+          "text": "B1 à B16 corrigés par le lot, sauf B13 (saut du ballon dans l'adaptateur Manager), rendu caduc par W-055 : l'adaptateur relaie l'instantané de l'Arène (constaté à 2ee265a). Qualité adaptative au temps GPU."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/render-turf.test.js",
+          "check": "node --test tests/render-turf.test.js tests/render-trail.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A5",
+          "text": "Pelouse tondue, usure, marques de tacles et plongeons (masquées puis reposées pendant le ralenti) ; traînée effilée colorée selon la frappe."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-057/budgets-89321e7.txt",
+          "check": "SMOKE_SLOW=2 BUDGET_BASE=base BUDGET_AB_ROUNDS=4 node scripts/render-budget.mjs http://localhost:8793 … low,medium,high,ultra arena,manager ; node scripts/render-gpu-ab.mjs http://localhost:8793 … low 3",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A6",
+          "text": "Max Arène / Manager : low 82 / 65 appels, 125 k triangles ; medium 94 / 97, 233 k ; high 107 / 102, 413 k : dans les budgets. low : +9,6 % CPU par image (SwiftShader, limite 15 %), GPU Iris Xe +7,9 % à 60 i/s."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/uat2-fixes.test.js",
+          "check": "node --test tests/uat2-fixes.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A7",
+          "text": "Caméras D-001 inchangées, aides de lisibilité conservées, test vert ; fondu du public proche de la caméra consigné comme proposition."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-057/npm-test-89321e7.txt",
+          "check": "npm test",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A8",
+          "text": "Logique pure testée sans WebGL (minutage, réactions, célébrations, qualité, budgets) ; 283/283 au lot, 626/626 après fusion."
+        }
+      ],
+      "body_digest": "ec980b3b61f9be4d2ba8e7c3279337a4d9d9da5d45e9db23623f29a2db857178",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -8441,7 +8859,16 @@
         "../records/D-001.html#D-001",
         "W-055.html#W-055",
         "../records/TD-004.html#TD-004",
-        "../docs/roadmap.html#roadmap"
+        "../docs/roadmap.html#roadmap",
+        "../evidence/W-057/high-kickoffTifoHome.jpg",
+        "../evidence/W-057/owngoal-jumbo-fr.jpg",
+        "../evidence/W-057/verifications-navigateur.json",
+        "../../tests/render-event-timeline.test.js",
+        "../../tests/render-turf.test.js",
+        "../evidence/W-057/budgets-89321e7.txt",
+        "../../tests/uat2-fixes.test.js",
+        "../evidence/W-057/npm-test-89321e7.txt",
+        "../evidence/vague1/npm-test-2ee265a.txt"
       ],
       "anchors": [
         "W-057"
@@ -8470,12 +8897,12 @@
         "pro-scientific-soccer"
       ],
       "kind": "work",
-      "status": "ready",
-      "sha256": "b2f28e4eae4f01a826709d31ce05640c7480196af6161722abc68ddab11b2bf5",
-      "chars": 5317,
-      "size": 7538,
-      "mtime_ns": 1792444977134651800,
-      "revision": 1,
+      "status": "review",
+      "sha256": "43c3eb0efa63994a02fba0b2b8bde0db62bd49ea796fc71fe21eea06c815a0cb",
+      "chars": 7171,
+      "size": 12874,
+      "mtime_ns": 1792505155926360600,
+      "revision": 2,
       "owner": "Claude (agent)",
       "reviewed": "",
       "review_by": "",
@@ -8491,10 +8918,49 @@
       ],
       "applies_to": [],
       "paths": [],
-      "watch": [],
-      "candidate": "",
-      "environment": "",
-      "evidence_digest": "",
+      "watch": [
+        "src/audio/engine.js",
+        "src/audio/crowd.js",
+        "src/audio/crowdLogic.js",
+        "src/audio/manifest.js",
+        "src/audio/samples.js",
+        "src/audio/sfx.js",
+        "src/audio/mix.js",
+        "src/audio/music.js",
+        "src/audio/noise.js",
+        "src/audio/synth.js",
+        "src/audio/settings.js",
+        "src/audio/loader.js",
+        "src/audio/lazy.js",
+        "src/audio/matchAudio.js",
+        "src/audio/useAudio.js",
+        "src/audio/hotkey.js",
+        "src/audio/assetUrls.js",
+        "src/audio/AudioSettingsCard.jsx",
+        "src/audio/assets/CREDITS.json",
+        "LICENCES.md",
+        "server/index.js",
+        "src/net/reload.js",
+        "src/pages/Settings.jsx",
+        "src/store/session.jsx",
+        "src/pages/arena/ArenaGame.jsx",
+        "scripts/smoke-audio.mjs",
+        "tests/audio-engine.test.js",
+        "tests/audio-mix.test.js",
+        "tests/audio-crowd.test.js",
+        "tests/audio-assets.test.js",
+        "tests/audio-samples.test.js",
+        "tests/audio-resources.test.js",
+        "tests/audio-music.test.js",
+        "tests/audio-match.test.js",
+        "tests/audio-noise.test.js",
+        "tests/audio-settings.test.js",
+        "tests/server-static.test.js",
+        "tests/reload.test.js"
+      ],
+      "candidate": "sprint-8 : 2ee265a (fusion du lot audio, tête de lot ba40df7, server/index.js résolu par le fichier préparé), 20/10/2026",
+      "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (WebAudio réel, sans sortie audio) ; serveur de test jetable 127.0.0.1:8794 ; 127.0.0.1:8791 après fusion",
+      "evidence_digest": "2797dfdad0c6b1dbe4cd0931e37a4cdd5e0bde62fbe84bf6b9f4b135f3801feb",
       "criteria": [
         {
           "id": "A1",
@@ -8525,8 +8991,79 @@
           "text": "Carte audio des réglages : master et curseur par bus, coupure, coupure quand l'onglet est masqué, bouton « Tester » ; persistés dans ll.settings avec des valeurs par défaut rétrocompatibles."
         }
       ],
-      "evidence": [],
-      "body_digest": "20b5af73349ada7ee65d77b5038b465c4e95839ada1358a6f9dcc87f0242522f",
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/W-058/smoke-audio-8794-ba40df7.txt",
+          "check": "node --test tests/audio-engine.test.js tests/audio-mix.test.js ; PORT=8794 node scripts/test-server.mjs ; SMOKE_SLOW=2 node scripts/smoke-audio.mjs http://localhost:8794 … dist",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A1",
+          "text": "Un seul AudioContext, bus et curseurs en dB, coupure (M, 🔇), suspension onglet masqué, sourdine du menu pause, réverbération, crête 0,9788 au maximum. Panoramique : API testée, aucun appel de vague 1 n'envoie de position (vague 2)."
+        },
+        {
+          "result": "pending",
+          "ref": "../../tests/audio-crowd.test.js",
+          "check": "node --test tests/audio-crowd.test.js ; PORT=8794 node scripts/test-server.mjs ; SMOKE_SLOW=2 node scripts/smoke-audio.mjs http://localhost:8794 … dist",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A2",
+          "text": "Partiel : intégration en vague 2. Les 8 couches existent et sont testées ; en jeu : nappes, anticipation, clameur, ooh/aww, chants, tambour, huées sans camp, applaudissements, fondu final. Restent : silence du penalty, réactions côté équipe, panoramique."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-058/build-ba40df7.txt",
+          "check": "node --test tests/audio-assets.test.js tests/audio-samples.test.js ; npm run build",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A3",
+          "text": "35 identifiants, 50 fichiers CC0 livrés, CREDITS.json et LICENCES.md vérifiés par test ; niveau 1 : 271 200 o, niveau 2 + interface : 284 640 o, musique : 2 300 601 o ; 3 enregistrements de foule retenus hors build."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-058/verification-fusion.txt",
+          "check": "node --test tests/server-static.test.js tests/server.test.js tests/reload.test.js ; arbre fusionné : 224 tests marque/serveur/audio",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A4",
+          "text": "MIME audio, 206/416, If-Range, 304, 404 en texte sous /assets/, reload.js adapté, chemin HTML séparé compatible avec les aperçus de W-061."
+        },
+        {
+          "result": "pending",
+          "ref": "../evidence/W-058/smoke-audio-8794-ba40df7.txt",
+          "check": "node --test tests/audio-music.test.js ; PORT=8794 node scripts/test-server.mjs ; SMOKE_SLOW=2 node scripts/smoke-audio.mjs http://localhost:8794 … dist",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A5",
+          "text": "Partiel : uiSound et hook React, boucle de menu, jingles de fin de l'Arène et reducedAudio livrés ; jingle du rapport Manager : intégration vague 2 ; sons d'interface câblés par le lot interface."
+        },
+        {
+          "result": "pending",
+          "ref": "../evidence/W-058/npm-test-ba40df7.txt",
+          "check": "node --test tests/audio-*.test.js (370/370 au lot)",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A6",
+          "text": "B3 à B10 et B12 à B15 corrigés ; B2 partiel (sifflet d'engagement du Manager joué, celui de l'Arène en vague 2) ; B1 et B11 conçus et documentés pour l'intégration de la vague 2."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-058/s6-settings-audio.jpg",
+          "check": "node --test tests/audio-settings.test.js ; PORT=8794 node scripts/test-server.mjs ; SMOKE_SLOW=2 node scripts/smoke-audio.mjs http://localhost:8794 … dist",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A7",
+          "text": "Carte audio : général, curseur par bus, coupure, coupure onglet masqué, « Tester » ; persistés dans ll.settings avec défauts rétrocompatibles."
+        }
+      ],
+      "body_digest": "d20c9489f8a2a4c37b4c5dac20840c0010b7475e852612b64deede7d8efa4c33",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -8535,7 +9072,14 @@
         "W-059.html#W-059",
         "../records/D-002.html#D-002",
         "../records/TD-005.html#TD-005",
-        "../docs/roadmap.html#roadmap"
+        "../docs/roadmap.html#roadmap",
+        "../evidence/W-058/smoke-audio-8794-ba40df7.txt",
+        "../../tests/audio-crowd.test.js",
+        "../evidence/W-058/build-ba40df7.txt",
+        "../evidence/W-058/verification-fusion.txt",
+        "../evidence/W-058/smoke-audio-8794-ba40df7.txt",
+        "../evidence/W-058/npm-test-ba40df7.txt",
+        "../evidence/W-058/s6-settings-audio.jpg"
       ],
       "anchors": [
         "W-058"
@@ -8561,12 +9105,12 @@
         "pro-scientific-soccer"
       ],
       "kind": "work",
-      "status": "ready",
-      "sha256": "370be93113acfaa1cf876adc76e9414a14754d7814318a52fddb5da7eaf8f537",
-      "chars": 2651,
-      "size": 4143,
-      "mtime_ns": 1792444977397836800,
-      "revision": 1,
+      "status": "review",
+      "sha256": "25191f85a48c77dd197541d1e814acacfbdf3057b7bf9eac10a2dfc6a2bcbe9c",
+      "chars": 3261,
+      "size": 6062,
+      "mtime_ns": 1792505161620962800,
+      "revision": 2,
       "owner": "Claude (agent)",
       "reviewed": "",
       "review_by": "",
@@ -8581,10 +9125,20 @@
       ],
       "applies_to": [],
       "paths": [],
-      "watch": [],
-      "candidate": "",
-      "environment": "",
-      "evidence_digest": "",
+      "watch": [
+        "shared/data/voices.js",
+        "src/audio/barks.js",
+        "src/audio/voices.js",
+        "src/audio/commentator.js",
+        "src/i18n/fr.js",
+        "src/i18n/en.js",
+        "tests/audio-barks.test.js",
+        "tests/audio-voices.test.js",
+        "tests/audio-commentator.test.js"
+      ],
+      "candidate": "sprint-8 : 2ee265a (fusion du lot audio, tête de lot ba40df7, server/index.js résolu par le fichier préparé), 20/10/2026",
+      "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (WebAudio réel, sans sortie audio) ; serveur de test jetable 127.0.0.1:8794 ; 127.0.0.1:8791 après fusion",
+      "evidence_digest": "5ce44e9012a97e2c49f06e76151f3ceaf8aaaaa6fc10913bfaf81eb9da89b44d",
       "criteria": [
         {
           "id": "A1",
@@ -8599,8 +9153,39 @@
           "text": "Repli et accessibilité : API de bulles de parole pour la vue 3D ( onBubble(slot, text) ) — rendu câblé à l'intégration de la vague 2 ; en vague 1, API exposée et testée."
         }
       ],
-      "evidence": [],
-      "body_digest": "fc937b17e91e65b5fa27f650f537cf18f1285439f85dc3bf4d69f34f6b372e10",
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../../shared/data/voices.js",
+          "check": "node --test tests/audio-voices.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A1",
+          "text": "Profils déterministes par scientifique (hauteur, débit, indice de voix) en données pures, bornés, voix masculines préférées."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/audio-barks.test.js",
+          "check": "node --test tests/audio-barks.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A2",
+          "text": "Interjections FR/EN et planificateur pur (jamais avec le commentateur, 5 s / 12 s, 1,5 s, filtre, modes, garde-fous, plafonds) ; 3 à 6 répliques par match en mode « quelques-unes »."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/audio-commentator.test.js",
+          "check": "node --test tests/audio-commentator.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A3",
+          "text": "API onBubble(slot, text) exposée et testée, périmètre de la vague 1 ; dessin des bulles dans la 3D en vague 2."
+        }
+      ],
+      "body_digest": "af27be1dc740caccf3709b865ee8fae74ded54929a44b0bc06faccf24527dc01",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -8609,7 +9194,10 @@
         "W-041.html#W-041",
         "../records/D-002.html#D-002",
         "../records/TD-005.html#TD-005",
-        "../docs/roadmap.html#roadmap"
+        "../docs/roadmap.html#roadmap",
+        "../../shared/data/voices.js",
+        "../../tests/audio-barks.test.js",
+        "../../tests/audio-commentator.test.js"
       ],
       "anchors": [
         "W-059"
@@ -8639,12 +9227,12 @@
         "pro-scientific-soccer"
       ],
       "kind": "work",
-      "status": "ready",
-      "sha256": "461d0499445273ba354bb19ad31e4bccfedef5d62c9783854228495558dfe58a",
-      "chars": 5359,
-      "size": 7438,
-      "mtime_ns": 1792444977545085800,
-      "revision": 1,
+      "status": "review",
+      "sha256": "6b7826e25c323f2aff4c363d6347695bb46e9087ac045eb9568e9a5c33059239",
+      "chars": 6828,
+      "size": 11745,
+      "mtime_ns": 1792505145290208000,
+      "revision": 2,
       "owner": "Claude (agent)",
       "reviewed": "",
       "review_by": "",
@@ -8660,10 +9248,28 @@
       ],
       "applies_to": [],
       "paths": [],
-      "watch": [],
-      "candidate": "",
-      "environment": "",
-      "evidence_digest": "",
+      "watch": [
+        "src/three/input.js",
+        "src/three/inputLink.js",
+        "src/three/controls.js",
+        "src/three/skillAssist.js",
+        "src/ui/bindings.js",
+        "src/ui/ControlsPanel.jsx",
+        "src/ui/padNav.js",
+        "src/pages/Help.jsx",
+        "src/pages/arena/ArenaGame.jsx",
+        "src/pages/arena/ArenaHub.jsx",
+        "src/App.jsx",
+        "shared/rooms/arenaRoom.js",
+        "src/three/arenaView.js",
+        "src/i18n/fr.js",
+        "src/i18n/en.js",
+        "tests/input.test.js",
+        "scripts/smoke-input.mjs"
+      ],
+      "candidate": "sprint-8 : 6325b4c (fusion du lot controls, tête de lot 8649d07) ; vérifié en tête 2ee265a, 20/10/2026",
+      "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (environ 0,5 i/s) avec manette factice et verrouillage du pointeur simulé ; serveur de test jetable 127.0.0.1:8795 ; 127.0.0.1:8791 après fusion",
+      "evidence_digest": "844ccdaef454c90bc1ad8657c72364175467416aad436662d3344ca89e92e8ee",
       "criteria": [
         {
           "id": "A1",
@@ -8690,15 +9296,82 @@
           "text": "Tests : tests/input.test.js (niveau A de la carte input.md §8, DOM et manette simulés) et scripts/smoke-input.mjs (niveau B : manette factice P1–P12 ; niveau C : verrouillage du pointeur simulé M1–M12 quand c'est faisable sous SwiftShader) qui passent sur le port 8795 ; le rapport indique quelles étapes ont tourné."
         }
       ],
-      "evidence": [],
-      "body_digest": "cc344662cda2fab23cc7e721f9e5c9cb3ef19b1aedbdedaf69764e90beebb7af",
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/W-060/input-test-2ee265a.txt",
+          "check": "node --test tests/input.test.js (à 2ee265a) ; PORT=8795 node scripts/test-server.mjs ; SMOKE_SLOW=2 node scripts/smoke-input.mjs http://localhost:8795 … all",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A1",
+          "text": "7 gestes au clavier, à la manette, au tactile et à la souris (boutons 4/5, molette) ; anneau de recharge ; tampon de 150 ms ; textes relatifs à la course. Après fusion, la parité avec classifyGesture s'exécute et passe (33/33)."
+        },
+        {
+          "result": "pending",
+          "ref": "../evidence/W-060/smoke-input-8795-8649d07.txt",
+          "check": "node --test tests/input.test.js ; PORT=8795 node scripts/test-server.mjs ; SMOKE_SLOW=2 node scripts/smoke-input.mjs http://localhost:8795 … all (P1–P12, N1–N3)",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A2",
+          "text": "Manettes standard, zone morte radiale, anti-dérive, dernière manette active, branchement à chaud, visée au stick, capture, vibrations, menus à la manette. Partiel : sprint progressif en « demi-gâchette », un sprint proportionnel demande une évolution de la simulation."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-060/smoke-input-8795-8649d07.txt",
+          "check": "PORT=8795 node scripts/test-server.mjs ; SMOKE_SLOW=2 node scripts/smoke-input.mjs http://localhost:8795 … all (M0–M12, verrouillage simulé)",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A3",
+          "text": "B3, B5, unadjustedMovement avec repli, B8, B17, B18, B19 ; verrouillage réel indisponible sans interface (M0), M1 à M10 sur verrou simulé."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-060/m9-fin-de-match.txt",
+          "check": "node --test tests/input.test.js ; PORT=8795 node scripts/test-server.mjs ; SMOKE_SLOW=2 node scripts/smoke-input.mjs http://localhost:8795 … all (M9)",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A4",
+          "text": "B2, B9 à B12, B15, B16, B21 à B23 ; touches maintenues à l'ouverture d'un menu ou de l'écran de fin bloquées jusqu'au relâchement (boutons inactifs 1 682 ms)."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/input.test.js",
+          "check": "node --test tests/input.test.js ; PORT=8795 node scripts/test-server.mjs ; SMOKE_SLOW=2 node scripts/smoke-input.mjs http://localhost:8795 … all (D1)",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A5",
+          "text": "Entrée neutre après 500 ms sans a.in ou sur idle (tir chargé annulé) ; envoi neutre sur visibilitychange, pagehide, destruction et fin de match ; onTouchCancel (B13)."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-060/smoke-input-8795-8649d07.txt",
+          "check": "node --test tests/input.test.js ; PORT=8795 node scripts/test-server.mjs ; SMOKE_SLOW=2 node scripts/smoke-input.mjs http://localhost:8795 … all",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A6",
+          "text": "33 tests d'entrées ; fumée P1–P12, M0–M12, D1–D2, N1–N3 : 34 étapes ✔ ; smoke-browser 8/8 à la seconde exécution (première : attente du menu Échap expirée, cause non établie)."
+        }
+      ],
+      "body_digest": "4e65716407a9f20c954f24aed188e9b3c75e139804f16669b3cdae3692abc3a6",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
         "../records/D-002.html#D-002",
         "W-056.html#W-056",
-        "../docs/roadmap.html#roadmap"
+        "../docs/roadmap.html#roadmap",
+        "../evidence/W-060/input-test-2ee265a.txt",
+        "../evidence/W-060/smoke-input-8795-8649d07.txt",
+        "../evidence/W-060/smoke-input-8795-8649d07.txt",
+        "../evidence/W-060/m9-fin-de-match.txt",
+        "../../tests/input.test.js",
+        "../evidence/W-060/smoke-input-8795-8649d07.txt"
       ],
       "anchors": [
         "W-060"
@@ -8724,12 +9397,12 @@
         "mission"
       ],
       "kind": "work",
-      "status": "ready",
-      "sha256": "a8335db4106c7ff30b78fc4f0024f28df92bfb2a0dcfee964f450841a1ab4195",
-      "chars": 4784,
-      "size": 7119,
-      "mtime_ns": 1792444977724023400,
-      "revision": 1,
+      "status": "review",
+      "sha256": "be13465f0ea11799c85dbd98ab29e10708bc42d141b2f2376e03d76e5ab0c4b4",
+      "chars": 6173,
+      "size": 11151,
+      "mtime_ns": 1792505142891627600,
+      "revision": 2,
       "owner": "Claude (agent)",
       "reviewed": "",
       "review_by": "",
@@ -8746,10 +9419,43 @@
       ],
       "applies_to": [],
       "paths": [],
-      "watch": [],
-      "candidate": "",
-      "environment": "",
-      "evidence_digest": "",
+      "watch": [
+        "shared/brand.js",
+        "src/ui/Logo.jsx",
+        "src/ui/logo.css",
+        "src/ui/logoElement.js",
+        "src/ui/brandArt.js",
+        "src/ui/brandCanvas.js",
+        "src/ui/brandFiles.js",
+        "index.html",
+        "public/favicon.svg",
+        "public/favicon.ico",
+        "public/og-image.png",
+        "public/icons/icon-192.png",
+        "public/icons/icon-512.png",
+        "public/icons/icon-maskable-512.png",
+        "public/apple-touch-icon.png",
+        "server/shareMeta.js",
+        "server/auth.js",
+        "src/App.jsx",
+        "src/pages/Home.jsx",
+        "package.json",
+        "README.md",
+        "Vision/Vision.md",
+        "deploy/HOSTINGER.md",
+        "Dockerfile",
+        ".env.example",
+        "scripts/build-brand.mjs",
+        "scripts/smoke-brand.mjs",
+        "scripts/smoke-online.mjs",
+        "src/i18n/fr.js",
+        "src/i18n/en.js",
+        "tests/brand.test.js",
+        "tests/brand-ui.test.js"
+      ],
+      "candidate": "sprint-8 : bc893c4 (fusion du lot brand, tête de lot 5455da9) ; vérifié en tête 2ee265a, 20/10/2026",
+      "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader ; serveur de test jetable 127.0.0.1:8796 ; 127.0.0.1:8791 après fusion",
+      "evidence_digest": "cb6af8ccb7a7cbe8640580881500f464e4ba1d1bfa68ed7083327a0ac8b3564e",
       "criteria": [
         {
           "id": "A1",
@@ -8776,8 +9482,69 @@
           "text": "Tests : un test de comportement qui importe les modules visibles et vérifie la marque affichée (aucun « Lab League » dans les catalogues i18n ni dans index.html , hors mention de l'ancien nom), parité i18n, pseudos réservés ; build vert ; capture sans interface de l'en-tête, du hero et du favicon en preuve."
         }
       ],
-      "evidence": [],
-      "body_digest": "dced427b885ec1b30110d9f6494bf007ade754de705c271a6d3cdcdaa7838613",
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/W-061/brand-4-entete-44px-x4.jpg",
+          "check": "PORT=8796 node scripts/test-server.mjs ; SMOKE_SLOW=2 node scripts/smoke-brand.mjs http://localhost:8796 … ; node --test tests/brand-ui.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A1",
+          "text": "Logo « Kinetic Formula » (graphène, hélice d'ADN, ballon) : full, compact, mark et petite taille ; Logo.jsx animé, fixe en mouvement réduit ; net de 16 à 512 px ; PRO lisible dans l'en-tête de 44 px."
+        },
+        {
+          "result": "pass",
+          "ref": "../../tests/brand.test.js",
+          "check": "node --test tests/brand.test.js tests/brand-ui.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A2",
+          "text": "shared/brand.js alimente en-tête, accueil, pied de page FR/EN, partage, journal serveur et index.html ; pseudos réservés testés ; paquet pro-scientific-soccer 4.0.0 ; ll.*, __ll*, data/lableague.json conservés."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-061/smoke-brand-8796-5455da9.json",
+          "check": "PORT=8796 node scripts/test-server.mjs ; SMOKE_SLOW=2 node scripts/smoke-brand.mjs http://localhost:8796 …",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A3",
+          "text": "Favicon SVG/ICO, icônes 192/512/maskable/Apple 180, og-image 1200×630 ; og:url et og:image absolus côté serveur ; écran de démarrage retiré au montage, lien de secours après 15 s, noscript visible."
+        },
+        {
+          "result": "pass",
+          "ref": "../../src/ui/brandCanvas.js",
+          "check": "node --test tests/brand.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A4",
+          "text": "drawBrandMark, drawWordmark, drawBrandLockup et brandMarkPath2D testés avec un contexte simulé."
+        },
+        {
+          "result": "pass",
+          "ref": "../../deploy/HOSTINGER.md",
+          "check": "relecture de README.md, Vision/Vision.md, deploy/HOSTINGER.md, Dockerfile et .env.example (git diff 3a7ff54..5455da9)",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A5",
+          "text": "README (anciennement Lab League, guide de marque), Vision, HOSTINGER (identifiants lableague conservés et expliqués, PUBLIC_URL), Dockerfile, .env.example."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-061/brand-3-accueil-bureau.jpg",
+          "check": "npm test ; npm run build ; PORT=8796 node scripts/test-server.mjs ; SMOKE_SLOW=2 node scripts/smoke-brand.mjs http://localhost:8796 …",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A6",
+          "text": "brand.test.js 21/21, brand-ui.test.js 5/5 (rendu réel), npm test 204/204 et build verts au lot ; 22/22 vérifications navigateur ; 626/626 après fusion."
+        }
+      ],
+      "body_digest": "83125659e82d58e0a6ab2f88302e6150f96cd909a0446f6eed886fead9970c2f",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -8785,7 +9552,14 @@
         "../records/D-002.html#D-002",
         "W-057.html#W-057",
         "W-062.html#W-062",
-        "../docs/roadmap.html#roadmap"
+        "../docs/roadmap.html#roadmap",
+        "../evidence/W-061/brand-4-entete-44px-x4.jpg",
+        "../../tests/brand.test.js",
+        "../evidence/W-061/smoke-brand-8796-5455da9.json",
+        "../../src/ui/brandCanvas.js",
+        "../../deploy/HOSTINGER.md",
+        "../evidence/W-061/brand-3-accueil-bureau.jpg",
+        "../evidence/vague1/npm-test-2ee265a.txt"
       ],
       "anchors": [
         "W-061"

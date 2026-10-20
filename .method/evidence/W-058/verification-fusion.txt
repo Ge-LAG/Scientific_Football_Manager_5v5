@@ -1,0 +1,9 @@
+Merge check (stage 6, 2026-10-20): git stash create (worktree state) -> 6bb52c8; git merge-tree --write-tree sprint-8(6325b4c) 6bb52c8 -> tree 697041a; conflict only in server/index.js; replaced by specs/merge/server-index.sprint8-resolved.js
+cmd: node --test tests/brand.test.js tests/server-static.test.js tests/server.test.js tests/reload.test.js tests/i18n.test.js tests/audio-*.test.js
+✔ aperçus de partage : règles d'origine publique (PUBLIC_URL, sinon hôte validé) et réécriture des seules balises de partage (3.1013ms)
+✔ aperçus de partage : le serveur envoie index.html avec og:url et og:image absolus (page d'accueil et routes de l'application) (228.5889ms)
+✔ HTML réécrit par requête : longueur et ETag du corps envoyé, ETag propre à chaque origine, plages ignorées, HEAD cohérent (108.3807ms)
+✔ HTML : transformation défaillante → page d'origine (200), jamais une erreur ; sans transformation, l'ETag reste celui du corps (99.3528ms)
+ℹ tests 224
+ℹ pass 224
+ℹ fail 0

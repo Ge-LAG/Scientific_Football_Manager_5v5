@@ -1,0 +1,22 @@
+== penalty-end
+[ {  "seed": 1,  "before": "play@39.967",  "after": "SHOT,BEATEN,GOAL,END" }, {  "seed": 2,  "before": "play@39.967",  "after": "SHOT,SAVE,END" }, {  "seed": 3,  "before": "play@39.967",  "after": "SHOT,BEATEN,GOAL,END" }, {  "seed": 4,  "before": "play@39.967",  "after": "SHOT,SAVE,END" }, {  "seed": 5,  "before": "play@39.967",  "after": "SHOT,BEATEN,GOAL,END" }, {  "arenaSeed": 1,  "after": "SHOT,BEATEN,GOAL,END" }, {  "arenaSeed": 2,  "after": "SHOT,BEATEN,GOAL,END" }]
+
+== grace
+{"matches":60,"finalWhistleCutShotInFlight":0,"finalWhistleCutSetPiece":0,"finalWhistleDuringGoalPhase":0,"firstHalfGraceUsed":9}
+
+== pen-name
+{"penalties":6,"takerIsNotFouled":4,"sample":{"managerEvent":{"t":940,"type":"PENALTY","side":"away","pid":"yacine","pid2":"aurelien"},"fouledSlot":8,"takerSlot":9}}
+
+== dribbles
+{"reportDribbles":98,"dribbleEvents":98,"skillEvents":226,"okWithoutBeatingAnyone":109}
+
+== keeper-pass
+{"looseSteps":16050,"keeperTargetSteps":178,"noFieldChaserSteps":104,"noFieldChaserBallOutsideBox":0,"episodes":10}
+
+== replay-room
+{"cmds":33,"score":[1,0],"replayScore":[3,0],"eventsIdentical":false,"firstDiffIndex":33,"orig":{"t":410,"type":"POWERUP","side":"away","pid":"patrice","pid2":null,"pu":"pu_business_boardcall","effect":"teamAura","n":{"c":"power_up","d":null,"i":0}},"replay":{"t":405,"type":"POWERUP","side":"home","pid":"joffrey","pid2":null,"pu":"pu_math_bancaire_interets","effect":"curlShot","n":{"c":"power_up","d":null,"i":0}}}
+
+== replay-room-unlogged (room code path)
+{"unlogged":true,"score":[0,1],"replayScore":[0,0],"identical":false,"firstDiff":25}
+{"unlogged":false,"score":[0,0],"replayScore":[0,0],"identical":true,"firstDiff":-1}
+{"cmds":34,"score":[1,0],"replayScore":[1,0],"eventsIdentical":true,"firstDiffIndex":-1}

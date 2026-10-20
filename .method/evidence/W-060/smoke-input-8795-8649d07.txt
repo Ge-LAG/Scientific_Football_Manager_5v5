@@ -1,0 +1,194 @@
+SMOKE_SLOW ×2 : toutes les attentes sont multipliées.
+ℹ rendu : 0.5 images/s
+✔ Mise en place : match solo de l'Arène, schéma par défaut (flèches, souris sans caméra) (15 s)
+ℹ M11 : clic → 0 demande(s) de verrouillage, 12 a.in dont 0 avec des bits
+✔ M11 schéma « flèches » : un clic sur le terrain ne verrouille pas la souris et n'envoie aucun bit (5 s)
+📸 p1-glyphes-manette
+ℹ P1 : touche du geste F → Y / L3 ; aide « 🎮 Manette » ; 31 a.in, 0 avec b & 64, écart visée / regard 0.000 rad
+✔ P1 manette branchée, A : glyphes manette dans le HUD et l'aide ; stick au neutre, visée = regard du joueur sans le forcer (12 s)
+ℹ P2 : stick avant → mx max 1.00, x -6.0 → 7.0 ; 10 a.in visant dans la direction du stick (b & 64)
+✔ P2 stick gauche vers l'avant : mx > 0,9 et le joueur avance (3 s)
+ℹ P3 : a.in avec b & 1 ; drapeau sprint vu : true ; vitesse max 3.9 m/s
+✔ P3 RT maintenue avec le stick : bit sprint (b & 1) et drapeau sprint dans l'instantané (1 s)
+📸 p4-anneau-geste
+ℹ P4 : geste feint (a.in mx 0, mz 0) ; anneau présent, recharge non observée à cette cadence d'images (--pct 1)
+ℹ P4 tampon : appui pendant la recharge (-17.70 s restantes) → 1 envoi(s) du geste
+ℹ P4 tampon : recharge déjà terminée à cette cadence d'images (vérifié par tests/input.test.js)
+✔ P4 Y stick au neutre avec le ballon : feinte, anneau de recharge ; tampon d'appui pendant la recharge (22 s)
+   arrêt  back     décalage   0 ms (simulation 0 s, 0.0 m/s) → stepover (attendu roulette)
+   arrêt  back     décalage 100 ms (simulation 0.4 s, 6.5 m/s) → stepover (attendu roulette)
+   arrêt  back     décalage 300 ms (simulation 0.333 s, 6.5 m/s) → stepover (attendu roulette)
+   arrêt  side     décalage   0 ms (simulation 0 s, 0.0 m/s) → stepover (attendu cut)
+   arrêt  side     décalage 100 ms (simulation 0 s, 0.0 m/s) → stepover (attendu cut)
+   arrêt  side     décalage 300 ms (simulation 0.4 s, 6.5 m/s) → stepover (attendu cut)
+   arrêt  forward  décalage   0 ms (simulation 0 s, 0.0 m/s) → stepover
+   arrêt  forward  décalage 100 ms (simulation 0 s, 0.0 m/s) → stepover
+   arrêt  forward  décalage 300 ms (simulation 0.3 s, 6.5 m/s) → stepover
+   course back     décalage   0 ms (simulation 0 s, 6.5 m/s) → roulette
+   course back     décalage 100 ms (simulation 0 s, 6.5 m/s) → roulette
+   course back     décalage 300 ms (simulation 0.3 s, 0.6 m/s) → stepover (attendu roulette)
+   course side     décalage   0 ms (simulation 0 s, 6.5 m/s) → cut
+   course side     décalage 100 ms (simulation 0.3 s, 5.2 m/s) → stepover (attendu cut)
+   course side     décalage 300 ms (simulation 0.367 s, 6.1 m/s) → stepover (attendu cut)
+   course forward  décalage   0 ms (simulation 0 s, 6.5 m/s) → stepover
+   course forward  décalage 100 ms (simulation 0.3 s, 6.5 m/s) → stepover
+   course forward  décalage 300 ms (simulation 0.3 s, 6.5 m/s) → stepover
+ℹ P5 matrice (r=roulette c=cut s=stepover f=feinte, ordre arrière×3 côté×3 avant×3) : arrêt sssssssss | course rrscsssss ; 9/18 conformes à la table attendue — écarts = B0, classement côté simulation (lot moteur W-056 A5), hors périmètre du client
+✔ P5 Y + stick arrière / côté / avant, à l'arrêt et en course, décalage stick → Y de 0 / 100 / 300 ms : matrice B0 (67 s)
+📸 p6-une-deux
+ℹ P6 appui mural : 2 événements SKILL pour un seul front envoyé — doublon côté simulation (B2, lot moteur)
+ℹ P6 : une-deux → wallpass (1 envoi(s) du geste) ; appui mural → wallkick+wallkick (1 envoi(s) du geste) ; appui mural sans ballon → wallkick (1 envoi(s) du geste)
+✔ P6 Y près de la paroi : une-deux (stick vers la paroi), appui mural (stick à l'opposé, avec et sans ballon) (10 s)
+ℹ P7 : caméra 0.00 → 2.34 rad (Δ 2.34, attendu ≈ 2.34 pour 0.90 s de jeu) ; visée envoyée 0.00…0.00 (b & 64 : 0/32) ; regard du joueur 0.00 → 0.00
+✔ P7 stick droit : la caméra tourne (≈ 2,6 rad/s × sensibilité par seconde de jeu) ; la visée reste le regard du joueur, qui n'est pas forcé (B6) (8 s)
+ℹ P8 : vibration du tir dual-rumble 0.35/0.5/110 ms
+✔ P8 tir à la manette (B maintenu puis relâché) : vibration 0,35 / 0,5 / 110 ms (3 s)
+📸 p9-menu-manette
+ℹ P9 : Start → menu, pause ; focus « ▶ Reprendre » → croix ↓ → « range » (dans le menu : true, anneau : true)
+ℹ P9 : Start à nouveau → menu fermé, match repris
+ℹ P9 : B ferme le menu ; bits de tir envoyés pendant l'appui : 0
+✔ P9 Start : menu + pause (solo), croix = focus, Start referme et reprend, B referme sans tirer (10 s)
+ℹ P10 : avis de déconnexion true ; ↑ → |m| max 1.00, déplacement 16.0 m ; touche du geste « F »
+✔ P10 manette débranchée : avis, le clavier (vraie touche ↑) déplace le joueur, glyphes clavier (5 s)
+ℹ P11 non standard : avis true ; caméra Δ 0.000 rad ; clavier |m| max 1.00 ; glyphe du geste « F »
+ℹ P11 standard qui dérive : caméra Δ 0.000 rad ; clavier |m| max 1.00 ; glyphe « F » ; visée manette false
+✔ P11 dérive (B1) : manette non standard (gâchette au repos à −1) ignorée, manette standard qui dérive sans effet ; le clavier déplace (15 s)
+ℹ M0 : vrai verrouillage refusé (WrongDocumentError), élément verrouillé false, page au focus true — verrouillage réel indisponible sans interface : M1–M10 passent par le verrouillage simulé (même API, mêmes événements)
+✔ M0 sonde : vrai verrouillage du pointeur en mode sans interface (information ; les étapes M utilisent le verrouillage simulé) (3 s)
+✔ Mise en place : match solo de l'Arène, schéma clavier + souris (caméra à la souris) (8 s)
+ℹ M1 : aide « 🖱️ Cliquez pour jouer (souris verrouillée) » ; clic → 1 demande(s) {"unadjustedMovement":true}, verrouillé true, réticule true, bits de tir 0
+✔ M1 premier clic : verrouillage demandé ({unadjustedMovement:true}), aucun tir, réticule ; aide affichée tant que la souris est libre (2 s)
+ℹ M2 : 100 px → visée 0 → 0.24 (attendu +0,24)
+✔ M2 regard souris : 100 px → visée +0,24 rad (sensibilité 1) (1 s)
+📸 m3-jauge-tir
+ℹ M3 : 30 a.in avec b & 2 pendant l'appui (plus grand écart 1066 ms) ; jauge vue : true ; tir avant le relâchement : 0 ; SHOT au relâchement
+✔ M3 clic gauche maintenu avec le ballon : bit tir (b & 2), jauge de puissance, puis tir au relâchement (9 s)
+ℹ M4 : clic droit → passe ; maintenu face au porteur adverse → pressing ; après relâchement 0 a.in avec pressing (sur 7 envois adversaire au ballon)
+✔ M4 clic droit : passe (b & 4) ; adversaire au ballon : clic droit maintenu = pressing (b & 1024) (8 s)
+ℹ M5 : clic milieu → ["auto"]
+✔ M5 clic milieu : changer de joueur (a.switch auto) (1 s)
+ℹ M6 : distance caméra 6.36 → 6.90 m ; défilement 0 → 0
+✔ M6 molette (zoom) : la caméra s'éloigne, la page ne défile pas (7 s)
+ℹ M10 : bouton précédent → adresse #/arena/play, bit geste true, gestes feint
+✔ M10 bouton « précédent » (souris 4) : pas de navigation, geste technique (3 s)
+✔ M1 (suite) aide masquée 15 s après le début quand la souris est verrouillée (1 s)
+📸 m7-echap-menu
+ℹ M7 : Échap du navigateur → menu et pause ; Reprendre → 1 demande(s) de verrouillage, verrouillé true
+✔ M7 Échap du navigateur (verrouillage perdu) : menu et pause au premier appui (B5), Reprendre reverrouille (6 s)
+ℹ M8 après perte de focus : 19 a.in, dont 9 adversaire au ballon et 0 avec pressing
+ℹ M8 après reverrouillage : 18 a.in, dont 4 adversaire au ballon et 0 avec pressing
+✔ M8 bouton droit « coincé » (B8) : perte de focus puis perte du verrouillage — plus de pressing sans bouton enfoncé (14 s)
+📸 m9-fin-de-match
+ℹ M9 : écran de fin, boutons inactifs true pendant 1682 ms, « Rejouer » activé pendant ce délai : true ; Espace tenu (9 répétitions) puis relâché → phase ended, adresse #/arena/play, écran de fin true
+ℹ M9 : pointeur libéré true, focus initial « 🔄 Rejouer », croix → « 🏠 Retour au menu », clic → #/arena
+✔ M9 fin du match : souris libérée (B3), Espace tenu au sifflet et activation pendant le délai de grâce sans effet, focus sur Rejouer, croix à la manette, vrai clic sur « Retour au menu » (14 s)
+📸 m12-hud-entrainement
+ℹ M12 : .hud-pu (dessus : hud-pu ready) → b & 32 : true ; .hud-mate n°0 (dessus : SPAN) → a.switch [0], contrôlé : true ; ↻ (dessus : linkbtn) → a.drill ["freekick"] ; demandes de verrouillage : 0
+✔ M12 vrais clics au centre de .hud-pu, .hud-mate et « ↻ Rejouer » (souris libre) : le bon élément reçoit le clic (27 s)
+✔ Mise en place : match solo en tactile (844×390, pointer: coarse) (10 s)
+ℹ D1 : stick → direction envoyée ; touchcancel → 5 a.in, dernier mx 0, mz 0
+✔ D1 stick tactile puis touchcancel (B13) : la direction revient à zéro (4 s)
+📸 d2-tactile-deux-doigts
+ℹ D2 : a.in geste mx 0, mz 0.615 → stepover
+✔ D2 deux doigts : stick maintenu + Geste → b & 256 avec une direction non nulle (7 s)
+ℹ accueil : premier focus « ▶ Jouer contre les bots » (contenu principal : true, anneau : true)
+📸 nav-draft-manette
+ℹ draft : 8 choix à la manette ; premier : LoAttaquant 84%Loïc🎯 Buteur🧤 (cartes 16 → 15)
+📸 nav-composition-manette
+ℹ composition : croix jusqu'à « 🔬 Pression Osmotique », A → stratégie 0 → 1
+ℹ sélecteur segmenté : RB hors du sélecteur (focus ailleurs : true) → option 2 → 2 ; croix jusqu'au sélecteur, RB → 3
+✔ N1 Navigation à la manette : accueil → Labo Tactique (A) → draft complet (croix + A) → composition (stratégie), option segmentée (RB) (51 s)
+📸 nav-reglages-manette
+ℹ réglages : premier focus « Français » ; sensibilité 1 → 1.1 (enregistrée 1.1) ; « Inverser l'axe vertical » false → true
+ℹ réglages : B → #/
+✔ N2 Navigation à la manette : réglages (croix = focus, gauche / droite = curseur, A = case à cocher, B = retour) (17 s)
+ℹ Réglages, RB hors sélecteur : langue fr → fr (titre « Réglages ») ; en-tête, croix → : Arène › Scientifiques › Vestiaire › Classement › Aide › LISTE=fr › Connexion › Réglages ; langue fr ; liste : A puis ↓ → en (« Settings »), A puis ← quitte la liste : true ; retour fr ; Aide : dérive 0,3 pendant 2 s → défilement 0 px ; poussée 0,9 → 273 px ; lien direct #/leaderboard, B → /?r=1792462619856#/ ; hors match, bouton « précédent » : #/help → #/
+✔ N3 Navigation à la manette : sans effet de bord (RB hors sélecteur, liste des langues, dérive du stick droit, B sur un lien direct, bouton « précédent » hors match) (65 s)
+ℹ P12 manette : geste technique → [1,10] (« B »)
+ℹ P12 souris : geste technique → ["Mouse4"]
+ℹ P12 souris : capture armée puis clic gauche ailleurs → ["Mouse4"], capture annulée
+📸 p12-reglages-reaffectation
+📸 p12-reglages-manette
+✔ P12 Réglages : bouton B de la manette et bouton de souris 5 affectés au geste technique, capture annulée par un clic ailleurs (17 s)
+
+── Résultats ──
+ℹ rendu : 0.5 images/s
+✔ Mise en place : match solo de l'Arène, schéma par défaut (flèches, souris sans caméra) (15 s)
+ℹ M11 : clic → 0 demande(s) de verrouillage, 12 a.in dont 0 avec des bits
+✔ M11 schéma « flèches » : un clic sur le terrain ne verrouille pas la souris et n'envoie aucun bit (5 s)
+ℹ P1 : touche du geste F → Y / L3 ; aide « 🎮 Manette » ; 31 a.in, 0 avec b & 64, écart visée / regard 0.000 rad
+✔ P1 manette branchée, A : glyphes manette dans le HUD et l'aide ; stick au neutre, visée = regard du joueur sans le forcer (12 s)
+ℹ P2 : stick avant → mx max 1.00, x -6.0 → 7.0 ; 10 a.in visant dans la direction du stick (b & 64)
+✔ P2 stick gauche vers l'avant : mx > 0,9 et le joueur avance (3 s)
+ℹ P3 : a.in avec b & 1 ; drapeau sprint vu : true ; vitesse max 3.9 m/s
+✔ P3 RT maintenue avec le stick : bit sprint (b & 1) et drapeau sprint dans l'instantané (1 s)
+ℹ P4 : geste feint (a.in mx 0, mz 0) ; anneau présent, recharge non observée à cette cadence d'images (--pct 1)
+ℹ P4 tampon : appui pendant la recharge (-17.70 s restantes) → 1 envoi(s) du geste
+ℹ P4 tampon : recharge déjà terminée à cette cadence d'images (vérifié par tests/input.test.js)
+✔ P4 Y stick au neutre avec le ballon : feinte, anneau de recharge ; tampon d'appui pendant la recharge (22 s)
+ℹ P5 matrice (r=roulette c=cut s=stepover f=feinte, ordre arrière×3 côté×3 avant×3) : arrêt sssssssss | course rrscsssss ; 9/18 conformes à la table attendue — écarts = B0, classement côté simulation (lot moteur W-056 A5), hors périmètre du client
+✔ P5 Y + stick arrière / côté / avant, à l'arrêt et en course, décalage stick → Y de 0 / 100 / 300 ms : matrice B0 (67 s)
+ℹ P6 appui mural : 2 événements SKILL pour un seul front envoyé — doublon côté simulation (B2, lot moteur)
+ℹ P6 : une-deux → wallpass (1 envoi(s) du geste) ; appui mural → wallkick+wallkick (1 envoi(s) du geste) ; appui mural sans ballon → wallkick (1 envoi(s) du geste)
+✔ P6 Y près de la paroi : une-deux (stick vers la paroi), appui mural (stick à l'opposé, avec et sans ballon) (10 s)
+ℹ P7 : caméra 0.00 → 2.34 rad (Δ 2.34, attendu ≈ 2.34 pour 0.90 s de jeu) ; visée envoyée 0.00…0.00 (b & 64 : 0/32) ; regard du joueur 0.00 → 0.00
+✔ P7 stick droit : la caméra tourne (≈ 2,6 rad/s × sensibilité par seconde de jeu) ; la visée reste le regard du joueur, qui n'est pas forcé (B6) (8 s)
+ℹ P8 : vibration du tir dual-rumble 0.35/0.5/110 ms
+✔ P8 tir à la manette (B maintenu puis relâché) : vibration 0,35 / 0,5 / 110 ms (3 s)
+ℹ P9 : Start → menu, pause ; focus « ▶ Reprendre » → croix ↓ → « range » (dans le menu : true, anneau : true)
+ℹ P9 : Start à nouveau → menu fermé, match repris
+ℹ P9 : B ferme le menu ; bits de tir envoyés pendant l'appui : 0
+✔ P9 Start : menu + pause (solo), croix = focus, Start referme et reprend, B referme sans tirer (10 s)
+ℹ P10 : avis de déconnexion true ; ↑ → |m| max 1.00, déplacement 16.0 m ; touche du geste « F »
+✔ P10 manette débranchée : avis, le clavier (vraie touche ↑) déplace le joueur, glyphes clavier (5 s)
+ℹ P11 non standard : avis true ; caméra Δ 0.000 rad ; clavier |m| max 1.00 ; glyphe du geste « F »
+ℹ P11 standard qui dérive : caméra Δ 0.000 rad ; clavier |m| max 1.00 ; glyphe « F » ; visée manette false
+✔ P11 dérive (B1) : manette non standard (gâchette au repos à −1) ignorée, manette standard qui dérive sans effet ; le clavier déplace (15 s)
+ℹ M0 : vrai verrouillage refusé (WrongDocumentError), élément verrouillé false, page au focus true — verrouillage réel indisponible sans interface : M1–M10 passent par le verrouillage simulé (même API, mêmes événements)
+✔ M0 sonde : vrai verrouillage du pointeur en mode sans interface (information ; les étapes M utilisent le verrouillage simulé) (3 s)
+✔ Mise en place : match solo de l'Arène, schéma clavier + souris (caméra à la souris) (8 s)
+ℹ M1 : aide « 🖱️ Cliquez pour jouer (souris verrouillée) » ; clic → 1 demande(s) {"unadjustedMovement":true}, verrouillé true, réticule true, bits de tir 0
+✔ M1 premier clic : verrouillage demandé ({unadjustedMovement:true}), aucun tir, réticule ; aide affichée tant que la souris est libre (2 s)
+ℹ M2 : 100 px → visée 0 → 0.24 (attendu +0,24)
+✔ M2 regard souris : 100 px → visée +0,24 rad (sensibilité 1) (1 s)
+ℹ M3 : 30 a.in avec b & 2 pendant l'appui (plus grand écart 1066 ms) ; jauge vue : true ; tir avant le relâchement : 0 ; SHOT au relâchement
+✔ M3 clic gauche maintenu avec le ballon : bit tir (b & 2), jauge de puissance, puis tir au relâchement (9 s)
+ℹ M4 : clic droit → passe ; maintenu face au porteur adverse → pressing ; après relâchement 0 a.in avec pressing (sur 7 envois adversaire au ballon)
+✔ M4 clic droit : passe (b & 4) ; adversaire au ballon : clic droit maintenu = pressing (b & 1024) (8 s)
+ℹ M5 : clic milieu → ["auto"]
+✔ M5 clic milieu : changer de joueur (a.switch auto) (1 s)
+ℹ M6 : distance caméra 6.36 → 6.90 m ; défilement 0 → 0
+✔ M6 molette (zoom) : la caméra s'éloigne, la page ne défile pas (7 s)
+ℹ M10 : bouton précédent → adresse #/arena/play, bit geste true, gestes feint
+✔ M10 bouton « précédent » (souris 4) : pas de navigation, geste technique (3 s)
+✔ M1 (suite) aide masquée 15 s après le début quand la souris est verrouillée (1 s)
+ℹ M7 : Échap du navigateur → menu et pause ; Reprendre → 1 demande(s) de verrouillage, verrouillé true
+✔ M7 Échap du navigateur (verrouillage perdu) : menu et pause au premier appui (B5), Reprendre reverrouille (6 s)
+ℹ M8 après perte de focus : 19 a.in, dont 9 adversaire au ballon et 0 avec pressing
+ℹ M8 après reverrouillage : 18 a.in, dont 4 adversaire au ballon et 0 avec pressing
+✔ M8 bouton droit « coincé » (B8) : perte de focus puis perte du verrouillage — plus de pressing sans bouton enfoncé (14 s)
+ℹ M9 : écran de fin, boutons inactifs true pendant 1682 ms, « Rejouer » activé pendant ce délai : true ; Espace tenu (9 répétitions) puis relâché → phase ended, adresse #/arena/play, écran de fin true
+ℹ M9 : pointeur libéré true, focus initial « 🔄 Rejouer », croix → « 🏠 Retour au menu », clic → #/arena
+✔ M9 fin du match : souris libérée (B3), Espace tenu au sifflet et activation pendant le délai de grâce sans effet, focus sur Rejouer, croix à la manette, vrai clic sur « Retour au menu » (14 s)
+ℹ M12 : .hud-pu (dessus : hud-pu ready) → b & 32 : true ; .hud-mate n°0 (dessus : SPAN) → a.switch [0], contrôlé : true ; ↻ (dessus : linkbtn) → a.drill ["freekick"] ; demandes de verrouillage : 0
+✔ M12 vrais clics au centre de .hud-pu, .hud-mate et « ↻ Rejouer » (souris libre) : le bon élément reçoit le clic (27 s)
+✔ Mise en place : match solo en tactile (844×390, pointer: coarse) (10 s)
+ℹ D1 : stick → direction envoyée ; touchcancel → 5 a.in, dernier mx 0, mz 0
+✔ D1 stick tactile puis touchcancel (B13) : la direction revient à zéro (4 s)
+ℹ D2 : a.in geste mx 0, mz 0.615 → stepover
+✔ D2 deux doigts : stick maintenu + Geste → b & 256 avec une direction non nulle (7 s)
+ℹ accueil : premier focus « ▶ Jouer contre les bots » (contenu principal : true, anneau : true)
+ℹ draft : 8 choix à la manette ; premier : LoAttaquant 84%Loïc🎯 Buteur🧤 (cartes 16 → 15)
+ℹ composition : croix jusqu'à « 🔬 Pression Osmotique », A → stratégie 0 → 1
+ℹ sélecteur segmenté : RB hors du sélecteur (focus ailleurs : true) → option 2 → 2 ; croix jusqu'au sélecteur, RB → 3
+✔ N1 Navigation à la manette : accueil → Labo Tactique (A) → draft complet (croix + A) → composition (stratégie), option segmentée (RB) (51 s)
+ℹ réglages : premier focus « Français » ; sensibilité 1 → 1.1 (enregistrée 1.1) ; « Inverser l'axe vertical » false → true
+ℹ réglages : B → #/
+✔ N2 Navigation à la manette : réglages (croix = focus, gauche / droite = curseur, A = case à cocher, B = retour) (17 s)
+ℹ Réglages, RB hors sélecteur : langue fr → fr (titre « Réglages ») ; en-tête, croix → : Arène › Scientifiques › Vestiaire › Classement › Aide › LISTE=fr › Connexion › Réglages ; langue fr ; liste : A puis ↓ → en (« Settings »), A puis ← quitte la liste : true ; retour fr ; Aide : dérive 0,3 pendant 2 s → défilement 0 px ; poussée 0,9 → 273 px ; lien direct #/leaderboard, B → /?r=1792462619856#/ ; hors match, bouton « précédent » : #/help → #/
+✔ N3 Navigation à la manette : sans effet de bord (RB hors sélecteur, liste des langues, dérive du stick droit, B sur un lien direct, bouton « précédent » hors match) (65 s)
+ℹ P12 manette : geste technique → [1,10] (« B »)
+ℹ P12 souris : geste technique → ["Mouse4"]
+ℹ P12 souris : capture armée puis clic gauche ailleurs → ["Mouse4"], capture annulée
+✔ P12 Réglages : bouton B de la manette et bouton de souris 5 affectés au geste technique, capture annulée par un clic ailleurs (17 s)
+exit 0

@@ -1,0 +1,8 @@
+low tour 1 base : en jeu 3.486 ms GPU / 59.5 i/s / 3.24 ms JS ; 3.402 ms GPU / 60.1 i/s / 2.13 ms JS ; épinglé broadcast 4.406, near 3.113, goal 3.497
+low tour 1 new : en jeu 3.73 ms GPU / 60 i/s / 2.23 ms JS ; 3.806 ms GPU / 60 i/s / 2.03 ms JS ; épinglé broadcast 4.223, near 3.515, goal 3.695
+low tour 2 new : en jeu 4.466 ms GPU / 59.8 i/s / 2.19 ms JS ; 4.198 ms GPU / 60 i/s / 1.98 ms JS ; épinglé broadcast 4.218, near 3.39, goal 3.679
+low tour 2 base : en jeu 3.661 ms GPU / 60 i/s / 2.73 ms JS ; 3.446 ms GPU / 60.1 i/s / 2.67 ms JS ; épinglé broadcast 4.362, near 3.128, goal 3.515
+low tour 3 base : en jeu 3.499 ms GPU / 59.7 i/s / 2.53 ms JS ; 3.539 ms GPU / 60 i/s / 2.65 ms JS ; épinglé broadcast 4.46, near 2.806, goal 3.551
+low tour 3 new : en jeu 3.258 ms GPU / 60 i/s / 2.54 ms JS ; 3.426 ms GPU / 59.9 i/s / 2.27 ms JS ; épinglé broadcast 4.199, near 3.48, goal 3.685
+low : GPU en jeu 3.768 contre 3.493 ms (7.9 %), 60 contre 60 i/s, JS -16.9 % ; épinglé {"broadcast":-4.3,"near":11.8,"goal":4.8} %
+GPU : ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11) ; rapport : C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\render-s6\gpu-ab-final-low\render-gpu-ab.json
