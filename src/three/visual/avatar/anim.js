@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { B } from "./skeleton.js";
 import { clamp, smoothstep, lerp } from "./kit.js";
+import { CELEBRATIONS, CHEERS, DEJECTIONS, STOP_IDLES } from "./celebrations.js";
 
 const TAU = Math.PI * 2;
 const BODY = ["hips", "spine", "chest", "neck", "head", "thighL", "shinL", "footL", "thighR", "shinR", "footR",
@@ -13,17 +14,23 @@ const SMILE = PX + 3, OPEN = PX + 4, BROW = PX + 5, FURROW = PX + 6, SQUINT = PX
 const NCH = PX + 9;
 const THIGH = 0.42, SHIN = 0.417, ANKLE = 0.088, HIP_DROP = 0.05, PELVIS = 0.975;
 
-// Durées internes des gestes (s) si actionT n'est pas piloté
-const DUR = { kick: 0.55, pass: 0.45, header: 0.62, tackle: 0.75, poke: 0.45, dive: 1.0,
+// Durées internes des gestes (s) quand la phase n'est pas pilotée de l'extérieur (aperçu) ; en match, la vue fournit
+// la phase u calée sur le début réel de l'action (render/avatarState.js)
+const DUR = { kick: 0.55, pass: 0.45, header: 0.62, tackle: 0.75, poke: 0.45, dive: 0.9, throw: 0.6,
   // gestes techniques de l'Arène
   roulette: 0.45, feint: 0.35, stepover: 0.35, nutmeg: 0.3, wallpass: 0.35, wallkick: 0.4, cut: 0.3 };
 const ONE_SHOT = new Set(Object.keys(DUR));
+// états en boucle à variante (déterministe quand la vue la fournit)
+const LOOPS = new Set(["celebrate", "stunned", "charge", "press", "cheer", "dejected", "stop", "wall", "hold"]);
+const VARIANTS = { celebrate: CELEBRATIONS.length, cheer: CHEERS.length, dejected: DEJECTIONS.length, stop: STOP_IDLES.length };
 // Poids du regard selon l'état
 const LOOK = { loco: 1, charge: 0.45, kick: 0.25, pass: 0.5, header: 0.1, tackle: 0.25, poke: 0.4, dive: 0.15, celebrate: 0, stunned: 0,
-  roulette: 0.1, feint: 0.5, stepover: 0.4, nutmeg: 0.3, wallpass: 0.5, wallkick: 0.2, cut: 0.4, press: 0.9 };
+  roulette: 0.1, feint: 0.5, stepover: 0.4, nutmeg: 0.3, wallpass: 0.5, wallkick: 0.2, cut: 0.4, press: 0.9,
+  throw: 0.3, hold: 0.6, cheer: 0.15, dejected: 0, stop: 0.7, wall: 0.5 };
 // gestes orientés (côté donné par diveDir : +1 = gauche du joueur)
 const SIDED = new Set(["feint", "stepover", "cut", "wallkick"]);
-export const CELEBRATIONS = ["kneeSlide", "jumpPump", "robot", "dab"];
+export { CELEBRATIONS };
+const ARM_BONES = ["upperArmL", "forearmL", "handL", "upperArmR", "forearmR", "handR"];
 
 // ── Écriture de poses ──
 const rot = (p, b, x, y = 0, z = 0) => { const i = R[b]; p[i] = x; p[i + 1] = y; p[i + 2] = z; };
@@ -67,7 +74,7 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
   const tmpA = new Float32Array(NCH), tmpB = new Float32Array(NCH), tmpK = new Float32Array(NCH);
   const st = {
     sid: "loco", t: 0, fade: 1, fadeDur: 0.15, first: true, clock: Math.random() * 10,
-    phase: 0, speed: 0, sprintW: 0, keeperW: keeper ? 1 : 0, keeper,
+    phase: 0, speed: 0, sprintW: 0, keeperW: keeper ? 1 : 0, keeper, dribW: 0, brakeW: 0,
     act: { t0: 0, ext: false, lastT: 0, u: 0 }, variant: 0, celebN: Math.floor(Math.random() * 4),
     diveDir: 1, side: 1, look: { yaw: 0, pitch: 0, tYaw: 0, tPitch: 0, timer: 2, sacc: 0, saccT: 1, px: 0, py: 0 },
     blink: { next: 2 + Math.random() * 3, t: -1 }, target: null,
@@ -107,8 +114,8 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
     p.fill(0);
     const run = smoothstep(1.8, 4.2, v), mv = 1;
     const amp = clamp(0.24 + 0.095 * v, 0, 0.98) * (1 + 0.08 * spr);
-    const sL = Math.sin(ph), cL = Math.cos(ph);
-    const lean = 0.03 + 0.026 * v + 0.12 * spr;
+    const sL = Math.sin(ph);
+    const lean = 0.03 + 0.026 * v + 0.16 * spr;
     rot(p, "hips", 0.06 * run, -0.13 * amp * sL, 0.03 * amp * sL);
     rot(p, "spine", lean * 0.55, 0.1 * amp * sL, -0.02 * amp * sL);
     rot(p, "chest", lean * 0.45, 0.18 * amp * sL, 0);
@@ -119,12 +126,13 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
       // flexion avant ample, extension arrière limitée (course réelle)
       const flex = amp * (s > 0 ? s : 0.6 * s) + 0.08 * run + p[R.hips];
       const swing = Math.pow(Math.max(0, Math.cos(f + 0.5)), 1.3);
-      const kn = mv * (0.14 + 0.2 * run * Math.max(0, -c) + 0.28 * run * Math.max(0, s) * Math.max(0, s) + (0.35 + 1.05 * run + 0.45 * spr) * swing);
-      leg(p, side, flex, 0.03, 0.08, kn, 0);
+      // sprint : talon plus haut sous la fesse et montée de genou plus franche
+      const kn = mv * (0.14 + 0.2 * run * Math.max(0, -c) + 0.28 * run * Math.max(0, s) * Math.max(0, s) + (0.35 + 1.05 * run + 0.62 * spr) * swing);
+      leg(p, side, flex + 0.1 * spr * swing, 0.03, 0.08, kn, 0);
       flatFoot(p, side, 1 - swing, 0.4 * swing + 0.35 * run * Math.max(0, -s) * Math.max(0, -c));
-      // bras opposés aux jambes
-      const aAmp = amp * (0.7 + 0.45 * run + 0.3 * spr);
-      arm(p, side, -aAmp * s + 0.1 * run, 0.1 + 0.06 * run, 0.12 * run * Math.max(0, -s), 0.3 + 0.85 * run + 0.3 * spr + 0.2 * Math.max(0, -s) * run, 0);
+      // bras opposés aux jambes (plus amples et plus pliés au sprint)
+      const aAmp = amp * (0.7 + 0.45 * run + 0.4 * spr);
+      arm(p, side, -aAmp * s + 0.1 * run, 0.1 + 0.06 * run, 0.12 * run * Math.max(0, -s), 0.3 + 0.85 * run + 0.4 * spr + 0.2 * Math.max(0, -s) * run, 0);
     }
     p[PY] = groundY(p) + run * (0.018 + 0.004 * v) * -Math.cos(2 * ph);
     return p;
@@ -231,22 +239,165 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
     return p;
   }
 
+  // Plongeon du gardien sur toute la durée de l'action (0,9 s) : appel, envol, réception au sol (≈ 0,55 s, fin de
+  // l'envol côté simulation), puis relevé sur un genou avant de reprendre la garde (B1 : plus d'étoiles d'étourdi)
   function poseDive(p, u, d) {
     p.fill(0);
-    const cr = smoothstep(0, 0.12, u) * (1 - smoothstep(0.12, 0.28, u)), fly = smoothstep(0.1, 0.4, u), land = smoothstep(0.55, 0.85, u);
-    rot(p, "hips", 0.15 * cr, 0.1 * d * fly, -d * (1.45 + 0.1 * land) * fly);
-    rot(p, "spine", 0.05, 0, -d * 0.15 * fly); rot(p, "chest", 0, 0, -d * 0.1 * fly);
-    rot(p, "head", -0.05, 0, d * 0.25 * fly);
-    const ab = 0.3 * cr + (2.75 - 0.35 * land) * fly;
-    arm(p, 0, 0.25 * fly + 0.3 * cr, ab, 0, 0.15);
-    arm(p, 1, 0.25 * fly + 0.3 * cr, ab, 0, 0.15);
+    const cr = smoothstep(0, 0.12, u) * (1 - smoothstep(0.12, 0.28, u)), fly = smoothstep(0.1, 0.4, u), land = smoothstep(0.42, 0.64, u);
+    const up = smoothstep(0.72, 1, u), air = fly * (1 - up);
+    rot(p, "hips", 0.15 * cr, 0.1 * d * air, -d * (1.45 + 0.1 * land) * air);
+    rot(p, "spine", 0.05, 0, -d * 0.15 * air); rot(p, "chest", 0, 0, -d * 0.1 * air);
+    rot(p, "head", -0.05, 0, d * 0.25 * air);
+    // bras tendus vers le ballon, ramenés contre le corps à la réception (ballon serré)
+    const ab = 0.3 * cr + (2.75 - 0.55 * land) * air;
+    arm(p, 0, 0.25 * air + 0.3 * cr + 0.35 * land * air, ab, 0, 0.15 + 0.5 * land * air);
+    arm(p, 1, 0.25 * air + 0.3 * cr + 0.35 * land * air, ab, 0, 0.15 + 0.5 * land * air);
     const lead = d > 0 ? 0 : 1;
-    leg(p, lead, 0.35 * cr + 0.1 * fly, 0.12 * fly, 0.1, 0.85 * cr + 0.15 * fly, 0.3 * fly);
-    leg(p, 1 - lead, 0.35 * cr + 0.05 * fly, 0.08 * fly, 0.1, 0.85 * cr + 0.55 * fly, 0.3 * fly);
-    flatFoot(p, 0, 1 - fly); flatFoot(p, 1, 1 - fly);
-    p[PX] = d * (0.55 * fly + 0.22 * land);
-    p[PY] = lerp(groundY(p), lerp(-0.2, -0.68, land), fly);
-    p[OPEN] = 0.8 * fly; p[FURROW] = 0.8; p[SQUINT] = 0.4 * fly;
+    leg(p, lead, 0.35 * cr + 0.1 * air, 0.12 * air, 0.1, 0.85 * cr + 0.15 * air, 0.3 * air);
+    leg(p, 1 - lead, 0.35 * cr + 0.05 * air, 0.08 * air, 0.1, 0.85 * cr + 0.55 * air, 0.3 * air);
+    flatFoot(p, 0, 1 - air); flatFoot(p, 1, 1 - air);
+    if (up > 0) {
+      // relevé : un genou au sol puis accroupi, buste qui se redresse
+      const k = tmpK; k.fill(0);
+      rot(k, "hips", 0.25, 0, 0); rot(k, "spine", 0.3); rot(k, "chest", 0.1); rot(k, "head", -0.2);
+      leg(k, lead, 0.25 + 1.2, 0.15, 0.15, 1.7); leg(k, 1 - lead, 0.25 + 0.2, 0.12, 0.15, 1.75, 0.5);
+      arm(k, 0, 0.5, 0.35, 0, 0.9); arm(k, 1, 0.5, 0.35, 0, 0.9);
+      flatFoot(k, lead);
+      k[PY] = groundY(k) - 0.05;
+      // les jambes se replient d'abord (genoux ramenés), le buste se redresse ensuite
+      const w = up * up, wL = smoothstep(0.7, 0.86, u);
+      const L0 = R.thighL, L1 = R.footR + 3;
+      for (let i = 0; i < PX; i++) p[i] = lerp(p[i], k[i], i >= L0 && i < L1 ? wL : w);
+      p[PY] = lerp(lerp(groundY(p), lerp(-0.2, -0.68, land), fly), k[PY], w);
+      // pieds jamais sous le sol pendant le relevé (corps encore incliné : extension verticale réduite par le roulis)
+      p[PY] = Math.max(p[PY], (groundY(p) + PELVIS) * Math.cos(p[R.hips + 2]) - PELVIS);
+    } else p[PY] = lerp(groundY(p), lerp(-0.2, -0.68, land), fly);
+    p[PX] = d * (0.55 * fly + 0.22 * land) * (1 - up);
+    p[OPEN] = 0.8 * air; p[FURROW] = 0.8; p[SQUINT] = 0.4 * air;
+    return p;
+  }
+
+  // ── Ballon en main du gardien, relance à la main ──
+  // bras serrant le ballon contre la poitrine (mélangés par-dessus la course)
+  function holdArms(p, w = 1) {
+    const k = tmpK; k.fill(0);
+    arm(k, 0, 1.05, 0.12, 0.42, 1.55, 0.2); arm(k, 1, 1.05, 0.12, 0.42, 1.55, 0.2);
+    for (const n of ARM_BONES) { const i = R[n]; for (let c = 0; c < 3; c++) p[i + c] = lerp(p[i + c], k[i + c], w); }
+    p[R.head] += 0.12 * w;
+  }
+  // relance à la main : bras droit armé derrière la tête, pas en avant du pied gauche, bras fouetté (lâcher à u≈0,5)
+  function poseThrow(p, u) {
+    p.fill(0);
+    const back = smoothstep(0, 0.35, u), whip = smoothstep(0.35, 0.52, u), fol = smoothstep(0.5, 0.8, u), keep = 1 - smoothstep(0.8, 1, u);
+    rot(p, "hips", 0.04 + 0.1 * whip * keep, (-0.35 * back + 0.6 * whip) * keep, 0);
+    rot(p, "spine", (-0.12 * back + 0.3 * whip + 0.1 * fol) * keep + 0.04, 0, 0);
+    rot(p, "chest", 0, (-0.4 * back + 0.75 * whip) * keep, 0);
+    rot(p, "head", 0.08, (0.3 * back - 0.3 * whip) * keep, 0);
+    arm(p, 1, (lerp(lerp(1.05, 3.1, back), 1.25, whip) - 0.7 * fol) * keep + 0.1, 0.25, 0, (lerp(lerp(1.55, 1.85, back), 0.15, whip) + 0.2 * fol) * keep + 0.25);
+    arm(p, 0, (0.45 + 0.85 * back - 0.75 * whip) * keep + 0.1, 0.3, 0, 0.3);
+    leg(p, 0, (0.45 * back - 0.1 * whip) * keep + 0.05, 0.08, 0.1, 0.25 * keep + 0.05);
+    leg(p, 1, (-0.25 * whip) * keep + 0.05, 0.06, 0.1, 0.3 * whip * keep + 0.08, 0.3 * whip * keep);
+    flatFoot(p, 0);
+    p[PY] = groundY(p);
+    p[FURROW] = 0.6 * keep; p[OPEN] = 0.4 * whip * keep;
+    return p;
+  }
+
+  // ── Joie collective, abattement, attentes d'arrêt de jeu ──
+  function poseCheer(p, t, v) {
+    p.fill(0);
+    const name = CHEERS[v % CHEERS.length];
+    if (name === "applaud") {
+      const clap = 0.5 + 0.5 * Math.sin(t * 13), b = Math.abs(Math.sin(t * 6.5));
+      arm(p, 0, 1.05, 0.25, 0.3 + 0.32 * clap, 1.2); arm(p, 1, 1.05, 0.25, 0.3 + 0.32 * clap, 1.2);
+      leg(p, 0, 0.12 + 0.1 * b, 0.1, 0.12, 0.18 + 0.2 * b); leg(p, 1, 0.12 + 0.1 * b, 0.1, 0.12, 0.18 + 0.2 * b);
+      rot(p, "spine", 0.04); rot(p, "head", -0.1);
+      flatFoot(p, 0); flatFoot(p, 1);
+      p[PY] = groundY(p);
+      p[SMILE] = 1; p[OPEN] = 0.35; p[SQUINT] = 0.4;
+    } else if (name === "armsUp") {
+      const ph = (t / 0.75) * TAU, j = Math.max(0, Math.sin(ph)), c = Math.max(0, -Math.sin(ph));
+      arm(p, 0, 2.75 + 0.12 * Math.sin(ph * 2), 0.38, 0, 0.3); arm(p, 1, 2.75 - 0.12 * Math.sin(ph * 2), 0.38, 0, 0.3);
+      leg(p, 0, 0.18 + 0.3 * j + 0.22 * c, 0.08, 0.1, 0.22 + 0.75 * j + 0.5 * c, 0.4 * j);
+      leg(p, 1, 0.18 + 0.3 * j + 0.22 * c, 0.08, 0.1, 0.22 + 0.75 * j + 0.5 * c, 0.4 * j);
+      rot(p, "spine", -0.08 * j); rot(p, "head", -0.3);
+      flatFoot(p, 0, 1 - j); flatFoot(p, 1, 1 - j);
+      p[PY] = groundY(p) + 0.26 * j;
+      p[SMILE] = 1; p[OPEN] = 0.5 + 0.4 * j; p[SQUINT] = 0.5;
+    } else {
+      const pump = Math.max(0, Math.sin(t * 8));
+      arm(p, 1, 1.55 + 0.95 * pump, 0.3, 0, 2.0 - 0.9 * pump); arm(p, 0, 0.3, 0.35, 0, 1.4);
+      rot(p, "spine", -0.1); rot(p, "chest", 0, 0.12, 0); rot(p, "head", -0.18);
+      leg(p, 0, 0.2, 0.14, 0.15, 0.3); leg(p, 1, 0.1, 0.14, 0.15, 0.25);
+      flatFoot(p, 0); flatFoot(p, 1);
+      p[PY] = groundY(p);
+      p[OPEN] = 1; p[FURROW] = 0.6;
+    }
+    return p;
+  }
+  function handsOnKnees(p, t, depth = 1) {
+    const br = Math.sin(t * 3.1);
+    rot(p, "hips", 0.45 * depth, 0, 0); rot(p, "spine", 0.3 * depth + 0.03 * br); rot(p, "chest", 0.1 * depth + 0.03 * br);
+    rot(p, "neck", -0.2 * depth); rot(p, "head", -0.25 * depth);
+    leg(p, 0, 0.45 * depth + 0.25, 0.12, 0.12, 0.45); leg(p, 1, 0.45 * depth + 0.25, 0.12, 0.12, 0.45);
+    arm(p, 0, 0.75, 0.18, 0.1, 0.15); arm(p, 1, 0.75, 0.18, 0.1, 0.15);
+    flatFoot(p, 0); flatFoot(p, 1);
+    p[PY] = groundY(p) + 0.006 * br;
+  }
+  function poseDejected(p, t, v) {
+    p.fill(0);
+    const name = DEJECTIONS[v % DEJECTIONS.length], sw = Math.sin(t * 0.7);
+    if (name === "handsOnHead") {
+      arm(p, 0, 2.2, 0.95, 0.15, 2.35); arm(p, 1, 2.2, 0.95, 0.15, 2.35);
+      rot(p, "hips", 0, 0.05 * sw, 0); rot(p, "spine", 0.04); rot(p, "head", -0.22 + 0.05 * sw, 0.12 * sw, 0);
+      leg(p, 0, 0.04, 0.08, 0.12, 0.08); leg(p, 1, 0.04, 0.08, 0.12, 0.08 + 0.1 * Math.max(0, sw));
+      flatFoot(p, 0); flatFoot(p, 1);
+      p[PY] = groundY(p);
+      p[BROW] = 0.9; p[OPEN] = 0.5;
+    } else if (name === "handsOnKnees") {
+      handsOnKnees(p, t);
+      p[BROW] = 0.6; p[FURROW] = 0.3;
+    } else if (name === "crouch") {
+      rot(p, "hips", 0.35); rot(p, "spine", 0.45); rot(p, "chest", 0.1); rot(p, "head", 0.45 + 0.05 * sw);
+      leg(p, 0, 0.35 + 1.25, 0.18, 0.15, 2.3); leg(p, 1, 0.35 + 1.25, 0.18, 0.15, 2.3);
+      arm(p, 0, 0.8, 0.25, 0.1, 1.0); arm(p, 1, 0.8, 0.25, 0.1, 1.0);
+      flatFoot(p, 0); flatFoot(p, 1);
+      p[PY] = groundY(p);
+      p[BROW] = 0.7; p[FURROW] = 0.4;
+    } else {
+      // à genoux (gardien battu) : un genou au sol, tête basse
+      rot(p, "hips", 0.05); rot(p, "spine", 0.25); rot(p, "chest", 0.05); rot(p, "head", 0.5 + 0.04 * sw);
+      leg(p, 0, 0.0, 0.06, 0.1, 1.65, 0.6); leg(p, 1, 1.45, 0.1, 0.12, 1.5);
+      arm(p, 1, 0.6, 0.2, 0, 0.6); arm(p, 0, 0.1, 0.12, 0, 0.25);
+      flatFoot(p, 1);
+      p[PY] = groundY(p) - 0.06;
+      p[BROW] = 0.8; p[FURROW] = 0.5;
+    }
+    return p;
+  }
+  function poseStop(p, t, v) {
+    p.fill(0);
+    if (STOP_IDLES[v % STOP_IDLES.length] === "handsOnKnees") { handsOnKnees(p, t, 0.8); return p; }
+    // mains sur les hanches, appui qui bascule doucement d'une jambe à l'autre
+    const sw = Math.sin(t * 0.5), br = Math.sin(t * 2.1);
+    rot(p, "hips", 0.02, 0.06 * sw, 0.04 * sw); p[PX] = 0.02 * sw;
+    leg(p, 0, 0.02, 0.12, 0.15, 0.05 + 0.18 * Math.max(0, -sw)); leg(p, 1, 0.02, 0.12, 0.15, 0.05 + 0.18 * Math.max(0, sw));
+    rot(p, "spine", 0.0, -0.03 * sw, -0.04 * sw); rot(p, "chest", 0.02 * br, 0, 0); rot(p, "head", 0.05, 0.1 * Math.sin(t * 0.37), 0);
+    arm(p, 0, -0.25, 0.85, 0.5, 1.7, 0.15); arm(p, 1, -0.25, 0.85, 0.5, 1.7, 0.15);
+    flatFoot(p, 0); flatFoot(p, 1);
+    p[PY] = groundY(p) + 0.003 * br;
+    return p;
+  }
+  // mur sur coup franc : pieds serrés, légère flexion, mains croisées devant soi, petits rebonds
+  function poseWall(p, t) {
+    p.fill(0);
+    const b = Math.sin(t * 5.2);
+    rot(p, "hips", 0.08); rot(p, "spine", 0.06); rot(p, "head", 0.12);
+    leg(p, 0, 0.2, 0.03, 0.05, 0.28 + 0.04 * b); leg(p, 1, 0.2, 0.03, 0.05, 0.28 - 0.04 * b);
+    arm(p, 0, 0.32, -0.12, 0.55, 0.55); arm(p, 1, 0.32, -0.12, 0.55, 0.55);
+    flatFoot(p, 0); flatFoot(p, 1);
+    p[PY] = groundY(p) + 0.006 * Math.abs(b);
+    p[FURROW] = 0.7; p[SQUINT] = 0.3;
     return p;
   }
 
@@ -436,30 +587,80 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
   const _v = new THREE.Vector3(), _m = new THREE.Matrix4();
   function stateOf(action) {
     if (action === "run" || action === "sprint" || action === "idle" || action === "keeperReady" || !action) return "loco";
-    if (action === "celebrate" || action === "stunned" || action === "charge" || action === "press" || ONE_SHOT.has(action)) return action;
+    if (LOOPS.has(action) || ONE_SHOT.has(action)) return action;
     return "loco";
   }
   function fadeFor(prev, next) {
     if (next === "kick" && prev === "charge") return 0.05;
-    if (next === "dive" || next === "tackle" || next === "roulette" || next === "cut" || next === "nutmeg") return 0.08;
+    if (next === "throw" && prev === "hold") return 0.08;
+    if (next === "dive" || next === "tackle" || next === "roulette" || next === "cut" || next === "nutmeg" || next === "poke") return 0.08;
     if (prev === "roulette" || prev === "wallkick") return 0.14;
-    if (prev === "dive" || prev === "tackle" || (prev === "celebrate" && CELEBRATIONS[st.variant] === "kneeSlide")) return 0.35;
-    if (next === "celebrate") return 0.2;
+    if (prev === "dive" || prev === "tackle" || prev === "dejected" || (prev === "celebrate" && CELEBRATIONS[st.variant] === "kneeSlide")) return 0.35;
+    if (next === "celebrate" || next === "cheer" || next === "dejected" || next === "hold") return 0.2;
+    if (next === "stop" || next === "wall") return 0.3;
     return 0.15;
   }
 
-  function update({ speed = 0, action = "idle", actionT = 0, diveDir = 1, variant } = {}, dt = 1 / 60) {
-    dt = clamp(dt || 0, 0, 0.1);
+  // course / attente (+ garde du gardien), inclinaison dans les virages, accélération / freinage, conduite de balle
+  function locoPose(p, t, v, dt) {
+    const mv = smoothstep(0.15, 1.1, v);
+    poseIdle(tmpA, t, st.keeperW);
+    if (mv > 0) {
+      poseMove(tmpB, Math.max(v, 0.6), st.sprintW, st.phase);
+      for (let i = 0; i < NCH; i++) p[i] = lerp(tmpA[i], tmpB[i], mv);
+    } else p.set(tmpA);
+    if (st.sprintW > 0.3) { p[FURROW] = 0.5 * st.sprintW; p[OPEN] = 0.3 * st.sprintW; }
+    if (mv <= 0) return;
+    // virage : roulis vers l'intérieur ∝ vitesse angulaire × vitesse, buste et tête qui devancent la trajectoire
+    const yr = clamp(st.yawRate, -8, 8), bank = clamp(-yr * v * 0.02, -0.3, 0.3) * mv;
+    p[R.hips + 2] += bank * 0.45; p[R.spine + 2] += bank * 0.35; p[R.chest + 2] += bank * 0.2;
+    p[R.chest + 1] += clamp(yr * 0.05, -0.22, 0.22) * mv; p[R.head + 1] += clamp(yr * 0.07, -0.32, 0.32) * mv;
+    // accélération : buste penché en avant ; freinage brusque : appuis plantés, buste en arrière, bras écartés
+    const acc = clamp(st.accF, -40, 40);
+    p[R.spine] += clamp(acc * 0.01, -0.12, 0.16) * mv;
+    st.brakeW += (smoothstep(9, 22, -acc) * smoothstep(1.2, 3, v) - st.brakeW) * (1 - Math.exp(-dt * 10));
+    if (st.brakeW > 0.01) {
+      const w = st.brakeW;
+      p[R.spine] -= 0.3 * w; p[R.chest] -= 0.08 * w; p[R.hips] -= 0.06 * w;
+      for (const s of ["shinL", "shinR"]) p[R[s]] += 0.35 * w;
+      for (const s of ["upperArmL", "upperArmR"]) p[R[s] + 2] += (s === "upperArmL" ? 0.35 : -0.35) * w;
+      p[FURROW] = Math.max(p[FURROW], 0.5 * w);
+      p[PY] -= 0.05 * w;
+    }
+    // conduite de balle : petite touche de l'extérieur du pied droit une foulée sur deux, regard vers le ballon
+    if (st.dribW > 0.01) {
+      const f = st.phase + Math.PI, d = Math.atan2(Math.sin(f - 1.9), Math.cos(f - 1.9));
+      const pulse = Math.exp((-d * d) / 0.18) * st.dribW * mv;
+      p[R.footR] += 0.35 * pulse; p[R.shinR] -= 0.15 * pulse; p[R.thighR + 1] -= 0.12 * pulse;
+      p[R.head] += 0.16 * st.dribW * mv; p[R.neck] += 0.05 * st.dribW * mv;
+    }
+  }
+
+  /**
+   * @param {object} s
+   * @param {number} [s.speed]      vitesse (m/s)
+   * @param {string} [s.action]     état (idle, run, sprint, kick, pass, poke, tackle, dive, throw, hold, gestes…)
+   * @param {number} [s.u]          phase 0..1 d'un geste pilotée de l'extérieur (calée sur la simulation)
+   * @param {number} [s.actionT]    charge du tir (état charge) ; ancienne phase pilotée si u est absent
+   * @param {number} [s.diveDir]    côté (+1 = gauche du joueur)
+   * @param {number} [s.variant]    variante des états en boucle (célébration…) ; celebrateSeed accepté (B3)
+   * @param {boolean} [s.dribble]   porteur du ballon en course (couche de conduite de balle)
+   * @param {number} dt  pas (s) ; jusqu'à 0,25 s accepté pour garder la foulée calée sur le déplacement réel (B11)
+   */
+  function update({ speed = 0, action = "idle", actionT = 0, u: uIn, diveDir = 1, variant, celebrateSeed, dribble = false } = {}, dt = 1 / 60) {
+    dt = clamp(dt || 0, 0, 0.25);
     st.clock += dt;
-    const t = st.clock, sid = stateOf(action), aT = clamp(+actionT || 0, 0, 1);
-    // changement d'état (ou relance d'un geste)
-    const restart = ONE_SHOT.has(sid) && sid === st.sid && st.act.ext && aT < st.act.lastT - 0.3;
+    if (variant == null) variant = celebrateSeed;
+    const t = st.clock, sid = stateOf(action), drive = Number.isFinite(uIn), aT = clamp(drive ? +uIn : +actionT || 0, 0, 1);
+    // changement d'état (ou relance d'un geste : phase pilotée qui revient en arrière)
+    const restart = ONE_SHOT.has(sid) && sid === st.sid && (st.act.ext || drive) && aT < st.act.lastT - 0.3;
     if (sid !== st.sid || restart || st.first) {
       if (!st.first) from.set(base); // pose avant couches additives (regard)
       const prev = st.sid;
       st.sid = sid; st.t = 0; st.fade = st.first ? 1 : 0; st.fadeDur = fadeFor(prev, sid);
-      st.act = { t0: aT, ext: false, lastT: aT, u: 0 };
-      if (sid === "celebrate") st.variant = Number.isInteger(variant) ? Math.abs(variant) % CELEBRATIONS.length : (st.celebN++ + Math.floor(Math.random() * 3)) % CELEBRATIONS.length;
+      st.act = { t0: aT, ext: drive, lastT: aT, u: 0 };
+      const nv = VARIANTS[sid];
+      if (nv) st.variant = Number.isInteger(variant) ? Math.abs(variant) % nv : sid === "celebrate" ? (st.celebN++ + Math.floor(Math.random() * 3)) % nv : 0;
       if (sid === "dive") st.diveDir = diveDir >= 0 ? 1 : -1;
       if (SIDED.has(sid)) st.side = diveDir >= 0 ? 1 : -1;
     }
@@ -468,26 +669,25 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
     st.act.lastT = aT;
     const u = ONE_SHOT.has(sid) ? (st.act.ext ? aT : clamp(st.t / DUR[sid], 0, 1)) : aT;
 
-    // locomotion : phase calée sur la distance parcourue (foulée ~1,9 m à 7 m/s)
+    // locomotion : phase calée sur la distance parcourue. Au-delà de ~8 m/s l'amplitude des jambes sature : la foulée
+    // est plafonnée et la cadence monte (jusqu'à 5 pas/s) pour que le pied d'appui ne glisse pas jusqu'à ~10,5 m/s
     const v = clamp(speed || 0, 0, 12);
     st.speed = v;
     st.sprintW += ((action === "sprint" ? 1 : 0) - st.sprintW) * (1 - Math.exp(-dt * 6));
+    st.dribW += ((dribble && v > 0.4 && sid === "loco" ? 1 : 0) - st.dribW) * (1 - Math.exp(-dt * 6));
     const wantKeeper = (st.keeper && v < 1.2) || action === "keeperReady" ? 1 : 0;
     st.keeperW += (wantKeeper - st.keeperW) * (1 - Math.exp(-dt * 5));
-    const stride = 0.5 + 0.2 * v, cadence = Math.min(3.9, v / stride);
+    const stride = 0.5 + 0.2 * Math.min(v, 7.9 + 0.6 * st.sprintW), cadence = Math.min(5, v / stride);
     st.phase = (st.phase + dt * cadence * Math.PI) % TAU;
 
     switch (sid) {
-      case "loco": {
-        const mv = smoothstep(0.15, 1.1, v);
-        poseIdle(tmpA, t, st.keeperW);
-        if (mv > 0) {
-          poseMove(tmpB, Math.max(v, 0.6), st.sprintW, st.phase);
-          for (let i = 0; i < NCH; i++) live[i] = lerp(tmpA[i], tmpB[i], mv);
-        } else live.set(tmpA);
-        if (st.sprintW > 0.3) { live[FURROW] = 0.5 * st.sprintW; live[OPEN] = 0.3 * st.sprintW; }
-        break;
-      }
+      case "loco": locoPose(live, t, v, dt); break;
+      case "hold": locoPose(live, t, v, dt); holdArms(live, 1); break;
+      case "throw": poseThrow(live, u); break;
+      case "cheer": poseCheer(live, st.t, st.variant); break;
+      case "dejected": poseDejected(live, st.t, st.variant); break;
+      case "stop": poseStop(live, t, st.variant); break;
+      case "wall": poseWall(live, t); break;
       case "charge": poseCharge(live, aT); break;
       case "kick": poseKick(live, u); break;
       case "pass": posePass(live, u); break;
@@ -605,7 +805,7 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
 
   // Ressort amorti 2 axes (sous-pas pour la stabilité)
   function spring(s, tx, tz, k, c, dt, lim) {
-    const n = 2, h = dt / n;
+    const n = Math.max(2, Math.ceil(dt / 0.012)), h = dt / n; // sous-pas : stable même avec un pas de 0,25 s
     for (let i = 0; i < n; i++) {
       s.vx += (k * (tx - s.x) - c * s.vx) * h; s.x += s.vx * h;
       s.vz += (k * (tz - s.z) - c * s.vz) * h; s.z += s.vz * h;
@@ -680,6 +880,9 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
     setTarget(v) { st.target = v ? (st.target || new THREE.Vector3()).copy(v) : null; },
     get state() { return st.sid; },
     get variant() { return st.variant; },
+    /** phase de la foulée (rad) : synchronise la conduite de balle (render/ballChoreo.js) */
+    get gaitPhase() { return st.phase; },
+    get dribbleWeight() { return st.dribW; },
     pose: out,
   };
 }

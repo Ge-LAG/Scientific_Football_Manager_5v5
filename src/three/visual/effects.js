@@ -35,7 +35,7 @@ export function createEffects(scene, { quality = "high" } = {}) {
   const root = new THREE.Group();
   root.name = "effects";
   scene.add(root);
-  const _c = new THREE.Color(), _c2 = new THREE.Color();
+  const _c = new THREE.Color(), _c2 = new THREE.Color(), _m4 = new THREE.Matrix4();
   const disposables = [];
 
   // ── Particules lumineuses (Points additifs) ──
@@ -217,28 +217,26 @@ export function createEffects(scene, { quality = "high" } = {}) {
     stAny = true; streamerMesh.visible = true;
   }
 
-  // ── Ondes au sol ──
+  // ── Ondes au sol : une réserve instanciée (1 appel de dessin pour toutes les ondes, budget A6) ; l'opacité est
+  // portée par la couleur d'instance (mélange additif : couleur × opacité équivaut à l'opacité du matériau) ──
   const RING_N = 12;
   const ringGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-  const rings = Array.from({ length: RING_N }, () => {
-    const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({
-      map: ringTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    }));
-    m.visible = false;
-    m.renderOrder = 6;
-    root.add(m);
-    return { m, t: 0, dur: 1, radius: 1 };
-  });
-  disposables.push(ringGeo, ...rings.map(r => r.m.material));
+  const ringMat = new THREE.MeshBasicMaterial({ map: ringTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const ringMesh = new THREE.InstancedMesh(ringGeo, ringMat, RING_N);
+  ringMesh.name = "fxRings"; ringMesh.renderOrder = 6; ringMesh.frustumCulled = false; ringMesh.visible = false;
+  const ZERO4 = new THREE.Matrix4().makeScale(0, 0, 0);
+  for (let i = 0; i < RING_N; i++) { ringMesh.setMatrixAt(i, ZERO4); ringMesh.setColorAt(i, _c.set(0x000000)); }
+  root.add(ringMesh);
+  const rings = Array.from({ length: RING_N }, () => ({ on: false, t: 0, dur: 1, radius: 1, x: 0, y: 0, z: 0, col: new THREE.Color() }));
+  disposables.push(ringGeo, ringMat);
   let ringCursor = 0;
   function ring(pos, colorHex = "#ffffff", { radius = 3, duration = 0.6, bright = 1.5 } = {}) {
     const r = rings[ringCursor];
     ringCursor = (ringCursor + 1) % RING_N;
-    r.m.position.set(pos.x, Math.max(0.03, pos.y < 0.5 ? 0.03 : pos.y), pos.z);
-    r.m.material.color.set(colorHex).multiplyScalar(bright);
+    r.x = pos.x; r.y = Math.max(0.03, pos.y < 0.5 ? 0.03 : pos.y); r.z = pos.z;
+    r.col.set(colorHex).multiplyScalar(bright);
     r.t = 0; r.dur = Math.max(0.05, duration); r.radius = radius;
-    r.m.visible = true;
-    r.m.scale.setScalar(0.01);
+    r.on = true; ringMesh.visible = true;
   }
 
   // ── Dôme de choc (Fresnel additif) ──
@@ -265,7 +263,7 @@ export function createEffects(scene, { quality = "high" } = {}) {
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`,
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true,
     });
     const m = new THREE.Mesh(domeGeo, mat);
     m.visible = false; m.renderOrder = 7;
@@ -319,24 +317,50 @@ export function createEffects(scene, { quality = "high" } = {}) {
     dAny = true;
   }
 
-  // ── Flashs (sprites) ──
+  // ── Flashs : panneaux face caméra instanciés (1 appel pour toute la réserve au lieu d'un sprite chacun, budget A6 :
+  // un but en déclenche plusieurs à la fois) ; opacité portée par la couleur d'instance (mélange additif) ──
   const FLASH_N = 8;
-  const flashes = Array.from({ length: FLASH_N }, () => {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    s.visible = false;
-    s.renderOrder = 9;
-    root.add(s);
-    return { s, t: 0, dur: 0.3, size: 1 };
+  const flashGeo = new THREE.PlaneGeometry(1, 1);
+  const flashMat = new THREE.ShaderMaterial({
+    uniforms: { uMap: { value: glowTexture() } },
+    vertexShader: /* glsl */`
+      varying vec2 vUv; varying vec3 vCol;
+      void main() {
+        vec3 c = instanceMatrix[3].xyz; float s = length(instanceMatrix[0].xyz);
+        vec4 mv = modelViewMatrix * vec4(c, 1.0);
+        mv.xy += position.xy * s;
+        gl_Position = projectionMatrix * mv;
+        vUv = uv;
+        #ifdef USE_INSTANCING_COLOR
+          vCol = instanceColor;
+        #else
+          vCol = vec3(1.0);
+        #endif
+      }`,
+    fragmentShader: /* glsl */`
+      uniform sampler2D uMap; varying vec2 vUv; varying vec3 vCol;
+      void main() {
+        vec4 t = texture2D(uMap, vUv);
+        gl_FragColor = vec4(vCol * t.rgb, t.a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   });
-  disposables.push(...flashes.map(f => f.s.material));
+  const flashMesh = new THREE.InstancedMesh(flashGeo, flashMat, FLASH_N);
+  flashMesh.name = "fxFlashes"; flashMesh.renderOrder = 9; flashMesh.frustumCulled = false; flashMesh.visible = false;
+  for (let i = 0; i < FLASH_N; i++) { flashMesh.setMatrixAt(i, ZERO4); flashMesh.setColorAt(i, _c.set(0x000000)); }
+  root.add(flashMesh);
+  const flashes = Array.from({ length: FLASH_N }, () => ({ on: false, t: 0, dur: 0.3, size: 1, x: 0, y: 0, z: 0, col: new THREE.Color() }));
+  disposables.push(flashGeo, flashMat);
   let flashCursor = 0;
   function flash(pos, colorHex, size, dur, bright = 1.6) {
     const f = flashes[flashCursor];
     flashCursor = (flashCursor + 1) % FLASH_N;
-    f.s.position.set(pos.x, pos.y, pos.z);
-    f.s.material.color.set(colorHex).multiplyScalar(bright);
+    f.x = pos.x; f.y = pos.y; f.z = pos.z;
+    f.col.set(colorHex).multiplyScalar(bright);
     f.t = 0; f.dur = dur; f.size = size;
-    f.s.visible = true;
+    f.on = true; flashMesh.visible = true;
   }
 
   // ── Lignes de vitesse (option, style manga) : quads radiaux collés à la caméra ──
@@ -607,15 +631,24 @@ export function createEffects(scene, { quality = "high" } = {}) {
       dGeo.attributes.aSize.needsUpdate = true;
       dAny = any;
     }
+    // pools vides : non soumis au rendu (B15, 4 appels de dessin économisés au repos)
+    points.visible = pAlive > 0; sparkLines.visible = sAny; confetti.visible = cAny; dustPts.visible = dAny;
 
-    for (const r of rings) {
-      if (!r.m.visible) continue;
-      r.t += dt;
-      const k = r.t / r.dur;
-      if (k >= 1) { r.m.visible = false; continue; }
-      const e = 1 - Math.pow(1 - k, 3);
-      r.m.scale.setScalar(Math.max(0.01, r.radius * e));
-      r.m.material.opacity = 1 - k;
+    if (ringMesh.visible) {
+      let anyRing = false;
+      for (let i = 0; i < RING_N; i++) {
+        const r = rings[i];
+        if (!r.on) continue;
+        r.t += dt;
+        const k = r.t / r.dur;
+        if (k >= 1) { r.on = false; ringMesh.setMatrixAt(i, ZERO4); continue; }
+        anyRing = true;
+        const s = Math.max(0.01, r.radius * (1 - Math.pow(1 - k, 3)));
+        ringMesh.setMatrixAt(i, _m4.makeScale(s, s, s).setPosition(r.x, r.y, r.z));
+        ringMesh.setColorAt(i, _c.copy(r.col).multiplyScalar(1 - k));
+      }
+      ringMesh.instanceMatrix.needsUpdate = true; ringMesh.instanceColor.needsUpdate = true;
+      ringMesh.visible = anyRing;
     }
     for (const d of domes) {
       if (!d.m.visible) continue;
@@ -626,13 +659,21 @@ export function createEffects(scene, { quality = "high" } = {}) {
       d.m.scale.set(d.radius * e, d.radius * e * 0.7, d.radius * e);
       d.m.material.uniforms.uAlpha.value = (1 - k) * (1 - k);
     }
-    for (const f of flashes) {
-      if (!f.s.visible) continue;
-      f.t += dt;
-      const k = f.t / f.dur;
-      if (k >= 1) { f.s.visible = false; continue; }
-      f.s.scale.setScalar(f.size * (0.6 + 0.4 * k));
-      f.s.material.opacity = 1 - k;
+    if (flashMesh.visible) {
+      let anyFlash = false;
+      for (let i = 0; i < FLASH_N; i++) {
+        const f = flashes[i];
+        if (!f.on) continue;
+        f.t += dt;
+        const k = f.t / f.dur;
+        if (k >= 1) { f.on = false; flashMesh.setMatrixAt(i, ZERO4); continue; }
+        anyFlash = true;
+        const sz = f.size * (0.6 + 0.4 * k);
+        flashMesh.setMatrixAt(i, _m4.makeScale(sz, sz, sz).setPosition(f.x, f.y, f.z));
+        flashMesh.setColorAt(i, _c.copy(f.col).multiplyScalar(1 - k));
+      }
+      flashMesh.instanceMatrix.needsUpdate = true; flashMesh.instanceColor.needsUpdate = true;
+      flashMesh.visible = anyFlash;
     }
 
     // lignes de vitesse : suivent la caméra fournie
@@ -655,7 +696,7 @@ export function createEffects(scene, { quality = "high" } = {}) {
   function dispose() {
     scene.remove(root);
     for (const d of disposables) d.dispose();
-    confetti.dispose();
+    confetti.dispose(); ringMesh.dispose(); flashMesh.dispose();
   }
 
   return {

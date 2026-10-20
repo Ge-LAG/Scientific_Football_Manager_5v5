@@ -1,14 +1,57 @@
 // Ballon « labo » : panneaux blancs, pentagones marine à liseré lumineux, coutures en creux (normal map),
 // vernis (clearcoat) en haute qualité ; rotation physique tirée du déplacement réel (roulement au sol, effet
 // conservé en l'air), écrasement au rebond, traînée + flou de mouvement étiré à grande vitesse, ombre douce, halo.
+// Traînée (A5) : bande unique tournée vers la caméra, effilée, dégradé et stries défilantes, couleur selon le type de
+// frappe (enveloppée dorée, puissante rouge-orangé, passe parfaite cyan : render/trailStyle.js) ; deux fois plus
+// longue pendant le ralenti.
 import * as THREE from "three";
 import { makeCanvas, canvasTexture, cached, glowTexture, shadowTexture, clamp, smooth } from "./util.js";
 import { normLevel, atLeast } from "../render/quality.js";
+import { TRAIL_STYLES, createTrailStyler } from "../render/trailStyle.js";
 
 const VIS_R = 0.16;   // rayon affiché
 const PHYS_R = 0.11;  // rayon physique (position reçue = centre physique)
-const TRAIL_N = 22;   // points de traînée
-const TRAIL_STEP = 0.14;
+export const TRAIL_N = 24;   // points de traînée (bande de 2 × TRAIL_N sommets, 2 × (TRAIL_N − 1) triangles)
+const HIST_MAX = 64;         // positions récentes conservées (une par image)
+
+// Bande tournée vers la caméra : chaque point est dupliqué (aSide = ±1) et écarté perpendiculairement à la fois à la
+// trajectoire (aDir) et à la direction de la caméra, dans le shader (juste pour toutes les caméras et passes).
+const TRAIL_VS = /* glsl */`
+  attribute vec3 aDir; attribute float aSide; attribute float aU;
+  uniform float uWidth;
+  varying vec2 vUv;
+  void main() {
+    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vec3 toCam = normalize(cameraPosition - wp.xyz);
+    vec3 sd = cross(aDir, toCam);
+    float l = length(sd);
+    sd = l > 1e-4 ? sd / l : vec3(0.0, 1.0, 0.0);
+    float taper = 1.0 - aU;
+    wp.xyz += sd * aSide * uWidth * pow(taper, 0.75);
+    vUv = vec2(aU, aSide);
+    gl_Position = projectionMatrix * viewMatrix * wp;
+  }`;
+const TRAIL_FS = /* glsl */`
+  uniform vec3 uColor; uniform float uIntensity, uTime, uNoise, uSpiral, uHot;
+  varying vec2 vUv;
+  float th21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float tNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(th21(i), th21(i + vec2(1.0, 0.0)), f.x), mix(th21(i + vec2(0.0, 1.0)), th21(i + vec2(1.0, 1.0)), f.x), f.y);
+  }
+  void main() {
+    float u = vUv.x, v = vUv.y;
+    float core = exp(-v * v * 3.2);            // cœur lumineux, bords doux
+    float len = pow(1.0 - u, 1.35);            // dégradé de la tête vers la queue
+    float n = tNoise(vec2(u * 11.0 - uTime * 7.5, v * 1.6 + 3.0));
+    float streak = mix(1.0, 0.4 + 1.2 * n, uNoise);                                       // stries qui défilent
+    float spiral = mix(1.0, 0.3 + 0.95 * (0.5 + 0.5 * sin(u * 44.0 - uTime * 17.0 + v * 2.8)), uSpiral); // torsade
+    float a = uIntensity * core * len;
+    vec3 col = uColor * a * streak * spiral + vec3(1.0) * uHot * pow(core, 6.0) * len * len * uIntensity;
+    gl_FragColor = vec4(col, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
 const RIM = new THREE.Color("#00F0FF");
 const WHITE = new THREE.Color(1, 1, 1);
 
@@ -119,42 +162,88 @@ export function createBall({ quality = "high" } = {}) {
   smear.visible = false; smear.renderOrder = 4;
   trail.add(smear);
 
-  // ruban croisé (horizontal + vertical) en dégradé additif
+  // traînée : une bande (2 sommets par point) tournée vers la caméra dans le shader ; les points sont rééchantillonnés
+  // dans le temps sur les dernières positions (durée du style, doublée au ralenti) : même longueur quelle que soit la
+  // cadence d'affichage (longueur ≈ vitesse × durée)
   const hist = new Float32Array(TRAIL_N * 3);
-  const vCount = TRAIL_N * 4;
-  const tPos = new Float32Array(vCount * 3), tCol = new Float32Array(vCount * 3);
+  const recP = new Float32Array(HIST_MAX * 3), recT = new Float64Array(HIST_MAX);
+  let recN = 0, recHead = -1;
+  const vCount = TRAIL_N * 2;
+  const tPos = new Float32Array(vCount * 3), tDir = new Float32Array(vCount * 3);
+  const tSide = new Float32Array(vCount), tU = new Float32Array(vCount);
   const idx = [];
-  for (let i = 0; i < TRAIL_N - 1; i++) {
-    for (let s = 0; s < 2; s++) {
-      const a = i * 4 + s * 2, b = a + 4;
-      idx.push(a, a + 1, b, a + 1, b + 1, b);
-    }
+  for (let i = 0; i < TRAIL_N; i++) {
+    tSide[i * 2] = 1; tSide[i * 2 + 1] = -1;
+    tU[i * 2] = tU[i * 2 + 1] = i / (TRAIL_N - 1);
+    tDir[i * 6] = tDir[i * 6 + 3] = 1;
+    if (i < TRAIL_N - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   }
   const tGeo = new THREE.BufferGeometry();
   tGeo.setAttribute("position", new THREE.BufferAttribute(tPos, 3).setUsage(THREE.DynamicDrawUsage));
-  tGeo.setAttribute("color", new THREE.BufferAttribute(tCol, 3).setUsage(THREE.DynamicDrawUsage));
+  tGeo.setAttribute("aDir", new THREE.BufferAttribute(tDir, 3).setUsage(THREE.DynamicDrawUsage));
+  tGeo.setAttribute("aSide", new THREE.BufferAttribute(tSide, 1));
+  tGeo.setAttribute("aU", new THREE.BufferAttribute(tU, 1));
   tGeo.setIndex(idx);
-  const tMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const trailU = {
+    uColor: { value: new THREE.Color(TRAIL_STYLES.plain.color) }, uIntensity: { value: 0 }, uWidth: { value: TRAIL_STYLES.plain.width },
+    uTime: { value: 0 }, uNoise: { value: TRAIL_STYLES.plain.noise }, uSpiral: { value: 0 }, uHot: { value: 0 },
+  };
+  const tMat = new THREE.ShaderMaterial({
+    uniforms: trailU, vertexShader: TRAIL_VS, fragmentShader: TRAIL_FS,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true,
+  });
   const ribbon = new THREE.Mesh(tGeo, tMat);
+  ribbon.name = "ballTrailStrip";
   ribbon.frustumCulled = false;
   ribbon.renderOrder = 5;
+  ribbon.visible = false;
   trail.add(ribbon);
 
-  const trailColor = new THREE.Color("#9ff6ff");
-  const baseTrail = new THREE.Color("#9ff6ff");
-  let glowOn = false, intensity = 0, init = false, squash = 0, squashT = 1;
+  // style de frappe (dernier contact) ; couleur du halo de power-up quand le ballon brille sans style particulier
+  const styler = createTrailStyler();
+  const trailColor = new THREE.Color(TRAIL_STYLES.plain.color);
+  const glowColor = new THREE.Color("#ffffff");
+  let glowOn = false, intensity = 0, init = false, squash = 0, squashT = 1, replayLen = false, tClock = 0;
   const omega = new THREE.Vector3(), vS = new THREE.Vector3(), measV = new THREE.Vector3(), prevPos = new THREE.Vector3();
   let hasPrev = false, prevVy = 0;
   const _axis = new THREE.Vector3(), _dq = new THREE.Quaternion(), _target = new THREE.Vector3(), _sm = new THREE.Matrix4();
-  const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _s1 = new THREE.Vector3(), _s2 = new THREE.Vector3();
+  const _a = new THREE.Vector3(), _d = new THREE.Vector3();
   const UPV = new THREE.Vector3(0, 1, 0);
 
   function resetHistory(x, y, z) {
     for (let i = 0; i < TRAIL_N; i++) { hist[i * 3] = x; hist[i * 3 + 1] = y; hist[i * 3 + 2] = z; }
+    recN = 0; recHead = -1;
+  }
+  // une position par image ; sur écran à haute fréquence, au plus une tous les ~16 ms (la tête est remplacée), pour que
+  // l'historique couvre toujours la plus longue traînée (ralenti)
+  function record(t, x, y, z) {
+    const beforeHead = recN > 1 ? recT[(recHead - 1 + HIST_MAX) % HIST_MAX] : -Infinity;
+    if (recN < 2 || t - beforeHead >= 0.016) { recHead = (recHead + 1) % HIST_MAX; recN = Math.min(HIST_MAX, recN + 1); }
+    recT[recHead] = t; recP[recHead * 3] = x; recP[recHead * 3 + 1] = y; recP[recHead * 3 + 2] = z;
+  }
+  // position enregistrée au temps tq (interpolée ; bornée à la plus ancienne), écrite dans hist au point k
+  function sampleInto(k, tq) {
+    let newer = recHead;
+    for (let n = 1; n < recN; n++) {
+      const older = (recHead - n + HIST_MAX) % HIST_MAX;
+      if (recT[older] <= tq) {
+        const t0 = recT[older], t1 = recT[newer], f = t1 > t0 ? (tq - t0) / (t1 - t0) : 1;
+        for (let c = 0; c < 3; c++) hist[k * 3 + c] = recP[older * 3 + c] + (recP[newer * 3 + c] - recP[older * 3 + c]) * f;
+        return;
+      }
+      newer = older;
+    }
+    for (let c = 0; c < 3; c++) hist[k * 3 + c] = recP[newer * 3 + c];
   }
 
-  function update(pos, vel, dt = 1 / 60) {
-    dt = clamp(dt || 0, 0, 0.1);
+  /**
+   * @param {{x,y,z}} pos   centre physique du ballon
+   * @param {{x,y,z}} [vel] vitesse fournie (repli)
+   * @param {number} [dt]
+   * @param {{owned?:boolean}} [o]  ballon au pied d'un joueur (fin du style de frappe)
+   */
+  function update(pos, vel, dt = 1 / 60, { owned = false } = {}) {
+    dt = clamp(dt || 0, 0, 0.5); // pas réel (B11) : la vitesse mesurée reste juste sous rendu lent
     const x = pos.x, z = pos.z, h = Math.max(0, pos.y - PHYS_R);
     const y = pos.y + (VIS_R - PHYS_R);
 
@@ -195,45 +284,43 @@ export function createBall({ quality = "high" } = {}) {
     shadow.scale.setScalar(1 + h * 0.35);
     shadowMat.opacity = 0.62 / (1 + h * 0.9);
 
-    // traînée
-    if (!init || teleport || Math.hypot(x - hist[0], y - hist[1], z - hist[2]) > 3) { resetHistory(x, y, z); init = true; }
-    const dx = x - hist[3], dy = y - hist[4], dz = z - hist[5];
-    if (Math.hypot(dx, dy, dz) > TRAIL_STEP) hist.copyWithin(3, 0, (TRAIL_N - 1) * 3);
-    hist[0] = x; hist[1] = y; hist[2] = z;
+    // traînée : positions horodatées, rééchantillonnées sur la durée du style (deux fois plus long pendant le ralenti)
+    tClock += dt;
+    if (!init || teleport || (recN && Math.hypot(x - recP[recHead * 3], y - recP[recHead * 3 + 1], z - recP[recHead * 3 + 2]) > 3)) { resetHistory(x, y, z); init = true; }
+    record(tClock, x, y, z);
     const speed = vS.length();
-    const target = smooth(8, 14, speed);
+    const kind = styler.update(dt, { speed, owned });
+    const st = TRAIL_STYLES[kind];
+    // couleur : style de la frappe, sinon halo de power-up, sinon neutre
+    if (kind === "plain" && glowOn) trailColor.copy(glowColor); else trailColor.set(st.color);
+    const target = smooth(st.min, st.max, speed);
     intensity += (target - intensity) * (1 - Math.exp(-dt * (target > intensity ? 12 : 4)));
     ribbon.visible = intensity > 0.01;
     if (ribbon.visible) {
       const hdr = 1 + smooth(14, 26, speed) * 0.9;
+      const span = st.time * (replayLen ? 2 : 1);
+      for (let i = 0; i < TRAIL_N; i++) sampleInto(i, tClock - (span * i) / (TRAIL_N - 1));
       for (let i = 0; i < TRAIL_N; i++) {
         _a.fromArray(hist, i * 3);
-        if (i < TRAIL_N - 1) _b.fromArray(hist, (i + 1) * 3); else _b.fromArray(hist, (i - 1) * 3).sub(_a).negate().add(_a);
-        _d.subVectors(_a, _b);
+        if (i < TRAIL_N - 1) _d.fromArray(hist, (i + 1) * 3).sub(_a).negate(); else _d.fromArray(hist, (i - 1) * 3).sub(_a);
+        if (_d.lengthSq() < 1e-8) { if (i > 0) _d.fromArray(tDir, (i - 1) * 6); else _d.copy(vS).negate(); }
         if (_d.lengthSq() < 1e-8) _d.set(1, 0, 0);
         _d.normalize();
-        _s1.crossVectors(_d, UPV);
-        if (_s1.lengthSq() < 1e-6) _s1.set(1, 0, 0);
-        _s1.normalize();
-        _s2.crossVectors(_d, _s1).normalize();
-        const f = 1 - i / (TRAIL_N - 1);
-        const wd = VIS_R * 0.9 * f;
-        const o = i * 12;
-        tPos[o] = _a.x + _s1.x * wd; tPos[o + 1] = _a.y + _s1.y * wd; tPos[o + 2] = _a.z + _s1.z * wd;
-        tPos[o + 3] = _a.x - _s1.x * wd; tPos[o + 4] = _a.y - _s1.y * wd; tPos[o + 5] = _a.z - _s1.z * wd;
-        tPos[o + 6] = _a.x + _s2.x * wd; tPos[o + 7] = _a.y + _s2.y * wd; tPos[o + 8] = _a.z + _s2.z * wd;
-        tPos[o + 9] = _a.x - _s2.x * wd; tPos[o + 10] = _a.y - _s2.y * wd; tPos[o + 11] = _a.z - _s2.z * wd;
-        const k = intensity * f * f * 0.9 * hdr;
-        for (let v = 0; v < 4; v++) {
-          tCol[o + v * 3] = trailColor.r * k; tCol[o + v * 3 + 1] = trailColor.g * k; tCol[o + v * 3 + 2] = trailColor.b * k;
-        }
+        const o = i * 6;
+        tPos[o] = tPos[o + 3] = _a.x; tPos[o + 1] = tPos[o + 4] = _a.y; tPos[o + 2] = tPos[o + 5] = _a.z;
+        tDir[o] = tDir[o + 3] = _d.x; tDir[o + 1] = tDir[o + 4] = _d.y; tDir[o + 2] = tDir[o + 5] = _d.z;
       }
       tGeo.attributes.position.needsUpdate = true;
-      tGeo.attributes.color.needsUpdate = true;
+      tGeo.attributes.aDir.needsUpdate = true;
+      trailU.uColor.value.copy(trailColor);
+      trailU.uIntensity.value = intensity * hdr * st.hdr;
+      trailU.uWidth.value = st.width * (replayLen ? 1.25 : 1);
+      trailU.uNoise.value = st.noise; trailU.uSpiral.value = st.spiral; trailU.uHot.value = st.hot;
+      trailU.uTime.value = tClock;
     }
 
     // flou de mouvement étiré (longueur ≈ vitesse × obturateur)
-    const ks = smooth(6, 20, speed);
+    const ks = smooth(replayLen ? 4 : 6, 20, speed); // ralenti : flou dès les vitesses moyennes
     smear.visible = ks > 0.02;
     if (smear.visible) {
       const L = Math.min(1.1, speed * 0.03);
@@ -251,16 +338,20 @@ export function createBall({ quality = "high" } = {}) {
     glowOn = !!colorHex;
     if (glowOn) {
       haloMat.color.set(colorHex);
-      trailColor.set(colorHex);
+      glowColor.set(colorHex);
       mat.emissive.set(colorHex);
       mat.emissiveIntensity = 3;
     } else {
       haloMat.color.set(0xffffff);
-      trailColor.copy(baseTrail);
       mat.emissive.copy(RIM);
       mat.emissiveIntensity = 1.4;
     }
   }
+
+  /** Style de la traînée au contact : "curl" | "power" | "perfectPass" | "plain" (render/trailStyle.js). */
+  function setTrailStyle(kind) { return styler.kick(kind); }
+  /** Ralenti : traînée deux fois plus longue (et un peu plus large). */
+  function setReplay(on) { replayLen = !!on; }
 
   // Ombres portées selon la qualité (optionnel)
   function setQuality(nq) { q = normLevel(nq); mesh.castShadow = atLeast(q, "high"); }
@@ -272,5 +363,12 @@ export function createBall({ quality = "high" } = {}) {
     smear.geometry.dispose(); smearMat.dispose();
   }
 
-  return { mesh, trail, update, setGlow, setQuality, dispose };
+  // Reflets de l'environnement du stade (carte PMREM, assignée une fois : aucune recompilation ensuite)
+  function setEnvMap(envTex, intensity = 0.9) { if (!envTex) return; mat.envMap = envTex; mat.envMapIntensity = intensity; mat.needsUpdate = true; }
+
+  return {
+    mesh, trail, update, setGlow, setQuality, setEnvMap, setTrailStyle, setReplay, dispose,
+    get trailKind() { return styler.kind; },
+    get trailInfo() { return { kind: styler.kind, visible: ribbon.visible, intensity: +intensity.toFixed(3), color: "#" + trailColor.getHexString() }; },
+  };
 }

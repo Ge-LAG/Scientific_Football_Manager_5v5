@@ -66,6 +66,8 @@ void main() {
   #include <fog_fragment>
 }`,
     side: THREE.BackSide,
+    // la coque projette aussi l'ombre de l'avatar : faces arrière dans la carte d'ombre, comme un maillage ordinaire
+    shadowSide: THREE.BackSide,
     fog: true,
   }));
 }

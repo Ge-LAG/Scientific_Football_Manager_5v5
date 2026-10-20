@@ -15,7 +15,7 @@ export const PIPELINE_PRESETS = {
   low: { composer: false, maxRatio: 1, exposure: 1.0 },
   medium: {
     composer: true, maxRatio: 1, exposure: 1.0, msaa: 0, aa: "smaa", ao: false,
-    bloom: { strength: 0.45, radius: 0.3, threshold: 1.0, scale: 0.5 },
+    bloom: { strength: 0.45, radius: 0.3, threshold: 1.0, scale: 0.5, mips: 4 }, // 4 niveaux de flou au lieu de 5 : −2 appels (budget A6)
     grade: { vignette: 0.32, contrast: 0.14, saturation: 1.1, grain: 0, chroma: 0, split: 0.5 },
   },
   high: {
@@ -279,6 +279,8 @@ export function createPipeline(renderer, scene, camera, { quality = "high", ao, 
       "vec4 texel = texture2D( tDiffuse, vUv );",
       "vec4 texel = texture2D( tDiffuse, vUv ); texel.rgb = min(max(texel.rgb, vec3(0.0)), vec3(32.0));");
     if (b.scale !== 1) scaledSetSize(bloom, b.scale);
+    // moins de niveaux de flou (le plus large, à 1/64 de la résolution du bloom, est retiré du mélange)
+    if (b.mips > 0 && b.mips < bloom.nMips) { bloom.nMips = b.mips; for (let i = b.mips; i < bloom.bloomTintColors.length; i++) bloom.bloomTintColors[i].set(0, 0, 0); }
     composer.addPass(bloom);
     const final = new FinalPass();
     final.setChroma((p.grade.chroma || 0) > 0);
@@ -320,10 +322,22 @@ export function createPipeline(renderer, scene, camera, { quality = "high", ao, 
     if (updateCamera && camera?.isPerspectiveCamera && height > 0) { camera.aspect = width / height; camera.updateProjectionMatrix(); }
   }
 
+  // Chaînes « en réserve » par niveau (B6) : préconstruites et compilées au chargement (prewarm), gardées avec des
+  // cibles de 1×1 px tant qu'elles ne servent pas ; un changement de niveau bascule de chaîne sans rien construire
+  // ni compiler (programmes de post-traitement déjà prêts, mémoire GPU négligeable).
+  const spare = new Map();
+  function park(c) {
+    if (!c) return;
+    if (spare.has(c.q)) { disposeChain(c); return; }
+    try { c.composer.setSize(1, 1); c.composer.setPixelRatio(1); spare.set(c.q, c); } catch { disposeChain(c); }
+  }
   function rebuild() {
     if (oldChain) disposeChain(oldChain);
-    oldChain = chain; // libéré après la première image du nouveau (programmes partagés réutilisés)
-    chain = null;
+    oldChain = null;
+    const prev = chain; chain = null;
+    const ready = spare.get(level);
+    if (ready) { spare.delete(level); chain = ready; chain.composer.setPixelRatio(effRatio); chain.composer.setSize(width, height); park(prev); return; }
+    park(prev); // la chaîne quittée reste prête pour un retour à ce niveau
     try { chain = buildChain(level); } catch (e) { fail(e); }
   }
 
@@ -332,6 +346,51 @@ export function createPipeline(renderer, scene, camera, { quality = "high", ao, 
     broken = "error";
     disposeChain(chain); chain = null;
     disposeChain(oldChain); oldChain = null;
+    for (const c of spare.values()) disposeChain(c);
+    spare.clear();
+  }
+
+  /**
+   * Précompile les niveaux donnés (en général ceux sous le niveau courant, que la qualité adaptative peut atteindre) :
+   * programmes de la scène pour le rendu direct (« low » : tonalité et sRGB appliqués par chaque matériau) et pour
+   * le rendu en cible flottante (composer), chaînes de post-traitement construites, rendues une fois à 1×1 px puis
+   * mises en réserve. Plus aucune compilation de shaders lors d'un changement de niveau en cours de match.
+   * Aussi utile au niveau courant : compile les matériaux encore jamais affichés (confettis, auras…).
+   */
+  function prewarm(levels = []) {
+    const t0 = typeof performance !== "undefined" ? performance.now() : 0;
+    const prevTarget = renderer.getRenderTarget();
+    try {
+      for (const lv of new Set(levels.map(normLevel))) {
+        const p = PIPELINE_PRESETS[lv];
+        if (!p.composer || broken) {
+          // rendu direct : variante « écran » de chaque matériau
+          renderer.setRenderTarget(null);
+          renderer.compile(scene, camera);
+          continue;
+        }
+        if (lv === level && chain) {
+          renderer.setRenderTarget(chain.rt);
+          renderer.compile(scene, camera);
+          continue;
+        }
+        if (spare.has(lv)) continue;
+        const c = buildChain(lv);
+        if (!c) continue;
+        c.composer.setSize(1, 1); c.composer.setPixelRatio(1);
+        renderer.setRenderTarget(c.rt);
+        renderer.compile(scene, camera);
+        const rts = c.composer.renderToScreen;
+        c.composer.renderToScreen = false;
+        try { c.composer.render(0); } finally { c.composer.renderToScreen = rts; }
+        spare.set(lv, c);
+      }
+    } catch (e) {
+      console.warn("[pipeline] préchauffage incomplet :", e?.message || e);
+    } finally {
+      renderer.setRenderTarget(prevTarget);
+    }
+    return typeof performance !== "undefined" ? performance.now() - t0 : 0;
   }
 
   applySize();
@@ -398,8 +457,13 @@ export function createPipeline(renderer, scene, camera, { quality = "high", ao, 
         geometries: r.memory.geometries, textures: r.memory.textures, programs: r.programs?.length || 0,
       };
     },
+    prewarm,
+    /** Niveaux dont la chaîne est prête en réserve (diagnostic). */
+    get spareLevels() { return [...spare.keys()]; },
     dispose() {
       disposeChain(chain); disposeChain(oldChain); chain = oldChain = null;
+      for (const c of spare.values()) disposeChain(c);
+      spare.clear();
       renderer.info.autoReset = prevAutoReset;
     },
   };

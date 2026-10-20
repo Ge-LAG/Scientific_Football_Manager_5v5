@@ -41,7 +41,7 @@ export function createPuVisuals(scene, effects) {
       const fill = new THREE.Mesh(geoDome, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.07, depthWrite: false, blending: THREE.AdditiveBlending }));
       fill.scale.setScalar(style.radius); fill.position.y = style.radius * 0.35; g.add(fill);
     } else if (style.kind === "ring" || style.kind === "field") {
-      const m = new THREE.Mesh(geoRing, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+      const m = new THREE.Mesh(geoRing, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, blending: THREE.AdditiveBlending }));
       m.rotation.x = -Math.PI / 2; m.position.y = 0.04; m.scale.setScalar(style.radius); g.add(m);
       if (style.kind === "field") {
         const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.08, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -69,6 +69,20 @@ export function createPuVisuals(scene, effects) {
     return ballGlow;
   }
 
-  function dispose() { for (const c of active.values()) { scene.remove(c.group); c.group.traverse(o => { o.material?.dispose?.(); if (o.geometry && o.geometry !== geoDome && o.geometry !== geoRing) o.geometry.dispose(); }); } active.clear(); geoDome.dispose(); geoRing.dispose(); }
-  return { update, dispose };
+  // préchauffage (W-057 B6) : un exemplaire masqué de chaque style reste dans la scène pour que ses programmes de
+  // shaders soient compilés au chargement (renderer.compile) et non au premier power-up du match
+  let warmGroup = null;
+  function warm() {
+    if (warmGroup) return;
+    warmGroup = new THREE.Group(); warmGroup.visible = false; warmGroup.name = "puWarm";
+    for (const kind of ["dome", "field"]) warmGroup.add(make({ kind, color: "#ffffff", radius: 1 }));
+    scene.add(warmGroup);
+  }
+  function dispose() {
+    for (const c of active.values()) { scene.remove(c.group); c.group.traverse(o => { o.material?.dispose?.(); if (o.geometry && o.geometry !== geoDome && o.geometry !== geoRing) o.geometry.dispose(); }); }
+    active.clear();
+    if (warmGroup) { scene.remove(warmGroup); warmGroup.traverse(o => { o.material?.dispose?.(); if (o.geometry && o.geometry !== geoDome && o.geometry !== geoRing) o.geometry.dispose(); }); warmGroup = null; }
+    geoDome.dispose(); geoRing.dispose();
+  }
+  return { update, warm, dispose };
 }

@@ -421,4 +421,10 @@ export default {
   "mr.liveRegion": "Match en direct : score et terrain",
   "settings.reducedFx": "Effets réduits",
   "settings.reducedFxNote": "Arène et Stade 3D : ni secousses de caméra, ni flashs plein écran, ni lignes de vitesse ; halo lumineux plus doux. Activé par défaut si votre système demande de réduire les animations.",
+  // écran géant du stade 3D (W-057)
+  "arena.jumbo.goal": "BUT !",
+  "arena.jumbo.live": "EN DIRECT",
+  "arena.jumbo.half1": "1re MT",
+  "arena.jumbo.half2": "2e MT",
+  "arena.jumbo.ownGoal": "CSC",
 };

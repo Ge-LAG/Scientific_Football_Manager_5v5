@@ -60,6 +60,7 @@ export function createPerfOverlay(container = document.body) {
       `${fps.toFixed(0).padStart(3)} i/s   ${((acc / frames) * 1000).toFixed(1)} ms  (max ${worst.toFixed(1)})`,
       `appels ${info.calls ?? "?"}   tri ${fmt(info.triangles)}`,
       `qualité ${lv.level ?? "?"}${lv.scale != null && lv.scale < 1 ? ` ×${lv.scale}` : ""}   px ${pr != null ? (+pr).toFixed(2) : "?"}`,
+      ...(lv.stats ? [`travail ${lv.stats.workMs.toFixed(1)} ms${lv.stats.gpuMs != null ? ` · GPU ${lv.stats.gpuMs.toFixed(1)} ms` : ""} · charge ${(lv.stats.load * 100).toFixed(0)} %`] : []),
     ];
     const s = lines.join("\n");
     if (s !== shown) { text.textContent = s; shown = s; }

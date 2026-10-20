@@ -6,7 +6,7 @@ import {
   NEON, normQuality, makeCanvas, canvasTexture, cached, glowTexture, ringTexture, beamTexture, clamp, lerp, disposeTree,
 } from "./util.js";
 import { defaultAppearance, sanitizeAppearance } from "../../../shared/data/appearance.js";
-import { DETAIL, mergeParts, V3 } from "./avatar/kit.js";
+import { DETAIL, OUTLINE_DETAIL, mergeParts, outlineGeometry, V3 } from "./avatar/kit.js";
 import { H0, BONES, B, PARENT_INDEX, bodyMetrics, torsoW } from "./avatar/skeleton.js";
 import { buildBody, KEEPER } from "./avatar/body.js";
 import { buildHead } from "./avatar/head.js";
@@ -112,10 +112,12 @@ function decalGeometry(M, backOff, cape) {
 
 // ───────────────────────── Avatar ─────────────────────────
 
+// ownOverlays = false : étiquette et marqueur au sol confiés à un calque instancié partagé (overlays.js, 1 appel pour
+// tous les joueurs au lieu de 2 par avatar) ; l'avatar expose alors labelHeight / labelInfo
 export function createAvatar(player, {
-  teamColor = NEON.cyan, teamColor2 = "#111111", isKeeper = false, quality = "high", appearance, teamMarker = true,
+  teamColor = NEON.cyan, teamColor2 = "#111111", isKeeper = false, quality = "high", appearance, teamMarker = true, ownOverlays = true, detail = null, outlineLod = true,
 } = {}) {
-  const q = normQuality(quality), low = q === "low", d = DETAIL[q], withOutline = !low, shadows = q === "high";
+  const q = normQuality(quality), low = q === "low", d = detail > 0 ? Math.min(1, detail) : DETAIL[q], withOutline = !low, shadows = q === "high";
   const accent = player.color || NEON.cyan;
   let app = appearance ? sanitizeAppearance(appearance, player.id) : defaultAppearance(player.id);
   let keeper = !!isKeeper, team1 = teamColor, team2 = teamColor2;
@@ -153,7 +155,16 @@ export function createAvatar(player, {
     const headInfo = buildHead(ctx, info.hood || null);
     if (app.accessory !== "none") buildAccessory(ctx, app.accessory, info);
     const parts = ctx.parts.map(p => ({ s: p.s, c: C3(p.c), c2: p.c2 != null ? C3(p.c2) : null, g: p.g || 0, o: p.o !== false }));
-    const merged = mergeParts(parts, withOutline);
+    const lodOutline = withOutline && outlineLod && d > OUTLINE_DETAIL;
+    const merged = mergeParts(parts, withOutline && !lodOutline);
+    if (lodOutline) {
+      // coque de contour (et ombre portée) construite à une finesse réduite : mêmes surfaces paramétriques, mêmes os
+      const c2 = { ...ctx, d: OUTLINE_DETAIL, key: `${M.build}|${OUTLINE_DETAIL}`, parts: [] };
+      const info2 = buildBody(c2, app.outfit);
+      buildHead(c2, info2.hood || null);
+      if (app.accessory !== "none") buildAccessory(c2, app.accessory, info2);
+      merged.ogeo = outlineGeometry(c2.parts.map(p => ({ s: p.s, o: p.o !== false })));
+    }
     return { M, info, headInfo, col, ...merged };
   }
   function setRest(M, pv, face) {
@@ -173,14 +184,15 @@ export function createAvatar(player, {
   setRest(vis.M, vis.headInfo.pivots, vis.headInfo.face);
   const body = mkSkinned(vis.geo, bodyMaterial(q));
   body.add(bones[B.hips]);
-  body.castShadow = shadows;
   rig.add(body);
   let outline = null;
   if (withOutline) {
     outline = mkSkinned(vis.ogeo || new THREE.BufferGeometry(), outlineMaterial());
-    outline.castShadow = false;
     rig.add(outline);
   }
+  // ombre portée : projetée par la coque de contour (finesse réduite) plutôt que par le corps complet (budget A6)
+  body.castShadow = shadows && !outline;
+  if (outline) outline.castShadow = shadows;
 
   // dossard (nom + numéro)
   const decalCanvas = makeCanvas(256, 256);
@@ -211,25 +223,32 @@ export function createAvatar(player, {
   buildLenses();
 
   // ── Étiquette flottante ──
-  const labelCanvas = makeCanvas(512, 128);
-  drawLabel(labelCanvas, player.nom || player.id, player.numero ?? "", accent);
-  const labelTex = canvasTexture(labelCanvas);
-  const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex, depthTest: false, depthWrite: false, transparent: true }));
-  label.scale.set(1.3, 0.325, 1);
-  label.renderOrder = 20;
-  root.add(label);
-  const placeLabel = () => { label.position.y = height + 0.42 + vis.headInfo.labelLift * scale; };
+  const labelHeight = () => height + 0.42 + vis.headInfo.labelLift * scale;
+  let label = null;
+  if (ownOverlays) {
+    const labelCanvas = makeCanvas(512, 128);
+    drawLabel(labelCanvas, player.nom || player.id, player.numero ?? "", accent);
+    const labelTex = canvasTexture(labelCanvas);
+    label = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex, depthTest: false, depthWrite: false, transparent: true }));
+    label.scale.set(1.3, 0.325, 1);
+    label.renderOrder = 20;
+    root.add(label);
+  }
+  const placeLabel = () => { if (label) label.position.y = labelHeight(); };
   placeLabel();
 
   // ── Marqueur au sol : ombre douce (sans shadow map) + anneau couleur d'équipe ──
-  const markerMat = new THREE.MeshBasicMaterial({ map: markerTex(!shadows), color: team1, transparent: true, depthWrite: false, opacity: teamMarker ? 0.62 : 0.75 });
-  if (!teamMarker) markerMat.map = cached("av:marker:blobOnly", () => { const c = makeCanvas(128, 128); const g = c.getContext("2d"); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(0,0,0,0.85)"); gr.addColorStop(0.5, "rgba(0,0,0,0.45)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return canvasTexture(c, { srgb: false }); });
-  const marker = new THREE.Mesh(G.flat(), markerMat);
-  marker.scale.setScalar(teamMarker ? 1.15 : 0.95);
-  marker.position.y = 0.012;
-  marker.renderOrder = 1;
-  marker.visible = teamMarker || !shadows;
-  root.add(marker);
+  let markerMat = null;
+  if (ownOverlays) {
+    markerMat = new THREE.MeshBasicMaterial({ map: markerTex(!shadows), color: team1, transparent: true, depthWrite: false, opacity: teamMarker ? 0.62 : 0.75 });
+    if (!teamMarker) markerMat.map = cached("av:marker:blobOnly", () => { const c = makeCanvas(128, 128); const g = c.getContext("2d"); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, "rgba(0,0,0,0.85)"); gr.addColorStop(0.5, "rgba(0,0,0,0.45)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return canvasTexture(c, { srgb: false }); });
+    const marker = new THREE.Mesh(G.flat(), markerMat);
+    marker.scale.setScalar(teamMarker ? 1.15 : 0.95);
+    marker.position.y = 0.012;
+    marker.renderOrder = 1;
+    marker.visible = teamMarker || !shadows;
+    root.add(marker);
+  }
 
   // ── Marqueur joueur local ──
   const hlMat = new THREE.MeshBasicMaterial({ map: ringTexture(), color: NEON.lime, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
@@ -253,7 +272,7 @@ export function createAvatar(player, {
     const ringMat = new THREE.MeshBasicMaterial({ map: ringTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
     const ring1 = add2(new THREE.Mesh(G.flat(), ringMat), 3); ring1.position.y = 0.03; ring1.scale.setScalar(1.7);
     const ring2 = add2(new THREE.Mesh(G.flat(), ringMat), 3); ring2.position.y = 0.035; ring2.scale.setScalar(1.1);
-    const beamMat = new THREE.MeshBasicMaterial({ map: beamTexture(), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
+    const beamMat = new THREE.MeshBasicMaterial({ map: beamTexture(), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false });
     const beam = add2(new THREE.Mesh(G.beam(), beamMat), 4);
     const N = low ? 12 : 28;
     const pos = new Float32Array(N * 3);
@@ -294,14 +313,14 @@ export function createAvatar(player, {
     placeLabel();
     placeStars();
     refreshDecal();
-    markerMat.color.set(team1);
+    markerMat?.color.set(team1);
   }
   refreshDecal();
 
   // ── API ──
   let clock = 0, hl = false;
   function setState(state = {}, dt = 1 / 60) {
-    dt = clamp(dt || 0, 0, 0.1);
+    dt = clamp(dt || 0, 0, 0.25); // pas réel borné (B11) : la foulée reste calée sur le déplacement sous rendu lent
     clock += dt;
     anim.update(state || {}, dt);
     const stun = anim.state === "stunned";
@@ -360,7 +379,24 @@ export function createAvatar(player, {
     auraColor = col;
     for (const m of aura.mats) m.color.set(col);
   }
-  function setLabelVisible(v) { label.visible = !!v; }
+  function setLabelVisible(v) { if (label) label.visible = !!v; }
+  // préchauffage (B6) : aura de power-up et étoiles d'étourdissement construites d'avance, masquées (leurs programmes
+  // de shaders sont alors compilés au chargement, pas au premier power-up ni au premier joueur étourdi)
+  function warmExtras() {
+    if (!aura) aura = buildAura();
+    if (!stars) { stars = buildStars(); placeStars(); stars.visible = false; }
+  }
+  // Qualité à chaud (B5) : contour masqué en « low », ombre portée seulement en high/ultra (si l'avatar a été créé
+  // avec les ombres). Ni géométrie ni matériau ne changent : aucune recompilation. Renvoie true si l'avatar a
+  // besoin de l'ombre douce sous ses pieds (marqueur avec tache sombre).
+  let curQ = q;
+  function setQuality(level) {
+    curQ = normQuality(level);
+    const hi = curQ === "high", show = curQ !== "low";
+    if (outline) { outline.visible = show; outline.castShadow = shadows && hi; }
+    body.castShadow = shadows && hi && !outline;
+    return !(shadows && hi);
+  }
   function dispose() {
     if (root.parent) root.parent.remove(root);
     for (const m of lensMeshes) m.geometry.dispose();
@@ -374,9 +410,19 @@ export function createAvatar(player, {
   return {
     group: root, player, height,
     setState, setKeeper, setHighlight, setPowerUp, setLabelVisible, dispose,
-    setAppearance, setLookAt, setTeamColors,
+    setAppearance, setLookAt, setTeamColors, setQuality, warmExtras,
+    get quality() { return curQ; },
+    /** phase de la foulée et poids de la conduite de balle (synchronisation du ballon chorégraphié) */
+    get gaitPhase() { return anim.gaitPhase; },
+    get dribbleWeight() { return anim.dribbleWeight; },
+    get animState() { return anim.state; },
     get isKeeper() { return keeper; },
     get appearance() { return { ...app }; },
+    // calque partagé (ownOverlays = false) : hauteur de l'étiquette, texte et couleur du marqueur
+    get labelHeight() { return labelHeight(); },
+    get labelInfo() { return { name: player.nom || player.id, num: player.numero ?? "", accent }; },
+    get teamColor() { return team1; },
+    get markerBlob() { return !(shadows && curQ === "high"); },
     get celebration() { return CELEBRATIONS[anim.variant % CELEBRATIONS.length]; },
     get stats() { return { vertices: vis.verts, outlineVertices: vis.ogeo ? vis.ogeo.attributes.position.count : 0, bones: bones.length }; },
   };

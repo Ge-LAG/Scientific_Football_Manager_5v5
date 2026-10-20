@@ -3,7 +3,13 @@
 import * as THREE from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 
-export const DETAIL = { high: 1, medium: 0.75, low: 0.5 };
+// Finesse des avatars en match (budget W-057 A6 : 10 joueurs + contour + ombre) ; l'éditeur d'apparence garde la
+// finesse complète (PREVIEW_DETAIL), vu de près
+export const DETAIL = { high: 0.9, medium: 0.62, low: 0.5 };
+export const PREVIEW_DETAIL = { high: 1, medium: 0.75, low: 0.5 };
+// Finesse de la coque de contour (et de l'ombre portée, projetée par cette coque) : la silhouette noire n'a pas besoin
+// de la finesse du corps ; budget W-057 A6 (≈ 4–5 k triangles au lieu de 10–15 k par avatar et par passe)
+export const OUTLINE_DETAIL = 0.5;
 export const sg = (n, d) => Math.max(3, Math.round(n * d));
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -147,6 +153,31 @@ export function mergeParts(parts, withOutline) {
     ogeo.setIndex(new THREE.BufferAttribute(oidx, 1));
   }
   return { geo, ogeo, verts: nv };
+}
+
+// Coque de contour seule (parties { s, o } d'une construction à une autre finesse que le corps)
+export function outlineGeometry(parts) {
+  let nv = 0, ni = 0;
+  for (const p of parts) if (p.o) { nv += p.s.n; ni += p.s.idx.length; }
+  if (!nv) return null;
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4);
+  const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  let vo = 0, io = 0;
+  for (const p of parts) {
+    if (!p.o) continue;
+    const s = p.s;
+    if (!s.onor) s.onor = smoothed(s.pos, s.nor);
+    pos.set(s.pos, vo * 3); nor.set(s.onor, vo * 3); si.set(s.si, vo * 4); sw.set(s.sw, vo * 4);
+    for (let i = 0; i < s.idx.length; i++) idx[io + i] = s.idx[i] + vo;
+    vo += s.n; io += s.idx.length;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  g.setAttribute("skinIndex", new THREE.BufferAttribute(si, 4));
+  g.setAttribute("skinWeight", new THREE.BufferAttribute(sw, 4));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  return g;
 }
 
 // ── Générateurs de géométrie ──

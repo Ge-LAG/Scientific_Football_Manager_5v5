@@ -421,4 +421,10 @@ export default {
   "mr.liveRegion": "Live match: score and pitch",
   "settings.reducedFx": "Reduced effects",
   "settings.reducedFxNote": "Arena and 3D Stadium: no camera shake, full-screen flashes or speed lines; softer glow. On by default if your system asks to reduce motion.",
+  // 3D stadium big screen (W-057)
+  "arena.jumbo.goal": "GOAL!",
+  "arena.jumbo.live": "LIVE",
+  "arena.jumbo.half1": "1ST HALF",
+  "arena.jumbo.half2": "2ND HALF",
+  "arena.jumbo.ownGoal": "OG",
 };

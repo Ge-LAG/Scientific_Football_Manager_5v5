@@ -5,16 +5,24 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { NEON, rng, makeCanvas, canvasTexture, fadeTexture, glowTexture, disposeTree } from "./util.js";
 import { normLevel, atLeast } from "../render/quality.js";
+import { createCrowd } from "./crowd.js";
+import { CAPACITY } from "./crowdLayout.js";
+import { createCrowdDirector } from "./crowdReactions.js";
+import { buildDressing, dressingPlaces } from "./dressing.js";
+import { JUMBO, drawJumbotron, jumboKey } from "./jumbotron.js";
+import { createEnvironment } from "./environment.js";
+import { buildWearMask, createScarField } from "./turf.js";
+import { FIELD, PEN_D } from "../../../shared/action/sim.js";
 
-const HL = 20, HW = 12;                       // demi-longueur / demi-largeur du terrain
-const GOAL_HW = 2.5, GOAL_H = 2.2, GOAL_D = 1.2;
+const HL = FIELD.HX, HW = FIELD.HZ;           // demi-longueur / demi-largeur du terrain (simulation)
+const GOAL_HW = FIELD.GOAL_HW, GOAL_H = FIELD.GOAL_H, GOAL_D = FIELD.GOAL_D;
 const WALL_H = 4;
 const ROWS = 7, ROW_D = 0.9, ROW_RISE = 0.5, ROW_H0 = 0.9;
 // intensités HDR (> 1 = capté par le bloom)
 const HDR = { strip: 2.3, team: 1.7, lamp: 4.2, led: 1.55, screen: 1.25, lines: 0.6 };
-const CROWD = { low: 260, medium: 760, high: 1450, ultra: 1800 };
 const FLASHES = { low: 0, medium: 140, high: 260, ultra: 360 };
 const SHADOW = { high: [2048, 2.5], ultra: [3072, 3.5] };
+const WEAR_SIZE = 256; // masque d'usure du gazon (texels)
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -29,6 +37,10 @@ const GLSL_NOISE = /* glsl */`
 
 // ───────────────────────── Textures générées ─────────────────────────
 
+// points peints (centre et penalties à PEN_D de la ligne de but, comme dans la simulation : B14) et rayon de l'arc
+export const PITCH_SPOTS = [0, -(HL - PEN_D), HL - PEN_D];
+const PEN_ARC = 2.4;
+
 // Lignes du terrain (texture de base : alpha = couverture ; texture émissive : halo)
 function drawMarkings(g, s, glow) {
   const X = x => (x + HL) * s, Z = z => (z + HW) * s;
@@ -38,13 +50,16 @@ function drawMarkings(g, s, glow) {
     g.moveTo(X(0), Z(-HW)); g.lineTo(X(0), Z(HW));
     g.moveTo(X(3), Z(0)); g.arc(X(0), Z(0), 3 * s, 0, Math.PI * 2);
     for (const side of [-1, 1]) {
-      const gx = side * HL, px = side * (HL - 6);
-      g.moveTo(X(gx), Z(-6)); g.lineTo(X(px), Z(-6)); g.lineTo(X(px), Z(6)); g.lineTo(X(gx), Z(6));
+      const gx = side * HL, px = side * (HL - FIELD.BOX_D);
+      g.moveTo(X(gx), Z(-FIELD.BOX_HW)); g.lineTo(X(px), Z(-FIELD.BOX_HW)); g.lineTo(X(px), Z(FIELD.BOX_HW)); g.lineTo(X(gx), Z(FIELD.BOX_HW));
       const sx = side * (HL - 2);
       g.moveTo(X(gx), Z(-3.5)); g.lineTo(X(sx), Z(-3.5)); g.lineTo(X(sx), Z(3.5)); g.lineTo(X(gx), Z(3.5));
-      const a0 = side > 0 ? Math.PI / 2 : -Math.PI / 2;
-      g.moveTo(X(px) + Math.cos(a0) * 2 * s, Z(0) + Math.sin(a0) * 2 * s);
-      g.arc(X(px), Z(0), 2 * s, a0, a0 + Math.PI, false);
+      // arc de la surface : centré sur le point de penalty de la simulation (PEN_D, B14) ; seule la partie hors de
+      // la surface est tracée
+      const cx = side * (HL - PEN_D), r = PEN_ARC, h = Math.acos(Math.min(1, (FIELD.BOX_D - PEN_D) / r));
+      const a0 = side > 0 ? Math.PI - h : -h, a1 = side > 0 ? Math.PI + h : h;
+      g.moveTo(X(cx) + Math.cos(a0) * r * s, Z(0) + Math.sin(a0) * r * s);
+      g.arc(X(cx), Z(0), r * s, a0, a1, false);
     }
     for (const cx of [-HL, HL]) for (const cz of [-HW, HW]) {
       const a = Math.atan2(-cz, -cx);
@@ -53,7 +68,7 @@ function drawMarkings(g, s, glow) {
     }
     g.stroke();
     g.beginPath();
-    for (const x of [0, -(HL - 6), HL - 6]) { g.moveTo(X(x) + 0.16 * s, Z(0)); g.arc(X(x), Z(0), 0.16 * s, 0, Math.PI * 2); }
+    for (const x of PITCH_SPOTS) { g.moveTo(X(x) + 0.16 * s, Z(0)); g.arc(X(x), Z(0), 0.16 * s, 0, Math.PI * 2); }
     g.fill();
   };
   g.save();
@@ -183,36 +198,6 @@ function goalLedTexture() {
   return t;
 }
 
-function screenTexture() {
-  const W = 1024, H = 410, c = makeCanvas(W, H), g = c.getContext("2d");
-  const gr = g.createLinearGradient(0, 0, 0, H);
-  gr.addColorStop(0, "#070a22"); gr.addColorStop(1, "#12052a");
-  g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  g.strokeStyle = "rgba(0,240,255,0.08)"; g.lineWidth = 1;
-  for (let x = 0; x < W; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
-  for (let y = 0; y < H; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
-  g.textAlign = "center"; g.textBaseline = "middle";
-  g.font = `900 120px ${FONT}`;
-  g.shadowColor = NEON.cyan; g.shadowBlur = 30; g.fillStyle = "#bff9ff";
-  g.fillText("LAB LEAGUE", W / 2, H * 0.42);
-  g.font = `700 44px "Segoe UI", Arial, sans-serif`;
-  g.shadowColor = NEON.magenta; g.fillStyle = NEON.magenta;
-  g.fillText("L'ARÈNE DU LABO", W / 2, H * 0.72);
-  return canvasTexture(c, { aniso: 4 });
-}
-
-function screenGoalTexture() {
-  const W = 1024, H = 410, c = makeCanvas(W, H), g = c.getContext("2d");
-  g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
-  g.textAlign = "center"; g.textBaseline = "middle";
-  g.font = `900 italic 190px ${FONT}`;
-  g.shadowColor = "#fff"; g.shadowBlur = 30; g.fillStyle = "#fff";
-  g.fillText("BUT !", W / 2, H * 0.45);
-  g.font = `800 52px ${FONT}`; g.shadowBlur = 10;
-  g.fillText("G O A L", W / 2, H * 0.82);
-  return canvasTexture(c, { aniso: 4 });
-}
-
 function lampTexture() {
   const W = 256, H = 128, c = makeCanvas(W, H), g = c.getContext("2d");
   g.fillStyle = "#0b0b12"; g.fillRect(0, 0, W, H);
@@ -330,8 +315,9 @@ function ledMaterial(map, goalMap, { grid, bright, goalRepeat = 1 }) {
 
 // ───────────────────────── Stade ─────────────────────────
 
-export function createStadium(scene, { quality = "high", homeColor = NEON.coral, awayColor = NEON.cyan } = {}) {
+export function createStadium(scene, { quality = "high", homeColor = NEON.coral, awayColor = NEON.cyan, renderer = null, labels = null } = {}) {
   let q = normLevel(quality);
+  const q0 = q; // niveau initial : décide des options fixes (jamais modifiées ensuite → aucune recompilation)
   const group = new THREE.Group();
   group.name = "stadium";
   const parts = {};
@@ -343,13 +329,28 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   const stripGeos = [];   // barres néon fusionnées (couleurs par sommet)
   const addStrip = g => stripGeos.push(g);
   const clockU = { value: 0 };  // horloge partagée par les shaders du stade
+  // habillage (auvents, anneau LED, bancs, photographes, drapeaux de coin) : fusionné dans les maillages existants
+  const dress = buildDressing({ HL, HW, neon: NEON });
+  const places = dressingPlaces({ HL, HW });
+  for (const g of dress.neon) addStrip(g);
 
-  // ── Terrain : gazon procédural (tonte qui change selon l'angle de vue, grain fin, bords assombris) ──
+  // ── Terrain : gazon procédural (A5) ──
+  // Bandes de tonte à lustre anisotrope (les brins de deux bandes voisines sont couchés en sens opposés : clair et
+  // sombre s'inversent selon l'angle de vue, comme une vraie pelouse), grain fin, masque d'usure (embouchures des buts,
+  // points de penalty, rond central) et cicatrices dynamiques (tacles glissés, plongeons, dérapages) qui s'estompent.
   const { map: pitchMap, emissiveMap: pitchEmi } = pitchTextures(q);
+  const wearTex = new THREE.DataTexture(buildWearMask(WEAR_SIZE), WEAR_SIZE, WEAR_SIZE, THREE.RedFormat, THREE.UnsignedByteType);
+  const scars = createScarField({ size: q === "low" ? 256 : 512 });
+  const scarTex = new THREE.DataTexture(scars.data, scars.size, scars.size, THREE.RedFormat, THREE.UnsignedByteType);
+  for (const t of [wearTex, scarTex]) { t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; }
+  extraTex.push(wearTex, scarTex);
   const pitchU = {
     uTime: clockU, uDetail: { value: q === "low" ? 0 : 1 },
     uGrassA: { value: new THREE.Color("#1a7d4f") }, uGrassB: { value: new THREE.Color("#0f5a3a") },
     uPulse: { value: 0 }, uPulseColor: { value: new THREE.Color(NEON.cyan) }, uScan: { value: 1 },
+    uWear: { value: wearTex }, uScar: { value: scarTex },
+    // lustre : direction de la lumière principale (comme le soleil de la scène), teinte et intensité
+    uSheenDir: { value: new THREE.Vector3(15, 26, 16).normalize() }, uSheenTint: { value: new THREE.Color("#d8f5b0") }, uSheen: { value: 0.22 },
   };
   const pitchMat = new THREE.MeshStandardMaterial({
     map: pitchMap, emissiveMap: pitchEmi, emissive: 0xffffff, emissiveIntensity: HDR.lines,
@@ -363,8 +364,9 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>
         varying vec3 vLabW;
-        uniform float uTime, uDetail, uPulse, uScan;
-        uniform vec3 uGrassA, uGrassB, uPulseColor;
+        uniform float uTime, uDetail, uPulse, uScan, uSheen;
+        uniform vec3 uGrassA, uGrassB, uPulseColor, uSheenDir, uSheenTint;
+        uniform sampler2D uWear, uScar;
         ${GLSL_NOISE}
         // distance au bord d'une cellule hexagonale (0 sur l'arête)
         float labHex(vec2 p) {
@@ -375,16 +377,26 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
           q = abs(q);
           return 0.5 - max(dot(q, s * 0.5), q.x);
         }
-        vec3 labGrass(vec2 w) {
-          // bandes de tonte de 4 m (x) + damier discret (z) ; claire/sombre s'inversent selon le côté de la caméra
+        // w : position au sol (x, z) ; sheenK : poids du lustre anisotrope (nul sur la terre et l'herbe pelée)
+        vec3 labGrass(vec2 w, out float sheenK) {
+          vec2 puv = vec2((w.x + ${HL.toFixed(1)}) / ${(2 * HL).toFixed(1)}, (w.y + ${HW.toFixed(1)}) / ${(2 * HW).toFixed(1)});
+          float wear = texture2D(uWear, puv).r;
+          float scar = texture2D(uScar, puv).r;
+          // bandes de tonte de 4 m le long de x (la tondeuse roule en z) + damier discret (z)
           float sx = w.x * 0.125, fwx = max(fwidth(sx) * 2.0, 1e-4);
           float bx = smoothstep(0.5 - fwx, 0.5 + fwx, abs(fract(sx + 0.25) - 0.5) * 2.0);
           float sz = w.y * 0.125, fwz = max(fwidth(sz) * 2.0, 1e-4);
           float bz = smoothstep(0.5 - fwz, 0.5 + fwz, abs(fract(sz + 0.25) - 0.5) * 2.0);
-          // contraste légèrement dépendant de l'angle de vue (brins couchés)
-          float k = 0.75 + 0.25 * clamp(abs(cameraPosition.z - w.y) * 0.06, 0.0, 1.0);
-          float stripe = 0.5 + (bx - 0.5) * k;
-          vec3 c = mix(uGrassB, uGrassA, stripe * 0.85 + bz * 0.15);
+          float par = bx * 2.0 - 1.0; // sens de couchage des brins de la bande (±z)
+          // vue : brins couchés vers la caméra = pointes sombres, couchés à l'opposé = faces claires ; l'effet s'inverse
+          // de part et d'autre de la caméra et s'affaiblit quand on regarde dans l'axe des bandes (le long de x)
+          vec3 V = normalize(cameraPosition - vec3(w.x, 0.0, w.y));
+          float hz = V.z / max(length(V.xz), 1e-3);
+          float graze = 1.0 - V.y;
+          float flip = -clamp(hz * 3.0, -1.0, 1.0);
+          float amt = (0.42 + 0.58 * abs(hz)) * (0.72 + 0.28 * graze);
+          float tone = 0.5 + 0.5 * par * flip * amt * (1.0 - 0.65 * wear);
+          vec3 c = mix(uGrassB, uGrassA, tone * 0.85 + bz * 0.15);
           // variations lentes (teinte) + grain fin estompé au loin
           float big = labNoise(w * 0.16);
           c *= vec3(0.94 + 0.1 * big, 0.95 + 0.08 * big, 0.97);
@@ -393,6 +405,25 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
             float fade = 1.0 - smoothstep(0.35, 1.2, fwidth(gp.x) + fwidth(gp.y));
             float n = labNoise(gp) * 0.6 + labNoise(gp * 2.7 + 3.1) * 0.4;
             c *= 1.0 + (n - 0.5) * 0.26 * fade;
+          }
+          // usure : herbe pâle et sèche, plaques de terre dans les zones les plus piétinées
+          // bruit des plaques (seulement là où il y a de l'usure ou des marques : coût nul sur l'herbe neuve ; pas en
+          // « low » : bords lisses, ~0,12 ms de GPU par image en moins sur Iris Xe, mesure de l'étape 6)
+          float patchN = 0.5;
+          if (uDetail > 0.5 && (wear > 0.2 || scar > 0.004)) patchN = labNoise(w * 1.9) * 0.65 + labNoise(w * 5.3 + 7.0) * 0.35;
+          c = mix(c, vec3(0.15, 0.16, 0.045) * (0.85 + 0.3 * big), wear * 0.7);
+          float dirt = smoothstep(0.4, 0.8, wear * (0.55 + 0.9 * patchN));
+          c = mix(c, vec3(0.055, 0.034, 0.016), dirt * 0.75);
+          // cicatrices : gazon arraché, terre sombre aux bords irréguliers
+          float sc = clamp(scar * (0.7 + 0.6 * patchN) * 1.2, 0.0, 1.0);
+          c = mix(c, vec3(0.022, 0.014, 0.007), sc * 0.92);
+          // lustre anisotrope : lobe de Kajiya-Kay le long des brins couchés (±z, légèrement relevés)
+          sheenK = 0.0;
+          if (uDetail > 0.5) {
+            vec3 T = normalize(vec3(0.0, 0.5, par));
+            vec3 H = normalize(uSheenDir + V);
+            float th = dot(T, H);
+            sheenK = pow(max(1.0 - th * th, 0.0), 10.0) * (0.3 + 0.7 * graze) * (1.0 - wear * 0.85) * (1.0 - sc);
           }
           // assombrissement au pied de la cage
           float edge = smoothstep(0.0, 2.5, min(${HL.toFixed(1)} - abs(w.x), ${HW.toFixed(1)} - abs(w.y)));
@@ -411,18 +442,24 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
           return line * (vec3(0.0, 0.94, 1.0) * (0.022 + scan * 0.45) + uPulseColor * ring * 2.2) + vec3(0.0, 0.3, 0.35) * scan * 0.05;
         }`)
       .replace("#include <map_fragment>", `
+        float labSheenK = 0.0;
         #ifdef USE_MAP
           vec4 labMk = texture2D(map, vMapUv);
-          diffuseColor.rgb *= mix(labGrass(vLabW.xz), labMk.rgb, labMk.a);
+          diffuseColor.rgb *= mix(labGrass(vLabW.xz, labSheenK), labMk.rgb, labMk.a);
+          labSheenK *= 1.0 - labMk.a;
         #endif`)
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += labHolo(vLabW.xz);");
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += labHolo(vLabW.xz);")
+      // lustre : proportionnel à l'éclairement diffus reçu (ombres et projecteurs compris), ajouté avant la sortie
+      .replace("#include <opaque_fragment>", `outgoingLight += totalDiffuse / max(diffuseColor.rgb, vec3(0.04)) * uSheenTint * (labSheenK * uSheen);
+        #include <opaque_fragment>`);
   };
-  pitchMat.customProgramCacheKey = () => "labPitch2";
+  pitchMat.customProgramCacheKey = () => "labPitch3";
   const pitch = new THREE.Mesh(new THREE.PlaneGeometry(2 * HL, 2 * HW).rotateX(-Math.PI / 2), pitchMat);
   pitch.receiveShadow = true;
   pitch.name = "pitch";
   group.add(pitch);
   parts.pitch = pitch;
+  parts.turf = { wear: wearTex, scar: scarTex, field: scars, uniforms: pitchU };
 
   // Parvis autour du terrain
   const apronTex = apronTexture();
@@ -445,7 +482,11 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     panel(2 * GOAL_HW, WALL_H - GOAL_H, sx * HL, GOAL_H, 0, V(-sx, 0, 0), [GOAL_H / WALL_H, 1]);
   }
   const glassTex = glassTexture();
-  const glassU = { uMap: { value: glassTex }, uColor: { value: new THREE.Color(0x8feaff) }, uTime: clockU, uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(1, 1, 1) } };
+  // impacts du ballon sur la vitre : 4 derniers (position, instant) → onde et éclat hexagonal
+  const glassU = {
+    uMap: { value: glassTex }, uColor: { value: new THREE.Color(0x8feaff) }, uTime: clockU, uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(1, 1, 1) },
+    uHits: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -50, 0, -99)) }, uHitAmp: { value: [0, 0, 0, 0] }, uHitOn: { value: 0 },
+  };
   const glassMat = new THREE.ShaderMaterial({
     uniforms: glassU,
     vertexShader: /* glsl */`
@@ -457,6 +498,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
       }`,
     fragmentShader: /* glsl */`
       uniform sampler2D uMap; uniform vec3 uColor, uFlashColor; uniform float uTime, uFlash;
+      uniform vec4 uHits[4]; uniform float uHitAmp[4]; uniform float uHitOn;
       varying vec2 vUv; varying vec3 vN; varying vec3 vV; varying vec3 vW;
       void main() {
         float ndv = clamp(abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0);
@@ -468,12 +510,23 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
         float f = fract((vW.x + vW.z) * 0.012 + vW.y * 0.05 - uTime * 0.03);
         float diag = (1.0 - smoothstep(0.0, 0.025, abs(f - 0.5))) * 0.06;
         vec3 col = uColor * (t.rgb * t.a * 0.9 + fres * 0.12 + band + diag) + uFlashColor * uFlash * (0.08 + fres * 0.5);
+        // ondes d'impact du ballon : anneau qui s'élargit en allumant la trame hexagonale + éclat au point d'impact
+        float rip = 0.0, core = 0.0;
+        if (uHitOn > 0.5) for (int i = 0; i < 4; i++) { // branche uniforme : aucun coût sans impact récent
+          float age = uTime - uHits[i].w;
+          if (age < 0.0 || age > 1.6) continue;
+          float d = distance(vW, uHits[i].xyz);
+          float fr = (d - age * 5.5) * 2.6;
+          rip += exp(-fr * fr) * exp(-age * 2.4) * uHitAmp[i];
+          core += exp(-d * d * 3.0) * exp(-age * 7.0) * uHitAmp[i];
+        }
+        col += uColor * (0.55 + t.a * 3.5) * rip + vec3(0.85, 0.97, 1.0) * core * 1.1;
         col *= smoothstep(0.6, 3.5, length(vV)); // paroi collée à la caméra : presque invisible (lisibilité)
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true,
   });
   const glass = new THREE.Mesh(mergeGeometries(glassGeos), glassMat);
   glass.renderOrder = 2;
@@ -498,15 +551,12 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     addStrip(bar(V(sx * HL, WALL_H, -GOAL_HW), V(sx * HL, WALL_H, GOAL_HW), T, NEON.cyan));
   }
   // montants de la cage (instanciés)
+  const mullMat = new THREE.MeshStandardMaterial({ color: 0x1a2030, emissive: NEON.cyan, emissiveIntensity: 0.6, metalness: 0.6, roughness: 0.4 });
   {
     const pos = [];
     for (let x = -HL + 4; x <= HL - 4; x += 4) for (const sz of [-1, 1]) pos.push([x, sz * HW]);
     for (const sx of [-1, 1]) for (const z of [-8, -4, 4, 8]) pos.push([sx * HL, z]);
-    const mull = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(0.06, WALL_H, 0.06),
-      new THREE.MeshStandardMaterial({ color: 0x1a2030, emissive: NEON.cyan, emissiveIntensity: 0.6, metalness: 0.6, roughness: 0.4 }),
-      pos.length,
-    );
+    const mull = new THREE.InstancedMesh(new THREE.BoxGeometry(0.06, WALL_H, 0.06), mullMat, pos.length);
     pos.forEach(([x, z], i) => { _m.makeTranslation(x, WALL_H / 2, z); mull.setMatrixAt(i, _m); });
     group.add(mull);
   }
@@ -576,7 +626,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
-    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
   });
 
   const postGeo = (() => {
@@ -599,31 +649,18 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
 
   const teamMats = { home: [], away: [] };
   const teamLights = { home: null, away: null };
-  const goalPanels = [];
   const nets = {};
   const postMeshes = [];
   function buildGoal(side /* -1 domicile, +1 extérieur */, key, color) {
     const g = new THREE.Group();
     if (side < 0) g.rotation.y = Math.PI;
-    const posts = new THREE.Mesh(postGeo, postMat);
-    postMeshes.push(posts);
+    // (poteaux et cadres des deux buts : fusionnés plus bas, 1 appel chacun au lieu de 2)
     const netMat = makeNetMaterial(color);
     const net = new THREE.Mesh(netGeo, netMat);
     net.renderOrder = 3; net.frustumCulled = false; net.userData.noAO = true;
-    g.add(posts, new THREE.Mesh(frameGeo, frameMat), net);
+    g.add(net);
     nets[key] = { mesh: net, mat: netMat, group: g, armed: true };
-    // panneau lumineux derrière le filet
-    const glowMat = new THREE.MeshBasicMaterial({
-      map: fadeTexture(), color, transparent: true, opacity: 0.55, depthWrite: false,
-      blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    });
-    const glowPanel = new THREE.Mesh(planeFacing(7, 3.2, V(HL + GOAL_D + 0.25, 1.6, 0), V(-1, 0, 0)), glowMat);
-    glowPanel.renderOrder = 3;
-    g.add(glowPanel);
-    glowMat.userData.side = side; goalPanels.push(glowMat);
-    // zone lumineuse au sol dans le but
-    const floorMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending });
-    g.add(new THREE.Mesh(new THREE.PlaneGeometry(GOAL_D, 2 * GOAL_HW).rotateX(-Math.PI / 2).translate(HL + GOAL_D / 2, 0.012, 0), floorMat));
+    // (panneau lumineux derrière le filet et zone lumineuse au sol : fusionnés pour les deux buts plus bas, 1 appel)
     // barres néon à la couleur de l'équipe (cadre arrière + haut du mur derrière)
     const stripMat = new THREE.MeshBasicMaterial({ color });
     stripMat.color.multiplyScalar(HDR.team); stripMat.userData.hdr = HDR.team;
@@ -634,8 +671,10 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     tg.push(bar(V(xb, 0.04, -GOAL_HW - 0.1), V(xb, 0.04, GOAL_HW + 0.1), t));
     tg.push(bar(V(HL + 0.02, 0.02, -GOAL_HW), V(HL + 0.02, 0.02, GOAL_HW), 0.05)); // ligne de but
     for (const sz of [-1, 1]) tg.push(bar(V(HL, WALL_H - 0.12, sz * (GOAL_HW + 0.2)), V(HL, WALL_H - 0.12, sz * 8), 0.09));
+    // liseré du banc de touche de l'équipe (géométrie monde ramenée dans le repère du but, tourné de π côté domicile)
+    for (const dg of dress.team[key]) tg.push(side < 0 ? dg.applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI)) : dg);
     g.add(new THREE.Mesh(mergeGeometries(tg), stripMat));
-    teamMats[key].push(glowMat, floorMat, stripMat, netMat);
+    teamMats[key].push(stripMat, netMat);
     const L = new THREE.PointLight(color, 10, 10, 2);
     L.position.set(HL + GOAL_D + 0.4, 1.8, 0);
     g.add(L);
@@ -646,6 +685,39 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   parts.homeGoal = buildGoal(-1, "home", homeColor);
   parts.awayGoal = buildGoal(1, "away", awayColor);
   parts.nets = nets;
+  // Halos des buts (panneau dégradé derrière le filet + sol du but) des deux équipes en UN maillage additif : couleur
+  // d'équipe et opacité par sommet (RGBA), mises à jour par but (pulsation, atténuation près de la caméra : D-001)
+  const goalGlow = (() => {
+    const list = [];
+    for (const side of [-1, 1]) {
+      const panel = planeFacing(7, 3.2, V(HL + GOAL_D + 0.25, 1.6, 0), V(-1, 0, 0));
+      const floor = new THREE.PlaneGeometry(GOAL_D, 2 * GOAL_HW).rotateX(-Math.PI / 2).translate(HL + GOAL_D / 2, 0.012, 0);
+      const fuv = floor.attributes.uv; for (let i = 0; i < fuv.count; i++) fuv.setXY(i, 0.5, 0.01); // bas du dégradé : opaque
+      for (const [geo, kind] of [[panel, "panel"], [floor, "floor"]]) { if (side < 0) geo.rotateY(Math.PI); list.push({ geo, side, kind }); }
+    }
+    let o = 0;
+    for (const it of list) { it.from = o; it.n = it.geo.attributes.position.count; o += it.n; it.geo.setAttribute("color", new THREE.BufferAttribute(new Float32Array(it.n * 4), 4)); }
+    const geo = mergeGeometries(list.map(it => it.geo));
+    for (const it of list) it.geo.dispose();
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: fadeTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true }));
+    mesh.name = "goalGlow"; mesh.renderOrder = 3;
+    group.add(mesh);
+    const col = geo.attributes.color, c = new THREE.Color();
+    const setColor = (side, color) => { c.set(color); for (const it of list) if (it.side === side) for (let i = it.from; i < it.from + it.n; i++) col.setXYZ(i, c.r, c.g, c.b); col.needsUpdate = true; };
+    const setAlpha = (side, kind, a) => { for (const it of list) if (it.side === side && it.kind === kind) for (let i = it.from; i < it.from + it.n; i++) col.setW(i, a); col.needsUpdate = true; };
+    setColor(-1, homeColor); setColor(1, awayColor);
+    for (const side of [-1, 1]) { setAlpha(side, "panel", 0.55); setAlpha(side, "floor", 0.2); }
+    return { mesh, setColor, setAlpha };
+  })();
+  parts.goalGlow = goalGlow.mesh;
+  {
+    const both = geo => mergeGeometries([geo, geo.clone().rotateY(Math.PI)]);
+    const posts = new THREE.Mesh(both(postGeo), postMat); posts.name = "goalPosts";
+    const frames = new THREE.Mesh(both(frameGeo), frameMat); frames.name = "goalFrames";
+    postMeshes.push(posts);
+    group.add(posts, frames);
+    postGeo.dispose(); frameGeo.dispose();
+  }
 
   // ── Tribunes ──
   const stands = [
@@ -665,7 +737,11 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
       standGeos.push(place(new THREE.BoxGeometry(st.len, top, ROW_D), 0, top / 2, (i + 0.5) * ROW_D));
       const col = i === ROWS - 1 ? NEON.magenta : i % 2 ? NEON.violet : "#3b2a7a";
       addStrip(bar(P(st, -st.len / 2, i * ROW_D, top), P(st, st.len / 2, i * ROW_D, top), 0.045, col));
-      for (let u = -st.len / 2 + 0.45; u <= st.len / 2 - 0.45; u += 0.56) slots.push({ p: P(st, u, (i + 0.62) * ROW_D, top), n: st.n, x: 0, row: i });
+      // place : spectateur debout devant son siège (p), siège au fond de la rangée (seat)
+      for (let u = -st.len / 2 + 0.45, k = 0; u <= st.len / 2 - 0.45; u += 0.56, k++) {
+        const p = P(st, u, (i + 0.36) * ROW_D, top);
+        slots.push({ p, seat: P(st, u, (i + 0.68) * ROW_D, top), n: st.n, x: p.x, row: i, kind: st.len > 30 ? "long" : "short", u: (u + st.len / 2) / st.len, k });
+      }
     }
     const backH = topRowY + 3.4;
     standGeos.push(place(new THREE.BoxGeometry(st.len, backH, 0.4), 0, backH / 2, backD + 0.2));
@@ -676,158 +752,59 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     addStrip(bar(P(st, -st.len / 2, -0.05, 0.64), P(st, st.len / 2, -0.05, 0.64), 0.04, NEON.cyan));
   }
   const standMesh = new THREE.Mesh(mergeGeometries(standGeos), new THREE.MeshStandardMaterial({ color: 0x131626, roughness: 0.75, metalness: 0.3 }));
+  standMesh.name = "stands";
   group.add(standMesh);
   const ledTex = ledTexture(), goalLedTex = goalLedTexture();
   extraTex.push(ledTex, goalLedTex);
   const ledMat = ledMaterial(ledTex, goalLedTex, { grid: [16 * 26, 26], bright: HDR.led, goalRepeat: 2 });
+  for (const g of dress.led) ledGeos.push(g); // anneau LED sous les auvents (même matériau défilant, aucun appel en plus)
   const led = new THREE.Mesh(mergeGeometries(ledGeos), ledMat);
+  led.name = "led";
   group.add(led);
   parts.stands = standMesh;
   parts.led = led;
 
-  // ── Foule : attitudes variées (rebond, balancement, applaudissements), ola et joie par équipe ──
-  const CROWD_MAX = Math.min(slots.length, CROWD.ultra);
-  const crowdU = {
-    uTime: { value: 0 }, uExcite: { value: 0.15 }, uCheer: { value: new THREE.Vector2(0, 0) },
-    uWaveT: { value: -1 }, uWaveA0: { value: 0 }, uWaveSpeed: { value: 1.25 },
-  };
-  const crowd = (() => {
+  // ── Public : silhouettes variées, sièges, drapeaux, banc de touche, photographes (crowd.js) ──
+  {
     const r = rng(1234);
     // remplissage prioritaire des premiers rangs (qualité basse = moins de spectateurs)
-    for (const s of slots) s.k = s.row + r() * ROWS * 1.6;
-    slots.sort((a, b) => a.k - b.k);
-    const n = CROWD_MAX;
-    // deux silhouettes : simple (low/medium) et lissée (high/ultra), échangées à chaud
-    const flat = gs => mergeGeometries(gs.map(g => (g.index ? g.toNonIndexed() : g)));
-    const geo = flat([
-      new THREE.CylinderGeometry(0.2, 0.17, 0.95, 7).translate(0, 0.475, 0),
-      new THREE.IcosahedronGeometry(0.14, 0).translate(0, 1.14, 0),
-      new THREE.BoxGeometry(0.1, 0.42, 0.1).translate(0.265, 0.66, 0),
-      new THREE.BoxGeometry(0.1, 0.42, 0.1).translate(-0.265, 0.66, 0),
-    ]);
-    const geoHi = flat([
-      new THREE.CylinderGeometry(0.19, 0.16, 0.5, 9, 1, true).translate(0, 0.7, 0),
-      new THREE.SphereGeometry(0.19, 9, 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.2, 0.8).translate(0, 0.95, 0),
-      new THREE.CylinderGeometry(0.165, 0.14, 0.42, 9, 1, true).scale(1, 1, 0.8).translate(0, 0.21, 0),
-      new THREE.SphereGeometry(0.135, 8, 6).translate(0, 1.13, 0),
-      new THREE.CylinderGeometry(0.052, 0.046, 0.42, 5).translate(0.265, 0.66, 0),
-      new THREE.CylinderGeometry(0.052, 0.046, 0.42, 5).translate(-0.265, 0.66, 0),
-    ]);
-    const phase = new Float32Array(n), team = new Float32Array(n);
-    const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-    mat.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, crowdU);
-      sh.vertexShader = sh.vertexShader
-        .replace("#include <common>", `#include <common>
-          attribute float aPhase; attribute float aTeam;
-          uniform float uTime, uExcite, uWaveT, uWaveA0, uWaveSpeed; uniform vec2 uCheer;
-          varying float vHead; varying float vSkin; varying float vLegs;
-          vec2 labRot(vec2 p, vec2 piv, float a) { vec2 d = p - piv; float c = cos(a), s = sin(a); return piv + vec2(c * d.x - s * d.y, s * d.x + c * d.y); }`)
-        .replace("#include <begin_vertex>", `#include <begin_vertex>
-          float rnd = fract(aPhase * 7.13), rnd2 = fract(aPhase * 13.71);
-          vHead = step(0.993, position.y) * step(abs(position.x), 0.2);
-          vSkin = fract(aPhase * 3.31);
-          vLegs = (1.0 - step(0.43, position.y)) * step(abs(position.x), 0.2);
-          vec3 ip = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
-          // ola : deux fronts partant du but, en sens opposés
-          float wave = 0.0;
-          if (uWaveT >= 0.0) {
-            float ang = atan(ip.z, ip.x);
-            for (int k = 0; k < 2; k++) {
-              float dir = k == 0 ? 1.0 : -1.0;
-              float d = ang - (uWaveA0 + dir * uWaveT * uWaveSpeed);
-              d = atan(sin(d), cos(d));
-              wave += exp(-d * d * 40.0);
-            }
-            wave = min(1.0, wave) * (1.0 - smoothstep(5.0, 7.5, uWaveT)) * smoothstep(0.0, 0.3, uWaveT);
-          }
-          float cheer = aTeam < 0.5 ? uCheer.x : (aTeam < 1.5 ? uCheer.y : 0.4 * max(uCheer.x, uCheer.y));
-          float exc = clamp(uExcite + cheer, 0.0, 1.0);
-          float raise = clamp(exc * 1.5 - rnd * 0.55, 0.0, 1.0) * (0.8 + 0.2 * sin(uTime * 6.0 + aPhase * 4.0));
-          raise = max(raise, wave);
-          // attitudes au repos : 0-0.3 rebond, 0.3-0.5 balancement, 0.5-0.65 applaudit, reste calme
-          float clap = step(0.5, rnd2) * step(rnd2, 0.65) * (1.0 - raise);
-          if (abs(position.x) > 0.205) {
-            float sd = sign(position.x);
-            float a = raise * 2.7 * sd;
-            a += clap * sd * (0.9 + 0.35 * sin(uTime * 9.0 + aPhase * 5.0));
-            transformed.xy = labRot(transformed.xy, vec2(0.265 * sd, 0.86), a);
-          }
-          float sway = step(0.3, rnd2) * step(rnd2, 0.5) * sin(uTime * (1.1 + rnd * 0.8) + aPhase * 3.0) * 0.07;
-          transformed.xy = labRot(transformed.xy, vec2(0.0, 0.0), sway);
-          float jump = max(0.0, sin(uTime * (3.0 + rnd * 3.5) + aPhase * 6.2831));
-          float bob = step(rnd2, 0.3) * 0.035 + 0.012;
-          transformed.y += jump * (bob + exc * 0.34 * step(0.3, rnd)) + wave * 0.3;`);
-      sh.fragmentShader = sh.fragmentShader
-        .replace("#include <common>", `#include <common>
-          varying float vHead; varying float vSkin; varying float vLegs;`)
-        .replace("#include <color_fragment>", `#include <color_fragment>
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.055, 0.08) + diffuseColor.rgb * 0.12, vLegs * 0.85);
-          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.86, 0.58, 0.41), vec3(0.11, 0.045, 0.02), vSkin), vHead);`);
-    };
-    mat.customProgramCacheKey = () => "labCrowd2";
-    const mesh = new THREE.InstancedMesh(geo, mat, n);
-    const o = new THREE.Object3D();
-    for (let i = 0; i < n; i++) {
-      const sl = slots[i];
-      o.position.copy(sl.p).addScaledVector(sl.n, (r() - 0.5) * 0.12);
-      o.rotation.set(0, Math.atan2(-sl.n.x, -sl.n.z) + (r() - 0.5) * 0.5, 0);
-      const sc = 0.92 + r() * 0.2;
-      o.scale.set(sc, sc * (0.92 + r() * 0.16), sc);
-      o.updateMatrix();
-      mesh.setMatrixAt(i, o.matrix);
-      phase[i] = r() * 100;
-      sl.x = o.position.x;
-    }
-    const aPhase = new THREE.InstancedBufferAttribute(phase, 1), aTeam = new THREE.InstancedBufferAttribute(team, 1);
-    for (const g of [geo, geoHi]) { g.setAttribute("aPhase", aPhase); g.setAttribute("aTeam", aTeam); }
-    mesh.userData.slots = slots.slice(0, n);
-    mesh.userData.geos = { lo: geo, hi: geoHi };
-    mesh.frustumCulled = false;
-    return mesh;
-  })();
-  group.add(crowd);
-  parts.crowd = crowd;
-
-  const neutralCols = ["#e8e8f0", "#2a2a38", "#8B5CF6", "#FFD700", "#B8FF00", "#555566", "#FF00E5"];
-  function paintCrowd(home, away) {
-    const r = rng(99), c = new THREE.Color(), sl = crowd.userData.slots;
-    const teamAttr = crowd.geometry.attributes.aTeam;
-    for (let i = 0; i < CROWD_MAX; i++) {
-      const x = sl[i].x, v = r();
-      const pHome = 0.5 - Math.tanh(x / 12) * 0.42;
-      let col, t = 2;
-      if (v < 0.78) { const h = r() < pHome; col = h ? home : away; t = h ? 0 : 1; }
-      else col = neutralCols[Math.floor(r() * neutralCols.length)];
-      c.set(col).multiplyScalar(0.55 + r() * 0.35);
-      crowd.setColorAt(i, c);
-      teamAttr.array[i] = t;
-    }
-    crowd.instanceColor.needsUpdate = true;
-    teamAttr.needsUpdate = true;
+    for (const s of slots) s.prio = s.row + r() * ROWS * 1.6;
+    slots.sort((a, b) => a.prio - b.prio);
   }
-  paintCrowd(homeColor, awayColor);
+  const crowdSys = createCrowd({ seats: slots, specials: places.specials, benchSeats: places.benchSeats, cornerFlags: places.cornerFlags, homeColor, awayColor, quality: q, clock: clockU });
+  group.add(crowdSys.group);
+  const crowd = crowdSys.mesh;
+  parts.crowd = crowd; parts.seats = crowdSys.seats; parts.flags = crowdSys.flags; parts.crowdSystem = crowdSys;
+  const director = createCrowdDirector();
 
-  // Flashs d'appareils photo / téléphones dans la foule
+  // Flashs d'appareils photo / téléphones : uniquement sur des places occupées au niveau qui les affiche (B7),
+  // et en rafale chez les photographes derrière les buts
   const flashU = { uClock: { value: 0 }, uRate: { value: 0 }, uSize: { value: 5 }, uColor: { value: new THREE.Color(3.2, 3.4, 3.8) } };
+  const photos = places.specials.filter(s => s.special === 2);
   const crowdFlashes = (() => {
-    const r = rng(77), n = FLASHES.ultra, pos = new Float32Array(n * 3), seed = new Float32Array(n);
-    const sl = crowd.userData.slots;
-    for (let i = 0; i < n; i++) {
-      const s = sl[Math.floor(r() * sl.length)];
+    const r = rng(77), n = photos.length + FLASHES.ultra, pos = new Float32Array(n * 3), seed = new Float32Array(n), rate = new Float32Array(n);
+    photos.forEach((ph, i) => {
+      pos[i * 3] = ph.p.x + Math.sin(ph.yaw) * 0.3; pos[i * 3 + 1] = 0.72; pos[i * 3 + 2] = ph.p.z + Math.cos(ph.yaw) * 0.3;
+      seed[i] = r(); rate[i] = 3.2;
+    });
+    for (let j = 0; j < FLASHES.ultra; j++) {
+      const lvl = j < FLASHES.medium ? "medium" : j < FLASHES.high ? "high" : "ultra";
+      const cap = Math.min(slots.length, CAPACITY[lvl]);
+      const s = slots[Math.floor(r() * cap)], i = photos.length + j;
       pos[i * 3] = s.p.x + (r() - 0.5) * 0.3; pos[i * 3 + 1] = s.p.y + 1.25; pos[i * 3 + 2] = s.p.z + (r() - 0.5) * 0.3;
-      seed[i] = r();
+      seed[i] = r(); rate[i] = 1;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     g.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
+    g.setAttribute("aRate", new THREE.BufferAttribute(rate, 1));
     const m = new THREE.ShaderMaterial({
       uniforms: flashU,
       vertexShader: /* glsl */`
-        attribute float aSeed; uniform float uClock, uRate, uSize; varying float vB;
+        attribute float aSeed; attribute float aRate; uniform float uClock, uRate, uSize; varying float vB;
         void main() {
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          float ph = fract(uClock * (0.05 + 0.06 * fract(aSeed * 3.7)) + aSeed * 13.0);
+          float ph = fract(uClock * (0.05 + 0.06 * fract(aSeed * 3.7)) * aRate + aSeed * 13.0);
           float w = 0.01 + 0.02 * uRate;
           float b = 1.0 - smoothstep(0.0, w, ph);
           vB = b;
@@ -849,7 +826,9 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     pts.frustumCulled = false; pts.renderOrder = 5;
     return pts;
   })();
+  crowdFlashes.name = "flashes";
   group.add(crowdFlashes);
+  parts.flashes = crowdFlashes; parts.photographers = photos.length;
 
   // ── Tours d'éclairage (fusionnées) + faisceaux volumétriques ──
   const lampTex = lampTexture();
@@ -881,7 +860,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true,
   });
   const towerH = 17;
   const towerGeos = [], lampGeos = [], beamGeos = [], lampSpots = [];
@@ -905,52 +884,66 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     _m.compose(from.clone().add(target).multiplyScalar(0.5), _q, _s);
     beamGeos.push(cone.applyMatrix4(_m));
   }
-  group.add(new THREE.Mesh(mergeGeometries(towerGeos), towerMat));
-  group.add(new THREE.Mesh(mergeGeometries(lampGeos), lampMat));
-  const beams = new THREE.Mesh(mergeGeometries(beamGeos), beamMat);
-  beams.renderOrder = 4; beams.userData.noAO = true;
-  group.add(beams);
-  parts.beams = beams;
-  // halos des projecteurs (faux bloom, surtout utile en « low »)
-  const haloMat = new THREE.SpriteMaterial({ map: glowTexture(), color: 0xdff6ff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 });
-  const halos = lampSpots.map(p => {
-    const s = new THREE.Sprite(haloMat);
-    s.position.copy(p); s.scale.setScalar(6); s.renderOrder = 6;
-    group.add(s);
-    return s;
-  });
-
-  // ── Écran géant au-dessus du milieu ──
+  // ── Écran géant au-dessus du milieu : écran canvas en direct (score, chrono, buteur, ralenti, marque) ──
+  // une seule surface d'écran (faces avant : zone gauche du canvas, faces latérales : zone droite) ; caisson, néons et
+  // câbles fusionnés dans les maillages des tours et des néons (B15/budget : 1 appel au lieu de 5)
   const jumbo = new THREE.Group();
   jumbo.position.set(0, 13, 0);
-  const scrTex = screenTexture(), scrGoalTex = screenGoalTexture();
-  extraTex.push(scrTex, scrGoalTex);
-  const scrMat = ledMaterial(scrTex, scrGoalTex, { grid: [7 * 40 / 2.8, 40], bright: HDR.screen });
-  const scrMatSide = ledMaterial(scrTex, scrGoalTex, { grid: [4 * 40 / 2.8, 40], bright: HDR.screen });
-  scrMatSide.uniforms = { ...scrMat.uniforms, uGrid: { value: new THREE.Vector2(4 * 40 / 2.8, 40) } };
+  const jumboCanvas = makeCanvas(JUMBO.W, JUMBO.H), jumboCtx = jumboCanvas.getContext("2d");
+  const jumboTex = canvasTexture(jumboCanvas, { aniso: 4 });
+  extraTex.push(jumboTex);
+  const FU = JUMBO.FRONT_W / JUMBO.W;
+  const scrMat = ledMaterial(jumboTex, jumboTex, { grid: [(7 * 40 / 2.8) / FU, 40], bright: HDR.screen });
   {
-    const W = 7, H = 2.8, D = 4;
-    jumbo.add(new THREE.Mesh(new THREE.BoxGeometry(W + 0.3, H + 0.3, D + 0.3), towerMat));
-    const front = [], side = [];
+    const W = 7, H = 2.8, D = 4, J = jumbo.position;
+    towerGeos.push(new THREE.BoxGeometry(W + 0.3, H + 0.3, D + 0.3).translate(J.x, J.y, J.z));
+    const faces = [];
+    const remapU = (g, u0, u1) => { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, u0 + uv.getX(i) * (u1 - u0)); return g; };
     for (const s of [-1, 1]) {
-      front.push(planeFacing(W, H, V(0, 0, s * (D / 2 + 0.16)), V(0, 0, s)));
-      side.push(planeFacing(D, H, V(s * (W / 2 + 0.16), 0, 0), V(s, 0, 0)));
+      faces.push(remapU(planeFacing(W, H, V(0, 0, s * (D / 2 + 0.16)), V(0, 0, s)), 0, FU));
+      faces.push(remapU(planeFacing(D, H, V(s * (W / 2 + 0.16), 0, 0), V(s, 0, 0)), FU, 1));
     }
-    jumbo.add(new THREE.Mesh(mergeGeometries(front), scrMat), new THREE.Mesh(mergeGeometries(side), scrMatSide));
-    const jg = [], w = W / 2 + 0.17, h = H / 2 + 0.17, d = D / 2 + 0.17;
+    const screen = new THREE.Mesh(mergeGeometries(faces), scrMat);
+    screen.name = "jumbotronScreen";
+    jumbo.add(screen);
+    const w = W / 2 + 0.17, h = H / 2 + 0.17, d = D / 2 + 0.17;
+    const jg = [];
     for (const y of [-h, h]) for (const s of [-1, 1]) {
       jg.push(bar(V(-w, y, s * d), V(w, y, s * d), 0.08, NEON.cyan));
       jg.push(bar(V(s * w, y, -d), V(s * w, y, d), 0.08, NEON.cyan));
     }
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) jg.push(bar(V(sx * w, -h, sz * d), V(sx * w, h, sz * d), 0.08, NEON.magenta));
     jg.push(colorize(new THREE.TorusGeometry(1.4, 0.06, 6, 40).rotateX(Math.PI / 2).translate(0, -h - 0.35, 0), NEON.magenta));
-    const cables = [];
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) cables.push(bar(V(sx * (w - 0.3), h, sz * (d - 0.3)), V(sx * 2.5, 40, sz * 2), 0.03, "#3a3f55"));
-    jumbo.add(new THREE.Mesh(mergeGeometries(jg), neonMaterial(HDR.strip)));
-    jumbo.add(new THREE.Mesh(mergeGeometries(cables), new THREE.MeshBasicMaterial({ vertexColors: true })));
+    // câbles : couleur sombre non HDR (divisée par l'intensité du matériau néon)
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const cg = bar(V(sx * (w - 0.3), h, sz * (d - 0.3)), V(sx * 2.5, 40, sz * 2), 0.03);
+      const n = cg.attributes.position.count, c = new THREE.Color("#3a3f55").multiplyScalar(1 / HDR.strip), arr = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+      cg.setAttribute("color", new THREE.BufferAttribute(arr, 3));
+      jg.push(cg);
+    }
+    for (const g of jg) addStrip(g.translate(J.x, J.y, J.z));
   }
   group.add(jumbo);
   parts.jumbotron = jumbo;
+
+  for (const g of dress.metal) towerGeos.push(g); // auvents, treillis, haubans, bancs de touche
+  for (const g of dress.lamp) lampGeos.push(g);   // rampes de projecteurs sous les auvents
+  const towers = new THREE.Mesh(mergeGeometries(towerGeos), towerMat);
+  towers.name = "structure";
+  group.add(towers);
+  const lamps = new THREE.Mesh(mergeGeometries(lampGeos), lampMat);
+  lamps.name = "lamps";
+  group.add(lamps);
+  const beams = new THREE.Mesh(mergeGeometries(beamGeos), beamMat);
+  beams.renderOrder = 4; beams.userData.noAO = true;
+  group.add(beams);
+  parts.beams = beams;
+  // halos des projecteurs (faux bloom, surtout utile en « low ») : un seul nuage de points (1 appel au lieu de 4)
+  const haloMat = new THREE.PointsMaterial({ map: glowTexture(), color: 0xdff6ff, size: 3.3, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 });
+  const halos = new THREE.Points(new THREE.BufferGeometry().setFromPoints(lampSpots), haloMat);
+  halos.renderOrder = 6; halos.frustumCulled = false; halos.name = "halos";
+  group.add(halos);
 
   // Barres néon au sol autour de la cage
   for (const sz of [-1, 1]) addStrip(bar(V(-HL - 1, 0.01, sz * (HW + 0.7)), V(HL + 1, 0.01, sz * (HW + 0.7)), 0.06, NEON.violet));
@@ -1008,40 +1001,56 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   }
   fitShadowCamera();
 
+  // ── Environnement (reflets) : carte PMREM générée une fois, assignée aux matériaux métalliques / vernis ──
+  // (jamais modifiée avec la qualité ensuite ; décidée par le niveau initial : à partir de « medium », pour ne pas
+  // alourdir le rendu logiciel / les petits GPU démarrant en « low »)
+  let env = null;
+  if (renderer && atLeast(q0, "medium")) {
+    env = createEnvironment(renderer, { homeColor, awayColor });
+    const reflect = (m, k) => { if (!env.texture || !m) return; m.envMap = env.texture; m.envMapIntensity = k; m.needsUpdate = true; };
+    reflect(postMat, 0.9); reflect(frameMat, 1.0); reflect(towerMat, 0.85); reflect(mullMat, 0.7);
+    reflect(apron.material, 0.45);
+  }
+
   scene.add(group);
 
   // ── Qualité à chaud ──
+  // Aucune recompilation de shaders au changement de niveau (B6) : le nombre de lumières et d'ombres vu par chaque
+  // programme est fixé par le niveau INITIAL. Le soleil garde castShadow (projecteurs d'ombre retirés et carte
+  // d'ombre figée vide sous « high ») ; les lumières des buts restent dans la scène (intensité 0 sous « medium »).
+  const shadowRig = atLeast(q0, "high"), pointRig = atLeast(q0, "medium");
+  sun.castShadow = shadowRig;
+  for (const k of ["home", "away"]) if (teamLights[k]) teamLights[k].visible = pointRig;
   function setQuality(nq) {
     q = normLevel(nq);
     const hi = atLeast(q, "high"), mid = atLeast(q, "medium");
-    crowd.count = Math.min(CROWD_MAX, CROWD[q]);
-    crowd.geometry = hi ? crowd.userData.geos.hi : crowd.userData.geos.lo;
+    crowdSys.setQuality(q);
     crowdFlashes.visible = mid;
-    crowdFlashes.geometry.setDrawRange(0, FLASHES[q]);
-    if (sun.castShadow !== hi) sun.castShadow = hi;
-    if (hi) {
-      const [size, radius] = SHADOW[q];
+    crowdFlashes.geometry.setDrawRange(0, photos.length + FLASHES[q]);
+    if (shadowRig) {
+      const [size, radius] = hi ? SHADOW[q] : [256, 1];
       if (sun.shadow.mapSize.x !== size) {
         sun.shadow.mapSize.set(size, size);
         if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
       }
       sun.shadow.radius = radius;
+      // sous « high » : plus aucun projecteur, carte d'ombre rendue une dernière fois (vide) puis figée
+      if (renderer) { renderer.shadowMap.autoUpdate = hi; renderer.shadowMap.needsUpdate = true; }
     }
     for (const m of postMeshes) m.castShadow = hi;
     beams.visible = mid;
     beamU.uIntensity.value = q === "ultra" ? 0.17 : hi ? 0.16 : 0.13;
-    for (const s of halos) s.scale.setScalar(mid ? 5 : 9);
+    haloMat.size = (mid ? 5 : 9) * 0.55;
     haloMat.opacity = mid ? 0.35 : 0.6;
-    for (const k of ["home", "away"]) if (teamLights[k]) teamLights[k].visible = mid;
+    for (const k of ["home", "away"]) if (teamLights[k]) teamLights[k].intensity = mid ? 10 : 0;
     stars.visible = mid;
     pitchU.uDetail.value = mid ? 1 : 0;
   }
   setQuality(q);
 
   // ── État animé ──
-  let excite = 0, flashI = 0, goalPulse = 0, baseExcite = 0.15, clockT = 0, flashClock = 0, flashRate = 0;
-  let goalLed = 0, goalLedT = 0, waveT = -1;
-  const cheer = new THREE.Vector2(0, 0);
+  let excite = 0, flashI = 0, goalPulse = 0, clockT = 0, flashClock = 0, flashRate = 0;
+  let goalLed = 0, goalLedT = 0, waveT = -1, olaSeq = 0, crowdTicked = false, nowT = 0; // nowT : temps réel (s) de la dernière image
   const _c1 = new THREE.Color(), _c2 = new THREE.Color();
 
   function setTeamColors(home, away) {
@@ -1052,34 +1061,115 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
         else m.color.set(col).multiplyScalar(m.userData.hdr || 1);
       }
       if (teamLights[k]) teamLights[k].color.set(col);
+      goalGlow.setColor(k === "home" ? -1 : 1, col);
     }
-    paintCrowd(home || homeColor, away || awayColor);
+    crowdSys.paint(home || homeColor, away || awayColor);
     if (home) homeColor = home;
     if (away) awayColor = away;
+    jumboPrev = "";
   }
 
-  // Flash de but : lumière, ola partant du but marqué, joie des supporters, LED « BUT ! », onde sur le terrain.
-  // opts.side (+1 = but en x>0, -1 = x<0) ; déduit de la couleur si absent (domicile marque en x>0).
-  function flash(color = "#ffffff", opts = {}) {
-    flashLight.color.set(color);
-    flashLight.groundColor.set(color).multiplyScalar(0.3);
-    flashI = 2.2;
+  // ── Écran géant : état du match → canvas (redessiné seulement si le contenu change) ──
+  let jumboPrev = "", brandDrawer = null, brandRev = 0, jumboLabels = labels || null, labelsRev = 0, goalUntil = -1, goalTeam = 0;
+  let board = { score: [0, 0], clock: NaN, half: 1, phase: "kickoff", teams: [{ name: "", color: homeColor }, { name: "", color: awayColor }], scorer: null, replay: false };
+  function redrawJumbo(force) {
+    const st = { ...board, goalUntil, goalTeam, now: nowT, labels: jumboLabels, brandRev, labelsRev };
+    const key = jumboKey(st);
+    if (!force && key === jumboPrev) return false;
+    jumboPrev = key;
+    drawJumbotron(jumboCtx, st, { brandDrawer });
+    jumboTex.needsUpdate = true;
+    return true;
+  }
+  /** État affiché par l'écran géant : { score, clock, half, phase, teams:[{name,color}], scorer:{name,team,own}|null, replay }. */
+  function setScoreboard(s = {}) { board = { ...board, ...s }; return redrawJumbo(false); }
+  /** Injecte le dessin de la marque (vague 2 : logo) : fn(ctx2d, cx, cy, size). null rétablit la marque provisoire. */
+  function setBrandDrawer(fn) { brandDrawer = typeof fn === "function" ? fn : null; brandRev++; redrawJumbo(true); }
+  function setLabels(l) { jumboLabels = l || null; labelsRev++; redrawJumbo(true); }
+  redrawJumbo(true);
+
+  // ── Public : directeur de réactions (événements + contexte de jeu) ──
+  /** Événement de match → réactions par équipe. ctx : { teamOf(slot), x }. */
+  function crowdEvent(ev, ctx) { return director.event(ev, ctx); }
+  /** Contexte de jeu à chaque image : { ballX, ownerTeam, phase }. */
+  function crowdTick(dt, ctx) { director.update(dt, ctx); crowdTicked = true; }
+  function setBench(team, n) { crowdSys.setBench(team, Math.max(0, Math.min(4, n | 0))); }
+
+  // ── Cicatrices du gazon (A5) : tacles glissés, plongeons, dérapages ; effacées lentement dans update() ──
+  /** Pose une marque { x, z, dx, dz, len, width, depth } (m, profondeur 0..1) ; true si elle touche le terrain. */
+  function scar(m) { return scars.stamp(m) > 0; }
+  /** Comme scar(), mais renvoie un jeton (ou null) qui permet de retirer la marque avec unscar (ralenti d'un but). */
+  function scarUndoable(m) { return scars.stampUndoable(m); }
+  function unscar(tok) { scars.restore(tok); }
+  /**
+   * Nouveau match dans la même vue (revanche) : foule au calme (le tifo du coup d'envoi rejouera), écran géant sans
+   * buteur ni mode « BUT ! », gazon sans marques (revue de l'étape 5).
+   */
+  function resetMatch() {
+    director.reset?.();
+    goalUntil = -1; board = { ...board, score: [0, 0], scorer: null, replay: false, phase: "kickoff" };
+    redrawJumbo(true);
+    scars.clear();
+  }
+  let scarClock = null;
+  function updateScars(time) {
+    const sdt = scarClock == null ? 0 : Math.min(2, Math.max(0, time - scarClock)); scarClock = time;
+    scars.fade(sdt);
+    if (scars.dirty) { scarTex.needsUpdate = true; scars.markClean(); }
+  }
+
+  // But : célébration du stade (LED et écran « BUT ! », onde sur le terrain, flashs des photographes, foule) toujours
+  // jouée ; seul l'éclair lumineux de la scène (et de la vitre) est retiré en effets réduits (B8). Équipe explicite (B9).
+  function goal({ team = -1, color = "#ffffff", side, reduced = false, crowd: viaCrowd = false } = {}) {
+    _c1.set(color);
+    if (!reduced) {
+      flashLight.color.set(color);
+      flashLight.groundColor.set(color).multiplyScalar(0.3);
+      flashI = 2.2;
+    }
     excite = 1;
     goalPulse = 1;
-    _c1.set(color);
-    const dH = colorDist(_c2.set(homeColor), _c1), dA = colorDist(_c2.set(awayColor), _c1);
-    let side = opts.side;
-    if (dH < 0.06 && dH <= dA) { cheer.x = 1; side ??= 1; }
-    else if (dA < 0.06) { cheer.y = 1; side ??= -1; }
-    else cheer.set(0.6, 0.6);
-    waveT = 0;
-    crowdU.uWaveA0.value = (side ?? 1) >= 0 ? 0 : Math.PI;
     goalLed = 1; goalLedT = 4.5;
+    goalTeam = team === 1 ? 1 : 0; goalUntil = nowT + 4.5; // temps réel : 4,5 s même sous rendu lent
     ledMat.uniforms.uGoalColor.value.copy(_c1);
-    scrMat.uniforms.uGoalColor.value.copy(_c1);
     pitchU.uPulseColor.value.copy(_c1);
     glassU.uFlashColor.value.copy(_c1);
     flashRate = 1;
+    // appelant sans directeur d'événements (ancienne API) : la foule réagit quand même
+    if (viaCrowd) director.event({ type: "GOAL", team: team === 0 || team === 1 ? team : side > 0 ? 0 : 1 }, {});
+    redrawJumbo(false);
+  }
+  // Ancienne API (compatibilité) : équipe déduite de la couleur si absente
+  function flash(color = "#ffffff", opts = {}) {
+    let team = opts.team;
+    if (team == null) {
+      _c1.set(color);
+      const dH = colorDist(_c2.set(homeColor), _c1), dA = colorDist(_c2.set(awayColor), _c1);
+      team = dH < 0.06 && dH <= dA ? 0 : dA < 0.06 ? 1 : -1;
+    }
+    goal({ team, color, side: opts.side ?? 1, reduced: !!opts.reduced, crowd: true });
+  }
+
+  // ── Impacts sur la vitre (ondes) ──
+  const hits = glassU.uHits.value, hitAmp = glassU.uHitAmp.value;
+  let hitCursor = 0;
+  /** Impact du ballon sur la paroi vitrée la plus proche (ignoré loin des parois ou dans l'embouchure du but). */
+  function glassImpact(pos, strength = 1) {
+    if (!pos) return false;
+    const ax = Math.abs(pos.x), az = Math.abs(pos.z), y = pos.y ?? 0.5;
+    if (y > WALL_H) return false;
+    let px = pos.x, pz = pos.z;
+    const dz = HW - az, dx = HL - ax;
+    if (dz < 0.7 && dz <= dx) pz = Math.sign(pos.z) * HW;
+    else if (dx < 0.7 && (az > GOAL_HW || y > GOAL_H)) px = Math.sign(pos.x) * HL;
+    else return false;
+    const now = clockU.value;
+    for (let i = 0; i < 4; i++) { const h = hits[i]; if (now - h.w < 0.35 && Math.hypot(h.x - px, h.y - y, h.z - pz) < 1.2) return false; }
+    hits[hitCursor].set(px, Math.max(0.15, y), pz, now);
+    hitAmp[hitCursor] = Math.min(1.5, Math.max(0.3, strength));
+    hitCursor = (hitCursor + 1) % 4;
+    glassU.uHitOn.value = 1;
+    return true;
   }
 
   // Impact du ballon dans un filet (side : -1 but gauche/domicile, +1 but droit/extérieur)
@@ -1099,10 +1189,19 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     u.uAmp.value = 0.6 * Math.min(1.6, Math.max(0.25, strength));
   }
 
-  // détection automatique (si update reçoit la position du ballon)
-  const prevBall = new THREE.Vector3(); let hasPrev = false;
+  // détection automatique (si update reçoit la position du ballon) : filets, et rebonds sur la vitre (le ballon
+  // repart vers le terrain près d'une paroi) — fonctionne aussi pendant les ralentis
+  const prevBall = new THREE.Vector3(), prevVel = new THREE.Vector3(); let hasPrev = false;
+  const _bv = new THREE.Vector3();
   function trackBall(b, dt) {
     const spd = hasPrev && dt > 0 ? prevBall.distanceTo(b) / dt : 0;
+    if (hasPrev && dt > 0) {
+      _bv.set(b.x - prevBall.x, b.y - prevBall.y, b.z - prevBall.z).divideScalar(dt);
+      const sz = Math.sign(b.z), sx = Math.sign(b.x);
+      if (HW - Math.abs(b.z) < 0.6 && prevVel.z * sz > 2 && _bv.z * sz < 0) glassImpact(b, Math.abs(prevVel.z) / 10);
+      else if (HL - Math.abs(b.x) < 0.6 && prevVel.x * sx > 2 && _bv.x * sx < 0) glassImpact(b, Math.abs(prevVel.x) / 10);
+      prevVel.copy(_bv);
+    }
     prevBall.set(b.x, b.y, b.z); hasPrev = true;
     for (const [key, s] of [["home", -1], ["away", 1]]) {
       const ax = s * b.x, n = nets[key];
@@ -1117,14 +1216,14 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     dt = Math.min(dt || 0, 0.1);
     clockT += dt;
     if (!Number.isFinite(time)) time = clockT;
-    clockU.value = time;
-    crowdU.uTime.value = time;
+    clockU.value = time; nowT = time;
+    if (!crowdTicked) director.update(dt, { phase: "play" }); // sans contexte de jeu : excitation de base
+    crowdTicked = false;
     excite *= Math.exp(-dt * 0.3);
-    crowdU.uExcite.value = Math.min(1, baseExcite + excite * 0.8);
-    cheer.multiplyScalar(Math.exp(-dt * 0.22));
-    crowdU.uCheer.value.copy(cheer);
+    crowdSys.applyReactions(director);
+    if (director.ola.seq !== olaSeq) { olaSeq = director.ola.seq; waveT = 0; crowdSys.uniforms.uWaveA0.value = director.ola.a0; }
     if (waveT >= 0) { waveT += dt; if (waveT > 8) waveT = -1; }
-    crowdU.uWaveT.value = waveT;
+    crowdSys.uniforms.uWaveT.value = waveT;
     flashI *= Math.exp(-dt * 2.6);
     flashLight.intensity = flashI;
     goalPulse *= Math.exp(-dt * 1.2);
@@ -1135,34 +1234,44 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     // LED : défilement ; mode « BUT ! » pendant quelques secondes
     ledMat.uniforms.uOffset.value = (ledMat.uniforms.uOffset.value + dt * 0.035) % 1;
     if (goalLedT > 0) goalLedT -= dt; else goalLed = Math.max(0, goalLed - dt * 1.5);
-    for (const m of [ledMat, scrMat]) {
-      m.uniforms.uGoal.value = goalLed;
-      m.uniforms.uTime.value = time;
-      m.uniforms.uGoalOffset.value = (m.uniforms.uGoalOffset.value + dt * (m === ledMat ? 0.25 : 0)) % 1;
-    }
+    ledMat.uniforms.uGoal.value = goalLed;
+    ledMat.uniforms.uTime.value = time;
+    ledMat.uniforms.uGoalOffset.value = (ledMat.uniforms.uGoalOffset.value + dt * 0.25) % 1;
+    scrMat.uniforms.uTime.value = time;
+    if (goalUntil > 0 && nowT < goalUntil + 0.5) redrawJumbo(false); // clignotement « BUT ! » puis retour au direct
     const pulse = 0.5 + 0.1 * Math.sin(time * 2.2) + goalPulse * 0.45;
     // halo derrière le filet : atténué quand la caméra est tout près du but (il ne doit pas masquer le jeu)
-    for (const m of goalPanels) { const d = cam ? Math.hypot(cam.x - m.userData.side * (HL + 0.6), cam.z) : 99; m.opacity = pulse * (0.35 + 0.65 * THREE.MathUtils.smoothstep(d, 3, 10)); }
+    for (const side of [-1, 1]) { const d = cam ? Math.hypot(cam.x - side * (HL + 0.6), cam.z) : 99; goalGlow.setAlpha(side, "panel", pulse * (0.35 + 0.65 * THREE.MathUtils.smoothstep(d, 3, 10))); }
     pitchU.uPulse.value = goalPulse > 0.02 ? goalPulse : 0;
     pitchMat.emissiveIntensity = HDR.lines * (1 + goalPulse * 0.8);
     glassU.uFlash.value = flashI * 0.25;
+    if (glassU.uHitOn.value && hits.every(h => time - h.w > 1.7)) glassU.uHitOn.value = 0;
     for (const k of ["home", "away"]) { const u = nets[k].mat.uniforms.uT; u.value = Math.min(99, u.value + dt); }
     if (ball) trackBall(ball, dt);
+    updateScars(time);
   }
 
-  // Ambiance de la foule (0..1), en plus des flashs de but
-  function setCrowdExcitement(v) { baseExcite = 0.1 + Math.max(0, Math.min(1, v)) * 0.6; }
+  // Ancienne API : ambiance globale (0..1) — sans effet quand le directeur reçoit le contexte de jeu (crowdTick)
+  function setCrowdExcitement(v) { void v; }
 
   function dispose() {
     scene.remove(group);
     disposeTree(group);
-    for (const g of Object.values(crowd.userData.geos)) g.dispose();
+    crowdSys.dispose();
     for (const t of extraTex) t.dispose();
+    env?.dispose();
     scene.fog = prevFog;
     scene.background = prevBg;
   }
 
-  return { group, parts, update, setTeamColors, flash, setCrowdExcitement, setQuality, netImpact, dispose, get quality() { return q; } };
+  return {
+    group, parts, update, setTeamColors, flash, goal, setCrowdExcitement, setQuality, netImpact, glassImpact, dispose,
+    crowdEvent, crowdTick, setBench, setScoreboard, setBrandDrawer, setLabels, scar, scarUndoable, unscar, resetMatch,
+    get quality() { return q; },
+    get crowdLoudness() { return director.loudness; },
+    get crowdDirector() { return director; },
+    get environment() { return env?.texture || null; },
+  };
 }
 
 function colorDist(a, b) { return Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b); }
