@@ -41,7 +41,8 @@ test('health, routes hors /api, 404, en-têtes', async () => {
   const h = await call('GET', '/api/health');
   assert.equal(h.status, 200);
   assert.equal(h.json.ok, true);
-  assert.equal(typeof h.json.uptime, 'number');
+  assert.equal(h.json.uptime, undefined, 'visiteur relayé par le proxy : vue publique de la santé (W-064, revue)');
+  assert.equal(typeof (await fetch(base + '/api/health').then(r => r.json())).uptime, 'number', 'requête locale directe : détail');
   assert.equal(h.headers.get('content-type'), 'application/json; charset=utf-8');
   assert.equal(h.headers.get('cache-control'), 'no-store');
   const s = await fetch(base + '/index.html');
@@ -187,12 +188,14 @@ test('profil public, reportResults et classement', async () => {
   assert.ok(db.matchCount() >= 2);
 });
 
-test('limite générale API (120/min)', async () => {
+test('limite générale API (120/min) ; /api/health a sa propre limite et ne la consomme pas (W-064 A3)', async () => {
   const ip = newIp();
+  for (let i = 0; i < 130; i++) assert.equal((await call('GET', '/api/health', { ip })).status, 200, 'santé : limite séparée');
   let last;
-  for (let i = 0; i < 121; i++) last = await call('GET', '/api/health', { ip });
+  for (let i = 0; i < 121; i++) last = await call('GET', '/api/leaderboard', { ip });
   assert.equal(last.status, 429);
   assert.deepEqual(last.json, { error: 'RATE_LIMITED' });
+  assert.equal((await call('GET', '/api/health', { ip })).status, 200, "la santé répond encore une fois la limite de l'API atteinte");
 });
 
 test('PATCH /api/me : apparences et power-ups préférés (nettoyés, profil public sans sélections)', async () => {

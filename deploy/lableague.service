@@ -1,0 +1,53 @@
+# Pro Scientific Soccer — service systemd (alternative à PM2 sur un VPS, voir deploy/HOSTINGER.md).
+# « lableague » est l'identifiant d'exploitation historique (utilisateur, dossiers, nom du service).
+# Installation (Ubuntu/Debian, code dans /opt/lableague, données dans /var/lib/lableague) :
+#   sudo useradd --system --home-dir /opt/lableague --shell /usr/sbin/nologin lableague
+#   sudo mkdir -p /var/lib/lableague && sudo chown -R lableague:lableague /var/lib/lableague
+#   sudo cp deploy/lableague.service /etc/systemd/system/lableague.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now lableague
+#   systemctl status lableague ; journalctl -u lableague -f      (une ligne JSON par événement)
+# Variables facultatives : /etc/lableague.env (une par ligne, NOM=valeur : TRUST_PROXY, LOG_LEVEL, WS_PER_IP…).
+# Mise à jour : cd /opt/lableague && git pull && npm ci --include=dev && npm run build && sudo systemctl restart lableague
+
+[Unit]
+Description=Pro Scientific Soccer (lableague) : site, API et WebSocket
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=lableague
+Group=lableague
+WorkingDirectory=/opt/lableague
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=8787 DATA_DIR=/var/lib/lableague LOG_LEVEL=info
+EnvironmentFile=-/etc/lableague.env
+ExecStart=/usr/bin/node server/index.js
+# relance après un plantage, pas après un arrêt demandé ; un démarrage refusé (port occupé, données verrouillées)
+# s'arrête après 5 essais en 2 minutes au lieu de boucler
+Restart=on-failure
+RestartSec=3
+StartLimitIntervalSec=120
+StartLimitBurst=5
+# arrêt propre : SIGTERM, le serveur écrit ses données (≤ 8 s) ; arrêt forcé au-delà de 15 s
+KillSignal=SIGTERM
+TimeoutStopSec=15
+LimitNOFILE=65536
+
+# Durcissement : seul le dossier de données est inscriptible ; pas de privilèges, de périphériques ni de /home.
+# (Pas de MemoryDenyWriteExecute : le compilateur JIT de Node en a besoin.)
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/lableague
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

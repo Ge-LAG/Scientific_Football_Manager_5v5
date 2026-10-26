@@ -17,7 +17,8 @@ import {
 } from "../src/ui/brandArt.js";
 import { fitCurve, makeHelix, helixData, helixSource } from "../src/ui/brandHelix.js";
 import { svgFiles, splashMarkup, injectSplash, tileTree, EMBLEM_HULL, TILE } from "../src/ui/brandFiles.js";
-import { publicOrigin, absolutizeShareMeta, originFromUrl } from "../server/shareMeta.js";
+import { publicOrigin, absolutizeShareMeta, originFromUrl, viaHttps } from "../server/shareMeta.js";
+import { parseTrustProxy } from "../server/config.js";
 import { logoNode, treeToReact } from "../src/ui/logoElement.js";
 import { drawBrandMark, drawWordmark, drawBrandLockup, brandMarkPathData, brandMarkPath2D, SPIN_PERIOD, SPARK_PERIOD } from "../src/ui/brandCanvas.js";
 import fr from "../src/i18n/fr.js";
@@ -573,6 +574,12 @@ test("aperçus de partage : origine publique = PUBLIC_URL seulement (jamais l'en
   assert.equal(publicOrigin({}), null, "sans configuration : aucune origine (chemins relatifs gardés)");
   for (const bad of ["javascript:alert(1)", "ftp://pss.example.org", "pas une adresse", "https://exa_mple.org", 'https://e.com"><script>', ""])
     assert.equal(originFromUrl(bad), null, bad);
+  // HTTPS (HSTS des pages de partage) : X-Forwarded-Proto cru seulement d'un proxy de confiance (W-064)
+  const rq = (extra = {}, socket = {}) => ({ headers: { ...extra }, socket });
+  const trust = parseTrustProxy(undefined);
+  assert.equal(viaHttps(rq({ "x-forwarded-proto": "https, http" }, { remoteAddress: "127.0.0.1" }), trust), true, "proxy local de confiance");
+  assert.equal(viaHttps(rq({ "x-forwarded-proto": "https" }, { remoteAddress: "203.0.113.9" }), trust), false, "client direct : en-tête ignoré");
+  assert.equal(viaHttps(rq({}, { encrypted: true }), trust), true, "connexion TLS directe");
   const page = read("index.html");
   const abs = absolutizeShareMeta(page, "https://pss.example.org");
   assert.match(abs, /<meta property="og:url" content="https:\/\/pss\.example\.org\/" \/>/);

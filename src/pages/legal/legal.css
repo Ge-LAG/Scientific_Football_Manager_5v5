@@ -1,0 +1,49 @@
+/* Pages légales (W-064 A5) — chargé avec les pages, jamais au démarrage du jeu. Jetons de couleur de styles.css. */
+.legal-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.legal-tabs a { padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .12); color: var(--muted); font-family: var(--f-ui); font-weight: 700; font-size: 14px; }
+.legal-tabs a:hover { color: var(--white); border-color: rgba(0, 240, 255, .35); }
+.legal-tabs a[aria-current="page"] { color: var(--cyan); background: rgba(0, 240, 255, .1); border-color: rgba(0, 240, 255, .45); }
+
+.legal-doc { line-height: 1.65; max-width: 900px; overflow-wrap: break-word; } /* coupe seulement ce qui déborde (pas les noms des colonnes étroites) */
+.legal-doc .lead { margin-bottom: 8px; }
+.legal-updated { margin-bottom: 14px; }
+.legal-doc h2 { font-family: var(--f-ui); font-weight: 700; font-size: 21px; color: var(--white); letter-spacing: .4px; margin: 28px 0 10px; scroll-margin-top: 80px; }
+.legal-doc h3 { font-family: var(--f-ui); font-size: 18px; color: var(--white); margin: 22px 0 8px; }
+.legal-doc h4, .legal-doc h5, .legal-doc h6 { font-family: var(--f-ui); font-size: 16px; color: var(--cyan); margin: 18px 0 6px; }
+.legal-doc p, .legal-doc li, .legal-doc blockquote { color: rgba(240, 240, 240, .88); font-size: 15px; }
+.legal-doc p { margin: 8px 0; }
+.legal-doc ul { padding-left: 22px; margin: 8px 0 12px; }
+.legal-doc li { margin: 4px 0; }
+.legal-doc a { text-decoration: underline; text-underline-offset: 2px; }
+.legal-doc code { font-family: var(--f-num); font-size: .9em; background: rgba(255, 255, 255, .06); padding: 1px 5px; border-radius: 4px; }
+.legal-doc blockquote { border-left: 3px solid var(--line); padding: 4px 12px; margin: 10px 0; }
+.legal-section { scroll-margin-top: 80px; }
+
+.legal-todo { background: rgba(255, 215, 0, .15); color: var(--gold); border: 1px dashed rgba(255, 215, 0, .65); border-radius: 6px; padding: 0 6px; font-weight: 600; }
+.legal-draft { margin: 12px 0 20px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255, 215, 0, .45); background: rgba(255, 215, 0, .08); color: var(--gold); font-size: 14px; }
+
+.legal-toc { margin: 8px 0 18px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, .02); }
+.legal-toc ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.legal-toc li { margin: 0; }
+.legal-toclink { background: none; border: 0; padding: 4px 0; color: var(--cyan); cursor: pointer; font-family: var(--f-ui); font-weight: 600; font-size: 14px; text-align: left; }
+.legal-toclink:hover { text-decoration: underline; }
+
+/* tableaux : le cadre défile seul sur petit écran, la page ne déborde jamais */
+.legal-tablewrap { width: 100%; overflow-x: auto; margin: 10px 0 14px; border: 1px solid rgba(255, 255, 255, .06); border-radius: 10px; }
+.legal-table { font-size: 14px; }
+.legal-table td, .legal-table th { vertical-align: top; }
+.legal-table td { color: rgba(240, 240, 240, .86); }
+.legal-audio td:last-child { min-width: 180px; }
+.legal-table td code { white-space: nowrap; } /* un nom de fichier n'est jamais coupé ; la liste passe à la ligne entre les noms */
+.legal-wide { min-width: 640px; } /* 4 colonnes et plus : lisibles en défilant plutôt qu'écrasées */
+
+.legal-doc details { margin: 10px 0; border: 1px solid rgba(255, 255, 255, .08); border-radius: 10px; padding: 8px 12px; }
+.legal-doc summary { cursor: pointer; font-family: var(--f-ui); font-weight: 700; color: var(--cyan); }
+.legal-mit pre { white-space: pre-wrap; font-size: 12px; line-height: 1.5; color: rgba(240, 240, 240, .8); margin-top: 8px; }
+.legal-md { margin-top: 6px; }
+
+@media (max-width: 680px) {
+  .legal-doc h2 { font-size: 19px; }
+  .legal-table { font-size: 13px; }
+  .legal-table th, .legal-table td { padding: 7px 8px; }
+}

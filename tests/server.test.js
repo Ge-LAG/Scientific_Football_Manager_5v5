@@ -73,7 +73,7 @@ test("Manager 1v1 en ligne : draft, composition, match, ELO", { timeout: 180000 
 
 test("Arène : deux humains, snapshots, départ remplacé par un bot, fin de match", { timeout: 60000 }, async () => {
   const A = await connect({ name: "Zoé" }), B = await connect({ name: "Yann" });
-  assert.match(A.welcome.pseudo, /invité/);
+  assert.equal(A.welcome.pseudo, "~Zoé", "pseudo d'invité neutre : le client écrit « (invité) » / « (guest) » (W-064 B9)");
   A.send({ t: "room.create", mode: "arena", opts: { halfSeconds: 60, botLevel: "easy" } });
   const j = await A.wait(m => m.t === "room.joined");
   B.send({ t: "room.join", code: j.code });

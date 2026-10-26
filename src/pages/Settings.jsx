@@ -5,6 +5,7 @@ import { reducedFxOn } from "../ui/reducedFx.js";
 import { Card, Kicker, Seg } from "../ui/components.jsx";
 import { ControlsPanel } from "../ui/ControlsPanel.jsx";
 import { reloadOnChunkError } from "../net/reload.js";
+import { versionLabel } from "../net/version.js";
 
 // carte Audio chargée à la demande : la pile audio (moteur, voix) reste hors du paquet initial
 const AudioSettingsCard = lazy(() => import("../audio/AudioSettingsCard.jsx").then(m => ({ default: m.AudioSettingsCard })).catch(reloadOnChunkError));
@@ -45,6 +46,10 @@ export default function Settings({ navigate }) {
         <p className="tiny muted mt8">{t("settings.specCamNote")}</p>
         <div className="row mt16"><label className="row small"><input type="checkbox" checked={settings.showHelp} onChange={e => setSettings({ showHelp: e.target.checked })} /> {t("settings.showHelp")}</label></div>
         <div className="row mt8"><label className="row small"><input type="checkbox" checked={settings.hints !== false} onChange={e => setSettings({ hints: e.target.checked })} /> {t("settings.hints")}</label></div>
+      </Card>
+      <Card className="mt16">
+        <Kicker>ℹ️ {t("settings.about")}</Kicker>
+        <p className="small" data-testid="app-version">{t("version.label", { version: versionLabel() })}</p>
       </Card>
     </div>
   );

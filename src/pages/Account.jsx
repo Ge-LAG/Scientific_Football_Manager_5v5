@@ -35,7 +35,7 @@ export default function Account({ navigate }) {
           {serverUp === false && <div className="error small">{t("home.offline")}</div>}
         </form>
         <div className="divider" />
-        <div className="small muted" style={{ lineHeight: 1.6 }}>🔒 {t("account.privacy")}</div>
+        <div className="small muted" style={{ lineHeight: 1.6 }}>🔒 {t("account.privacy")} <a href="#/legal/privacy">{t("legal.privacyMore")}</a></div>
         {mode === "register" && <div className="small muted mt8">{t("account.rules")}</div>}
       </Card>
       <Card className="mt16">

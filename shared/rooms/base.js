@@ -73,6 +73,7 @@ export class BaseRoom {
     const voters = [...this.members.values()].filter(x => this.rematch.votes.has(BaseRoom.identity(x.client)));
     if (!voters.length) return;
     const room = this.lobby.createRoom(this.mode, this.rematchOpts());
+    if (!room) { for (const x of voters) x.client.send({ t: "error", code: "SERVER_FULL" }); return; } // plafond global, revanche comprise (B7)
     this.rematchPrepare(room);
     room.rematchSeats = new Map(voters.map(x => [BaseRoom.identity(x.client), this.rematchSeat(x.client.id)]));
     this.rematch.code = room.code;

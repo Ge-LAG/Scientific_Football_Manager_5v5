@@ -131,6 +131,10 @@ le build, un serveur de test sur port dédié, le parcours mono-joueur et le ret
 GitHub ne propose le bouton *Run workflow* que pour les workflows présents sur la branche par défaut (`main`) :
 il apparaît après la fusion de la branche qui l'introduit ; on choisit alors la branche à tester.
 
+**Porte de qualité locale** (la CI GitHub n'a pas de crédits) : `npm run ci:local` enchaîne tests, build,
+validation de la méthode, serveur de test jetable, vérifications HTTP et parcours navigateur, et s'arrête à la
+première erreur (options : `node scripts/ci-local.mjs --help`, détails dans [`docs/PRODUCTION.md`](docs/PRODUCTION.md)).
+
 ## Architecture
 
 ```
@@ -231,3 +235,5 @@ Règles d'usage :
 ## Déploiement
 
 Voir [`deploy/HOSTINGER.md`](deploy/HOSTINGER.md) (Hostinger Cloud Node.js ou VPS + PM2 + Nginx).
+Mise en production complète (architecture, variables, sauvegardes, supervision, capacité, sécurité, pages légales
+et **actions réservées au PO**) : [`docs/PRODUCTION.md`](docs/PRODUCTION.md).

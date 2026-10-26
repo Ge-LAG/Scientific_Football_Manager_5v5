@@ -21,10 +21,13 @@ import { reloadOnChunkError } from "./net/reload.js";
 import Logo from "./ui/Logo.jsx";
 import { BRAND, footerParams } from "../shared/brand.js";
 import { usePadNavigation } from "./ui/padNav.js";
+import VersionBanner from "./net/VersionBanner.jsx"; // W-064 A2 : « Nouvelle version — recharger »
+import { versionLabel } from "./net/version.js";
 // Three.js chargé à la demande ; si les fichiers ont changé (nouvelle version déployée), on recharge la page une fois.
 const ArenaRoomPage = lazy(() => import("./pages/arena/ArenaRoomPage.jsx").catch(reloadOnChunkError));
 const LookEditor = lazy(() => import("./pages/LookEditor.jsx").catch(reloadOnChunkError));
 const Bench = lazy(() => import("./pages/Bench.jsx").catch(reloadOnChunkError));
+const LegalPage = lazy(() => import("./pages/legal/LegalPage.jsx").catch(reloadOnChunkError)); // W-064 A5
 
 // Routeur minimal par ancre (#/chemin) : liens partageables, rechargement sûr.
 function useHashRoute() {
@@ -68,6 +71,7 @@ function Shell({ path, navigate }) {
     case "settings": page = <Settings navigate={navigate} />; break;
     case "look": page = <Suspense fallback={<Spinner label={t("common.loading")} />}><LookEditor id={seg[1]} tab={seg[2]} navigate={navigate} /></Suspense>; break;
     case "bench": page = <Suspense fallback={<Spinner label={t("common.loading")} />}><Bench navigate={navigate} /></Suspense>; break;
+    case "legal": page = <Suspense fallback={<Spinner label={t("common.loading")} />}><LegalPage doc={seg[1]} /></Suspense>; break;
     case "manager": page = seg[1] === "play" ? <ManagerRoomPage navigate={navigate} /> : seg[1] === "season" ? <SeasonPage navigate={navigate} /> : <ManagerHub navigate={navigate} />; break;
     case "arena": page = seg[1] === "play" ? <Suspense fallback={<Spinner label={t("common.loading")} />}><ArenaRoomPage navigate={navigate} /></Suspense> : <ArenaHub navigate={navigate} />; break;
     case "join": page = <Spinner label={t("common.joining")} />; break;
@@ -89,8 +93,9 @@ function Shell({ path, navigate }) {
           </div>
         </header>
       )}
+      <VersionBanner />
       <main className="main">{page}</main>
-      {!fullscreenGame && <footer className="footer">{t("footer.text", footerParams(lang))}</footer>}
+      {!fullscreenGame && <footer className="footer">{t("footer.text", footerParams(lang))}<span className="footer-version"> · {t("version.label", { version: versionLabel() })}</span><nav className="footer-links" aria-label={t("legal.nav")} style={{ display: "inline" }}> · <a href="#/legal/notice">{t("legal.notice")}</a> · <a href="#/legal/privacy">{t("legal.privacy")}</a> · <a href="#/legal/licences">{t("legal.licences")}</a></nav></footer>}
     </div>
   );
 }

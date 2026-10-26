@@ -1,0 +1,771 @@
+{
+ "date": "2026-10-20",
+ "author": "Claude (agent), lot platform W-064 A4",
+ "commands": {
+  "inproc": "node scripts/load-test.mjs --out …",
+  "inprocSupp": "node scripts/load-test.mjs --steps \"idle;arena=40;arena=2x10;arena=4x10;manager=40x4\" --out …",
+  "ws": "node scripts/load-test.mjs --mode ws --port 8794 --steps \"idle;arena=10;arena=2x10;arena=4x10;manager=10x4;manager3d=10\" --duration 20 --out …",
+  "dbSave": "mesure ponctuelle de JSON.stringify sur N comptes entièrement personnalisés (16 scientifiques : apparence, power-ups, répartition)"
+ },
+ "machine": {
+  "cpus": 8,
+  "cpuModel": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+  "memGB": 15.7,
+  "os": "win32 10.0.26300",
+  "node": "v26.7.0"
+ },
+ "inproc": {
+  "durationS": 20,
+  "warmupS": 4,
+  "results": [
+   {
+    "step": "idle",
+    "rooms": {
+     "arena": 0,
+     "manager": 0,
+     "speed": 4,
+     "manager3d": 0,
+     "ended": 0
+    },
+    "durationS": 20,
+    "cpuPct": 0.2,
+    "eluPct": 0.2,
+    "machinePct": 16.9,
+    "loop": {
+     "meanMs": 15.61,
+     "p50Ms": 15.59,
+     "p99Ms": 16.62,
+     "maxMs": 25.58
+    },
+    "realtime": null,
+    "outKBps": 0,
+    "perClientKBps": 0,
+    "snapsPerRoomPerS": 0,
+    "rssMB": 43.2,
+    "heapMB": 6.8
+   },
+   {
+    "step": "arena=1",
+    "rooms": {
+     "arena": 1,
+     "manager": 0,
+     "speed": 4,
+     "manager3d": 0,
+     "ended": 0
+    },
+    "durationS": 20,
+    "cpuPct": 2.4,
+    "eluPct": 1.5,
+    "machinePct": 19.1,
+    "loop": {
+     "meanMs": 15.64,
+     "p50Ms": 15.57,
+     "p99Ms": 17.71,
+     "maxMs": 39.88
+    },
+    "realtime": {
+     "min": 1,
+     "mean": 1
+    },
+    "outKBps": 12.3,
+    "perClientKBps": 12.3,
+    "snapsPerRoomPerS": 20.3,
+    "rssMB": 49.4,
+    "heapMB": 9
+   },
+   {
+    "step": "arena=5",
+    "rooms": {
+     "arena": 5,
+     "manager": 0,
+     "speed": 4,
+     "manager3d": 0,
+     "ended": 0
+    },
+    "durationS": 20,
+    "cpuPct": 7.3,
+    "eluPct": 3.3,
+    "machinePct": 13.5,
+    "loop": {
+     "meanMs": 15.58,
+     "p50Ms": 15.56,
+     "p99Ms": 18.83,
+     "maxMs": 20.91
+    },
+    "realtime": {
+     "min": 1,
+     "mean": 1
+    },
+    "outKBps": 62.3,
+    "perClientKBps": 12.5,
+    "snapsPerRoomPerS": 20.4,
+    "rssMB": 58.7,
+    "heapMB": 14.3
+   },
+   {
+    "step": "arena=10",
+    "rooms": {
+     "arena": 10,
+     "manager": 0,
+     "speed": 4,
+     "manager3d": 0,
+     "ended": 0
+    },
+    "durationS": 20,
+    "cpuPct": 5.5,
+    "eluPct": 4.1,
+    "machinePct": 14.1,
+    "loop": {
+     "meanMs": 15.59,
+     "p50Ms": 15.65,
+     "p99Ms": 19.05,
+     "maxMs": 20.61
+    },
+    "realtime": {
+     "min": 1,
+     "mean": 1
+    },
+    "outKBps": 123.8,
+    "perClientKBps": 12.4,
+    "snapsPerRoomPerS": 20.3,
+    "rssMB": 66.3,
+    "heapMB": 12.1
+   },
+   {
+    "step": "arena=20",
+    "rooms": {
+     "arena": 20,
+     "manager": 0,
+     "speed": 4,
+     "manager3d": 0,
+     "ended": 0
+    },
+    "durationS": 20,
+    "cpuPct": 9.2,
+    "eluPct": 6.4,
+    "machinePct": 16.5,
+    "loop": {
+     "meanMs": 15.64,
+     "p50Ms": 15.74,
+     "p99Ms": 20.79,
+     "maxMs": 26.08
+    },
+    "realtime": {
+     "min": 1,
+     "mean": 1
+    },
+    "outKBps": 248.8,
+    "perClientKBps": 12.4,
+    "snapsPerRoomPerS": 20.4,
+    "rssMB": 81.7,
+    "heapMB": 21.7
+   },
+   {
+    "step": "manager=5x4",
+    "rooms": {
+     "arena": 0,
+     "manager": 5,
+     "speed": 4,
+     "manager3d": 0,
+     "ended": 0
+    },
+    "durationS": 20,
+    "cpuPct": 8,
+    "eluPct": 6.1,
+    "machinePct": 13.2,
+    "loop": {
+     "meanMs": 15.59,
+     "p50Ms": 15.54,
+     "p99Ms": 20.99,
+     "maxMs": 22.74
+    },
+    "realtime": {
+     "min": 1,
+     "mean": 1
+    },
+    "outKBps": 87.2,
+    "perClientKBps": 17.4,
+    "snapsPerRoomPerS": 14.3,
+    "rssMB": 90.4,
+    "heapMB": 18.8
+   },
+   {
+    "step": "manager=10x4",
+    "rooms": {
+     "arena": 0,
+     "manager": 10,
+     "speed": 4,
+     "manager3d": 0,
+     "ended": 0
+    },
+    "durationS": 20,
+    "cpuPct": 10.9,
+    "eluPct": 9.4,
+    "machinePct": 15.5,
+    "loop": {
+     "meanMs": 16.19,
+     "p50Ms": 15.7,
+     "p99Ms": 24.64,
+     "maxMs": 31.95
+    },
+    "realtime": {
+     "min": 1,
+     "mean": 1
+    },
+    "outKBps": 165.7,
+    "perClientKBps": 16.6,
+    "snapsPerRoomPerS": 14.2,
+    "rssMB": 114.6,
+    "heapMB": 22.4
+   },
+   {
+    "step": "manager=20x4",
+    "rooms": {
+     "arena": 0,
+     "manager": 20,
+     "speed": 4,
+     "manager3d": 0,
+     "ended": 0
+    },
+    "durationS": 20,
+    "cpuPct": 21.5,
+    "eluPct": 15.6,
+    "machinePct": 20.9,
+    "loop": {
+     "meanMs": 20.02,
+     "p50Ms": 21.76,
+     "p99Ms": 27.07,
+     "maxMs": 35.23
+    },
+    "realtime": {
+     "min": 1,
+     "mean": 1
+    },
+    "outKBps": 339.1,
+    "perClientKBps": 17,
+    "snapsPerRoomPerS": 14.3,
+    "rssMB": 122.6,
+    "heapMB": 18.9
+   },
+   {
+    "step": "manager3d=5",
+    "rooms": {
+     "arena": 0,
+     "manager": 0,
+     "speed": 4,
+     "manager3d": 5,
+     "ended": 0
+    },
+    "durationS": 20,
+    "cpuPct": 1.3,
+    "eluPct": 2.7,
+    "machinePct": 14.1,
+    "loop": {
+     "meanMs": 15.6,
+     "p50Ms": 15.67,
+     "p99Ms": 17.81,
+     "maxMs": 24.72
+    },
+    "realtime": {
+     "min": 1,
+     "mean": 1
+    },
+    "outKBps": 123,
+    "perClientKBps": 24.6,
+    "snapsPerRoomPerS": 14.3,
+    "rssMB": 122.6,
+    "heapMB": 33.2
+   },
+   {
+    "step": "manager3d=10",
+    "rooms": {
+     "arena": 0,
+     "manager": 0,
+     "speed": 4,
+     "manager3d": 10,
+     "ended": 0
+    },
+    "durationS": 20,
+    "cpuPct": 4.3,
+    "eluPct": 4.1,
+    "machinePct": 15.3,
+    "loop": {
+     "meanMs": 15.6,
+     "p50Ms": 15.65,
+     "p99Ms": 18.56,
+     "maxMs": 19.5
+    },
+    "realtime": {
+     "min": 1,
+     "mean": 1
+    },
+    "outKBps": 237.9,
+    "perClientKBps": 23.8,
+    "snapsPerRoomPerS": 14.3,
+    "rssMB": 127.7,
+    "heapMB": 21
+   },
+   {
+    "step": "manager3d=20",
+    "rooms": {
+     "arena": 0,
+     "manager": 0,
+     "speed": 4,
+     "manager3d": 20,
+     "ended": 0
+    },
+    "durationS": 20,
+    "cpuPct": 13.5,
+    "eluPct": 7.5,
+    "machinePct": 17.9,
+    "loop": {
+     "meanMs": 15.83,
+     "p50Ms": 15.73,
+     "p99Ms": 23.45,
+     "maxMs": 40.63
+    },
+    "realtime": {
+     "min": 1,
+     "mean": 1
+    },
+    "outKBps": 492.7,
+    "perClientKBps": 24.6,
+    "snapsPerRoomPerS": 14.3,
+    "rssMB": 69.3,
+    "heapMB": 13.6
+   },
+   {
+    "step": "arena=10,manager=10x4,manager3d=5",
+    "rooms": {
+     "arena": 10,
+     "manager": 10,
+     "speed": 4,
+     "manager3d": 5,
+     "ended": 0
+    },
+    "durationS": 20,
+    "cpuPct": 22.6,
+    "eluPct": 13.4,
+    "machinePct": 15,
+    "loop": {
+     "meanMs": 18.44,
+     "p50Ms": 19.63,
+     "p99Ms": 25.62,
+     "maxMs": 28.15
+    },
+    "realtime": {
+     "min": 1,
+     "mean": 1
+    },
+    "outKBps": 419,
+    "perClientKBps": 16.8,
+    "snapsPerRoomPerS": 16.7,
+    "rssMB": 87.6,
+    "heapMB": 13.9
+   }
+  ],
+  "capacity": {
+   "arena": {
+    "measuredWith": 20,
+    "cpuPctPerRoom": 0.45,
+    "roomsAtBudget": 155,
+    "budgetPct": 70,
+    "kBpsPerClient": 12.4
+   },
+   "manager": {
+    "measuredWith": 20,
+    "cpuPctPerRoom": 1.07,
+    "roomsAtBudget": 65,
+    "budgetPct": 70,
+    "kBpsPerClient": 17
+   },
+   "manager3d": {
+    "measuredWith": 20,
+    "cpuPctPerRoom": 0.67,
+    "roomsAtBudget": 104,
+    "budgetPct": 70,
+    "kBpsPerClient": 24.6
+   }
+  }
+ },
+ "inprocSupp": {
+  "results": [
+   {
+    "step": "idle",
+    "rooms": {
+     "arena": 0,
+     "humans": 1,
+     "manager": 0,
+     "speed": 4,
+     "manager3d": 0,
+     "ended": 0
+    },
+    "clients": 0,
+    "durationS": 20,
+    "cpuPct": 0.3,
+    "eluPct": 0.2,
+    "machinePct": 16.8,
+    "loop": {
+     "meanMs": 15.58,
+     "p50Ms": 15.57,
+     "p99Ms": 16.44,
+     "maxMs": 17.2
+    },
+    "realtime": null,
+    "outKBps": 0,
+    "perClientKBps": 0,
+    "snapsPerRoomPerS": 0,
+    "rssMB": 43.6,
+    "heapMB": 6.9
+   },
+   {
+    "step": "arena=40",
+    "rooms": {
+     "arena": 40,
+     "humans": 1,
+     "manager": 0,
+     "speed": 4,
+     "manager3d": 0,
+     "ended": 0
+    },
+    "clients": 40,
+    "durationS": 20,
+    "cpuPct": 16.9,
+    "eluPct": 11.6,
+    "machinePct": 29.7,
+    "loop": {
+     "meanMs": 16.92,
+     "p50Ms": 16.38,
+     "p99Ms": 26.43,
+     "maxMs": 37.19
+    },
+    "realtime": {
+     "min": 1,
+     "mean": 1
+    },
+    "outKBps": 495.5,
+    "perClientKBps": 12.4,
+    "snapsPerRoomPerS": 20.3,
+    "rssMB": 86.5,
+    "heapMB": 17.8
+   },
+   {
+    "step": "arena=2x10",
+    "rooms": {
+     "arena": 2,
+     "humans": 10,
+     "manager": 0,
+     "speed": 4,
+     "manager3d": 0,
+     "ended": 0
+    },
+    "clients": 20,
+    "durationS": 20,
+    "cpuPct": 2.7,
+    "eluPct": 1.6,
+    "machinePct": 21,
+    "loop": {
+     "meanMs": 15.59,
+     "p50Ms": 15.58,
+     "p99Ms": 17.19,
+     "maxMs": 23.3
+    },
+    "realtime": {
+     "min": 1,
+     "mean": 1
+    },
+    "outKBps": 250.3,
+    "perClientKBps": 12.5,
+    "snapsPerRoomPerS": 20.1,
+    "rssMB": 60.6,
+    "heapMB": 10
+   },
+   {
+    "step": "arena=4x10",
+    "rooms": {
+     "arena": 4,
+     "humans": 10,
+     "manager": 0,
+     "speed": 4,
+     "manager3d": 0,
+     "ended": 0
+    },
+    "clients": 40,
+    "durationS": 20,
+    "cpuPct": 1.6,
+    "eluPct": 1.6,
+    "machinePct": 13.7,
+    "loop": {
+     "meanMs": 15.6,
+     "p50Ms": 15.59,
+     "p99Ms": 17.15,
+     "maxMs": 18.53
+    },
+    "realtime": {
+     "min": 1,
+     "mean": 1
+    },
+    "outKBps": 499.3,
+    "perClientKBps": 12.5,
+    "snapsPerRoomPerS": 20,
+    "rssMB": 63.8,
+    "heapMB": 10
+   },
+   {
+    "step": "manager=40x4",
+    "rooms": {
+     "arena": 0,
+     "humans": 1,
+     "manager": 40,
+     "speed": 4,
+     "manager3d": 0,
+     "ended": 0
+    },
+    "clients": 40,
+    "durationS": 20,
+    "cpuPct": 38.1,
+    "eluPct": 30.4,
+    "machinePct": 19.3,
+    "loop": {
+     "meanMs": 21.61,
+     "p50Ms": 21.2,
+     "p99Ms": 35.91,
+     "maxMs": 54.39
+    },
+    "realtime": {
+     "min": 1,
+     "mean": 1
+    },
+    "outKBps": 678.2,
+    "perClientKBps": 17,
+    "snapsPerRoomPerS": 14.4,
+    "rssMB": 129.4,
+    "heapMB": 42.9
+   }
+  ],
+  "capacity": {
+   "arena": {
+    "measuredWith": 40,
+    "cpuPctPerRoom": 0.41,
+    "roomsAtBudget": 167,
+    "budgetPct": 70,
+    "kBpsPerClient": 12.4
+   },
+   "manager": {
+    "measuredWith": 40,
+    "cpuPctPerRoom": 0.95,
+    "roomsAtBudget": 73,
+    "budgetPct": 70,
+    "kBpsPerClient": 17
+   }
+  }
+ },
+ "ws": {
+  "durationS": 20,
+  "warmupS": 6,
+  "results": [
+   {
+    "step": "idle",
+    "rooms": {
+     "arena": 0,
+     "humans": 1,
+     "manager": 0,
+     "speed": 4,
+     "manager3d": 0
+    },
+    "clients": 0,
+    "durationS": 20,
+    "cpuPct": 0.4,
+    "eluPct": 0.2,
+    "machinePct": 16.5,
+    "loop": {
+     "meanMs": 15.59,
+     "p50Ms": 15.57,
+     "p99Ms": 16.58,
+     "maxMs": 16.83
+    },
+    "realtime": null,
+    "outKBps": 0,
+    "perClientKBps": 0,
+    "snapsPerRoomPerS": 0,
+    "rssMB": 62.3,
+    "heapMB": 12.8
+   },
+   {
+    "step": "arena=10",
+    "rooms": {
+     "arena": 10,
+     "humans": 1,
+     "manager": 0,
+     "speed": 4,
+     "manager3d": 0
+    },
+    "clients": 10,
+    "durationS": 20,
+    "cpuPct": 16.9,
+    "eluPct": 9.8,
+    "machinePct": 13.8,
+    "loop": {
+     "meanMs": 16.06,
+     "p50Ms": 15.71,
+     "p99Ms": 26.18,
+     "maxMs": 29.56
+    },
+    "realtime": null,
+    "outKBps": 124.9,
+    "perClientKBps": 12.5,
+    "snapsPerRoomPerS": 20.3,
+    "rssMB": 81.8,
+    "heapMB": 21.3
+   },
+   {
+    "step": "arena=2x10",
+    "rooms": {
+     "arena": 2,
+     "humans": 10,
+     "manager": 0,
+     "speed": 4,
+     "manager3d": 0
+    },
+    "clients": 20,
+    "durationS": 20,
+    "cpuPct": 8.6,
+    "eluPct": 7.2,
+    "machinePct": 20,
+    "loop": {
+     "meanMs": 15.62,
+     "p50Ms": 15.66,
+     "p99Ms": 21.92,
+     "maxMs": 25.02
+    },
+    "realtime": null,
+    "outKBps": 236.1,
+    "perClientKBps": 11.8,
+    "snapsPerRoomPerS": 20,
+    "rssMB": 86.6,
+    "heapMB": 15.9
+   },
+   {
+    "step": "arena=4x10",
+    "rooms": {
+     "arena": 4,
+     "humans": 10,
+     "manager": 0,
+     "speed": 4,
+     "manager3d": 0
+    },
+    "clients": 40,
+    "durationS": 20,
+    "cpuPct": 8,
+    "eluPct": 9,
+    "machinePct": 15.6,
+    "loop": {
+     "meanMs": 15.74,
+     "p50Ms": 15.65,
+     "p99Ms": 24.17,
+     "maxMs": 25.74
+    },
+    "realtime": null,
+    "outKBps": 473.3,
+    "perClientKBps": 11.8,
+    "snapsPerRoomPerS": 20,
+    "rssMB": 98.2,
+    "heapMB": 17.9
+   },
+   {
+    "step": "manager=10x4",
+    "rooms": {
+     "arena": 0,
+     "humans": 1,
+     "manager": 10,
+     "speed": 4,
+     "manager3d": 0
+    },
+    "clients": 10,
+    "durationS": 20,
+    "cpuPct": 14.7,
+    "eluPct": 12.4,
+    "machinePct": 23.2,
+    "loop": {
+     "meanMs": 17.22,
+     "p50Ms": 16.65,
+     "p99Ms": 26.44,
+     "maxMs": 32.82
+    },
+    "realtime": null,
+    "outKBps": 171.4,
+    "perClientKBps": 17.1,
+    "snapsPerRoomPerS": 14.4,
+    "rssMB": 107.6,
+    "heapMB": 22.4
+   },
+   {
+    "step": "manager3d=10",
+    "rooms": {
+     "arena": 0,
+     "humans": 1,
+     "manager": 0,
+     "speed": 4,
+     "manager3d": 10
+    },
+    "clients": 10,
+    "durationS": 20,
+    "cpuPct": 13.4,
+    "eluPct": 16.2,
+    "machinePct": 69.1,
+    "loop": {
+     "meanMs": 20.15,
+     "p50Ms": 19.21,
+     "p99Ms": 47.51,
+     "maxMs": 53.22
+    },
+    "realtime": null,
+    "outKBps": 244.4,
+    "perClientKBps": 24.4,
+    "snapsPerRoomPerS": 14.5,
+    "rssMB": 128.7,
+    "heapMB": 37.4
+   }
+  ],
+  "capacity": {
+   "arena": {
+    "measuredWith": 10,
+    "cpuPctPerRoom": 1.65,
+    "roomsAtBudget": 42,
+    "budgetPct": 70,
+    "kBpsPerClient": 12.5
+   },
+   "manager": {
+    "measuredWith": 10,
+    "cpuPctPerRoom": 1.43,
+    "roomsAtBudget": 48,
+    "budgetPct": 70,
+    "kBpsPerClient": 17.1
+   },
+   "manager3d": {
+    "measuredWith": 10,
+    "cpuPctPerRoom": 1.3,
+    "roomsAtBudget": 53,
+    "budgetPct": 70,
+    "kBpsPerClient": 24.4
+   }
+  }
+ },
+ "dbSave": [
+  {
+   "users": 1000,
+   "sizeMB": 12.2,
+   "stringifyMs": 96
+  },
+  {
+   "users": 5000,
+   "sizeMB": 60.8,
+   "stringifyMs": 419
+  },
+  {
+   "users": 10000,
+   "sizeMB": 121.7,
+   "stringifyMs": 457
+  }
+ ]
+}

@@ -1,8 +1,24 @@
+# Contexte de construction de l'image Docker : seulement ce qui sert au build et à l'exécution (W-064 A4).
+# Jamais de données, de secrets, de sorties de test ni d'outillage local.
 node_modules
 dist
 data
-archive
-.method
+.test-data
+*.log
+.env
+.env.*
 .git
+.github
+.claude
+.method
 Méthode Template V6
+archive
+Vision
+tests
 smoke-out
+smoke-uat2
+deploy
+docs
+# scripts : seul l'outil de précompression lancé par « npm run build » est utile au build
+scripts/*
+!scripts/compress-dist.mjs

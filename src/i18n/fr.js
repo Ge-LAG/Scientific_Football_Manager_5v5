@@ -1,7 +1,7 @@
 // Catalogue français (langue par défaut).
 export default {
   "nav.label": "Navigation principale", "nav.home": "Accueil", "nav.manager": "Labo Tactique", "nav.arena": "Arène", "nav.roster": "Scientifiques", "nav.powerups": "Power-ups", "nav.club": "Mon club", "nav.leaderboard": "Classement", "nav.help": "Aide", "nav.login": "Connexion", "nav.settings": "Réglages", "nav.backToMatch": "Retour au match",
-  "footer.text": "{brand} (anciennement {legacy}) · {tagline} · Aucune donnée personnelle collectée",
+  "footer.text": "{brand} (anciennement {legacy}) · {tagline} · Aucune donnée d'identité demandée",
   "boot.slow": "Le chargement est plus long que prévu.", "boot.reload": "Recharger la page", "boot.noscript": "{brand} a besoin de JavaScript : activez-le dans votre navigateur pour jouer.",
   "common.loading": "Chargement…", "common.joining": "Connexion à la salle…", "common.reconnecting": "Reconnexion…", "common.cancel": "Annuler", "common.save": "Enregistrer",
 
@@ -14,11 +14,11 @@ export default {
   "home.arena.title": "L'Arène", "home.arena.desc": "Action 5 contre 5 à la 3e personne : incarnez un scientifique dans une arène vitrée, sprintez, tirez, taclez et déclenchez son power-up. Bots en complément, jusqu'à 10 humains.",
   "home.playBots": "Jouer contre les bots", "home.quickOnline": "Partie rapide en ligne", "home.moreOptions": "Plus d'options",
   "home.joinTitle": "Rejoindre une salle", "home.joinDesc": "Un ami vous a donné un code ? Entrez-le ici.", "home.join": "Rejoindre", "home.offline": "Serveur en ligne injoignable : le jeu solo contre les bots reste disponible.",
-  "home.starOfDay": "Scientifique du jour", "home.yourCareer": "Votre carrière", "home.account": "Compte joueur", "home.seeProfile": "Voir le profil", "home.accountPitch": "Un pseudo et un mot de passe suffisent — aucune adresse e-mail, aucune donnée personnelle. Gardez votre progression, montez en grade et entrez au classement.", "home.createAccount": "Créer un compte",
+  "home.starOfDay": "Scientifique du jour", "home.yourCareer": "Votre carrière", "home.account": "Compte joueur", "home.seeProfile": "Voir le profil", "home.accountPitch": "Un pseudo et un mot de passe suffisent — aucune adresse e-mail, aucune donnée d'identité. Gardez votre progression, montez en grade et entrez au classement.", "home.createAccount": "Créer un compte",
   "home.rosterTitle": "Les 16 consultants", "home.seeAll": "Tout voir",
   "home.f1.title": "Des pouvoirs de domaine", "home.f1.desc": "Hotfix de Production, Édition d'ADN, Pare-feu Total… chaque scientifique a son power-up, avec un prix à payer.",
   "home.f2.title": "Toujours des adversaires", "home.f2.desc": "Des bots crédibles complètent les équipes et s'effacent dès qu'un humain rejoint.",
-  "home.f3.title": "Compte sans donnée perso", "home.f3.desc": "Pseudo + mot de passe (chiffré). Supprimable à tout moment.",
+  "home.f3.title": "Compte sans identité", "home.f3.desc": "Pseudo + mot de passe (haché). Supprimable à tout moment.",
   "home.f4.title": "Dans le navigateur", "home.f4.desc": "Rien à installer : jouez en solo hors ligne ou en ligne avec un simple code de salle.",
 
   "roster.title": "Les 16 consultants scientifiques", "roster.lead": "Personnages, caractéristiques et biographies d'origine. Cliquez sur une carte pour le dossier complet, le radar et le power-up.",
@@ -48,7 +48,7 @@ export default {
 
   "account.loginTitle": "Connexion", "account.registerTitle": "Créer un compte", "account.lead": "Un pseudo et un mot de passe. C'est tout.", "account.login": "Se connecter", "account.register": "Créer le compte",
   "account.pseudo": "Pseudo", "account.password": "Mot de passe", "account.confirm": "Confirmer le mot de passe",
-  "account.privacy": "Aucune donnée personnelle : ni e-mail, ni nom, ni date de naissance. Le mot de passe est chiffré (scrypt) et jamais stocké en clair. Vous pouvez supprimer votre compte à tout moment depuis votre profil.",
+  "account.privacy": "Aucune donnée d'identité demandée : ni e-mail, ni nom, ni date de naissance. Le mot de passe est haché (scrypt) et jamais stocké en clair. Vous pouvez supprimer votre compte à tout moment depuis votre profil.",
   "account.rules": "Pseudo : 3 à 20 caractères (lettres, chiffres, _ - .). Mot de passe : 6 caractères minimum.",
   "account.created": "Bienvenue au labo, {pseudo} !", "account.welcome": "Content de vous revoir, {pseudo} !", "account.already": "Vous êtes connecté en tant que {pseudo}.",
   "account.guestName": "Ou jouez en invité", "account.guestPlaceholder": "Nom d'invité (facultatif)", "account.playGuest": "Jouer", "account.guestNote": "En invité, vous jouez en solo et en ligne, mais sans progression ni classement.",
@@ -444,4 +444,21 @@ export default {
   "arena.jumbo.half1": "1re MT",
   "arena.jumbo.half2": "2e MT",
   "arena.jumbo.ownGoal": "CSC",
+  // plateforme (W-064) : pseudos d'invités traduits, version de l'application, quotas de salles
+  "guest.named": "{name} (invité)",
+  "guest.anon": "Invité-{id}",
+  "version.reload": "Nouvelle version — recharger",
+  "version.outdatedText": "Le jeu a été mis à jour sur le serveur : rechargez la page pour continuer à jouer en ligne.",
+  "version.updateText": "Une nouvelle version du jeu est disponible.",
+  "version.later": "Plus tard",
+  "version.label": "Version {version}",
+  "settings.about": "À propos",
+  "error.ROOM_QUOTA": "Trop de salles ouvertes depuis votre réseau : fermez-en une ou réessayez plus tard.",
+  // pages légales (W-064 A5) : pied de page, onglets, lien depuis le compte (textes des pages : src/pages/legal/texts.js)
+  "legal.nav": "Informations légales",
+  "legal.notice": "Mentions légales",
+  "legal.privacy": "Confidentialité",
+  "legal.licences": "Licences",
+  "legal.privacyMore": "Confidentialité : ce que deviennent vos données",
+  "error.LOGIN_LOCKED": "Connexion bloquée après trop d'essais sur ce compte : réessayez plus tard (jusqu'à 15 minutes).",
 };

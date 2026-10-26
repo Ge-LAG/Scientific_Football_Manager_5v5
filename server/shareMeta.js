@@ -12,6 +12,8 @@ import { readFile, stat } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
 
+import { parseTrustProxy, peerTrusted } from "./config.js";
+
 const HOST_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?::\d{1,5})?$/i;
 // og:url, og:image (et variantes og:image:url / og:image:secure_url), twitter:image : contenu relatif « /… » seulement
 const META_RE = /(<meta\s+(?:property|name)="(?:og:url|og:image(?::url|:secure_url)?|twitter:image)"\s+content=")(\/[^"]*)(")/g;
@@ -23,6 +25,14 @@ export function originFromUrl(value) {
     const u = new URL(value.trim());
     return (u.protocol === "https:" || u.protocol === "http:") && HOST_RE.test(u.host) ? u.origin : null;
   } catch { return null; }
+}
+
+/** La requête est-elle arrivée en HTTPS ? Connexion chiffrée, ou X-Forwarded-Proto posé par un proxy de CONFIANCE
+ *  (TRUST_PROXY, server/config.js — même règle que X-Forwarded-For ; un client direct ne peut pas l'imposer). */
+export function viaHttps(req, trust = parseTrustProxy(process.env.TRUST_PROXY)) {
+  if (req?.socket?.encrypted) return true;
+  const forwarded = String(req?.headers?.["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
+  return forwarded === "https" && peerTrusted(trust, req?.socket?.remoteAddress);
 }
 
 /** Origine publique des aperçus de partage : PUBLIC_URL seulement (null sans configuration valide). */
@@ -64,7 +74,7 @@ export async function serveSharePage(req, res, distDir, headers = {}, env = proc
     page = { mtimeMs: st.mtimeMs, size: st.size, origin, body, etag: `"${createHash("sha256").update(body).digest("base64url").slice(0, 32)}"` };
     pages.set(distDir, page);
   }
-  const hsts = req.headers["x-forwarded-proto"] === "https" ? { "strict-transport-security": "max-age=15552000" } : {};
+  const hsts = viaHttps(req, parseTrustProxy(env?.TRUST_PROXY)) ? { "strict-transport-security": "max-age=15552000" } : {}; // proxy de confiance seulement (W-064)
   const head = { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", etag: page.etag, "accept-ranges": "none", ...headers, ...hsts };
   const inm = req.headers["if-none-match"];
   if (typeof inm === "string" && inm.split(",").some(t => { const v = t.trim(); return v === "*" || v.replace(/^W\//, "") === page.etag; })) {

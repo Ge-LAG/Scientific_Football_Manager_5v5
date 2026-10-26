@@ -85,8 +85,14 @@ await step("Manager contre un bot : draft auto, composition, match, rapport", as
   results.push(["ℹ", `Vue Stade 3D : canevas ${fill[0]}×${fill[1]} = boîte ${fill[2]}×${fill[3]} (résolution ×${fill[4]})`]);
   const cam = await evaluate(`(() => { const v = window.__ll3d; if (!v) return null; const c = v.camera.position; return { cam: [c.x, c.y, c.z].map(n => +n.toFixed(2)), mode: v.camMode, children: v.scene.children.length, ball: v.latest && v.latest.b.slice(0, 3), p0: v.latest && v.latest.p[0].slice(0, 2) }; })()`);
   results.push(["ℹ", "Vue Stade 3D, caméra : " + JSON.stringify(cam)]);
-  // caméras du match simulé (match en pause pour qu'il ne se termine pas pendant la vérification)
-  if (!(await click("Pause"))) throw new Error("bouton Pause introuvable");
+  // caméras du match simulé (match en pause pour qu'il ne se termine pas pendant la vérification). Bouton dont le
+  // libellé, lettres seules, vaut exactement « Pause » (ou data-testid="match-pause" / aria-label « Pause ») : à la
+  // mi-temps, la causerie « ☕ Pause café » précède le bouton dans la page et était cliquée à sa place (match non
+  // suspendu, terminé pendant le tour des caméras avec SMOKE_SLOW=2) ; indépendant des émojis, que le lot interface
+  // remplace par des icônes SVG.
+  const clickPause = () => evaluate(`(() => { const letters = s => (s || "").replace(/[^\\p{L}]/gu, "").toLowerCase(); const b = document.querySelector('[data-testid="match-pause"]') || [...document.querySelectorAll("button")].find(b => !b.disabled && (letters(b.textContent) === "pause" || letters(b.getAttribute("aria-label")) === "pause")); if (!b) return false; b.click(); return true; })()`);
+  if (!(await clickPause())) throw new Error("bouton Pause introuvable");
+  await waitFor(has("Pause tactique"), 10000);
   const modes = [];
   for (const [label, mode] of [["Frontale", "goal"], ["Ballon", "ball"], ["Joueur", "player"], ["Tribune", "tactical"], ["Libre", "free"], ["Latérale", "tv"], ["Réalisateur", "auto"]]) {
     if (!(await click(label))) throw new Error("bouton de caméra introuvable : " + label);

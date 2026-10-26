@@ -124,7 +124,8 @@ try {
   const hero = await ev(`(() => { const s = document.querySelector(".hero-logo svg"); return { anim: s.classList.contains("pss-anim"), motion: !!s.querySelector("animateMotion"), filter: getComputedStyle(s).filter, label: s.getAttribute("aria-label") }; })()`);
   check("accueil : logo animé, sans filtre CSS", hero.anim && hero.motion && hero.filter === "none" && hero.label === "Pro Scientific Soccer", `filter ${hero.filter}`);
   const foot = await ev(`document.querySelector(".footer").innerText`);
-  check("pied de page FR", foot === "Pro Scientific Soccer (anciennement Lab League) · Là où la science rencontre le football · Aucune donnée personnelle collectée", foot);
+  // texte de marque en tête du pied de page ; la version et les liens légaux le suivent (W-064)
+  check("pied de page FR", foot.startsWith("Pro Scientific Soccer (anciennement Lab League) · Là où la science rencontre le football · Aucune donnée d'identité demandée"), foot);
   for (const hash of ["#/", "#/roster", "#/help", "#/leaderboard"]) {
     await ev(`location.hash = "${hash}"; true`); await sleep(700);
     const dup = await ev(`(() => { const ids = [...document.querySelectorAll("[id]")].map(e => e.id); return ids.filter((x, i) => ids.indexOf(x) !== i); })()`);
@@ -154,7 +155,7 @@ try {
   await ev(`localStorage.setItem("ll.lang", "en"); true`);
   await open("#/");
   const footEn = await ev(`document.querySelector(".footer").innerText`);
-  check("pied de page EN", footEn === "Pro Scientific Soccer (formerly Lab League) · Where science meets football · No personal data collected", footEn);
+  check("pied de page EN", footEn.startsWith("Pro Scientific Soccer (formerly Lab League) · Where science meets football · No identity data requested"), footEn);
   await ev(`localStorage.removeItem("ll.lang"); localStorage.setItem("ll.settings", JSON.stringify({ reducedFx: true })); true`);
   await open("#/");
   check("« Effets réduits » : logo d'accueil fixe", await ev(`!document.querySelector(".hero-logo svg").classList.contains("pss-anim") && !document.querySelector(".hero-logo animateMotion")`));

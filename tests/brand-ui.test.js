@@ -46,7 +46,7 @@ const svgs = html => [...html.matchAll(/<svg\b[\s\S]*?<\/svg>/g)].map(m => m[0])
 const idsOf = s => [...s.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
 const refsOf = s => [...s.matchAll(/url\(#([^)]+)\)/g)].map(m => m[1]);
 const heroSvg = html => html.match(/<h1 class="hero-logo">(<svg[\s\S]*?<\/svg>)<\/h1>/)?.[1];
-const footer = html => html.match(/<footer class="footer">([^<]*)<\/footer>/)?.[1];
+const footer = html => html.match(/<footer class="footer">([^<]*)/)?.[1]?.replace(/&#x27;/g, "'"); // texte de marque (la version et les liens suivent : W-064) ; apostrophe échappée par React
 
 test("en-tête : logo complet 44 px (« PRO » lisible) et marque seule pour les petits écrans, nom accessible", () => {
   const html = page();
@@ -102,8 +102,8 @@ test("démarrage : l'application charge l'hélice précalculée, jamais son gén
 });
 
 test("pied de page : nom, ancien nom et slogan de shared/brand.js, traduits (FR par défaut, EN)", () => {
-  assert.equal(footer(page()), "Pro Scientific Soccer (anciennement Lab League) · Là où la science rencontre le football · Aucune donnée personnelle collectée");
-  assert.equal(footer(page({ lang: "en" })), "Pro Scientific Soccer (formerly Lab League) · Where science meets football · No personal data collected");
+  assert.equal(footer(page()), "Pro Scientific Soccer (anciennement Lab League) · Là où la science rencontre le football · Aucune donnée d'identité demandée");
+  assert.equal(footer(page({ lang: "en" })), "Pro Scientific Soccer (formerly Lab League) · Where science meets football · No identity data requested");
   for (const lang of ["fr", "en"]) {
     const s = translate(lang, "footer.text", footerParams(lang));
     assert.ok(s.startsWith(BRAND.name) && s.includes(BRAND.legacy) && s.includes(BRAND.tagline[lang]) && !/\{\w+\}/.test(s), lang);

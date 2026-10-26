@@ -1,7 +1,7 @@
 // English catalogue.
 export default {
   "nav.label": "Main navigation", "nav.home": "Home", "nav.manager": "Tactics Lab", "nav.arena": "Arena", "nav.roster": "Scientists", "nav.powerups": "Power-ups", "nav.club": "My club", "nav.leaderboard": "Leaderboard", "nav.help": "Help", "nav.login": "Sign in", "nav.settings": "Settings", "nav.backToMatch": "Back to match",
-  "footer.text": "{brand} (formerly {legacy}) · {tagline} · No personal data collected",
+  "footer.text": "{brand} (formerly {legacy}) · {tagline} · No identity data requested",
   "boot.slow": "Loading is taking longer than expected.", "boot.reload": "Reload the page", "boot.noscript": "{brand} needs JavaScript: turn it on in your browser to play.",
   "common.loading": "Loading…", "common.joining": "Joining the room…", "common.reconnecting": "Reconnecting…", "common.cancel": "Cancel", "common.save": "Save",
 
@@ -14,11 +14,11 @@ export default {
   "home.arena.title": "The Arena", "home.arena.desc": "5v5 third-person action: play as one scientist in a glass-walled arena — sprint, shoot, tackle and trigger their power-up. Bots fill in, up to 10 humans.",
   "home.playBots": "Play against bots", "home.quickOnline": "Quick online match", "home.moreOptions": "More options",
   "home.joinTitle": "Join a room", "home.joinDesc": "Got a code from a friend? Enter it here.", "home.join": "Join", "home.offline": "Online server unreachable: solo play against bots is still available.",
-  "home.starOfDay": "Scientist of the day", "home.yourCareer": "Your career", "home.account": "Player account", "home.seeProfile": "See profile", "home.accountPitch": "A nickname and a password are all it takes — no email, no personal data. Keep your progress, climb the ranks and enter the leaderboard.", "home.createAccount": "Create an account",
+  "home.starOfDay": "Scientist of the day", "home.yourCareer": "Your career", "home.account": "Player account", "home.seeProfile": "See profile", "home.accountPitch": "A nickname and a password are all it takes — no email, no identity data. Keep your progress, climb the ranks and enter the leaderboard.", "home.createAccount": "Create an account",
   "home.rosterTitle": "The 16 consultants", "home.seeAll": "See all",
   "home.f1.title": "Field-based powers", "home.f1.desc": "Production Hotfix, DNA Editing, Total Firewall… every scientist has a power-up — with a price to pay.",
   "home.f2.title": "Always someone to play", "home.f2.desc": "Credible bots complete the teams and step aside as soon as a human joins.",
-  "home.f3.title": "No personal data", "home.f3.desc": "Nickname + password (hashed). Delete your account any time.",
+  "home.f3.title": "No identity required", "home.f3.desc": "Nickname + password (hashed). Delete your account any time.",
   "home.f4.title": "Right in your browser", "home.f4.desc": "Nothing to install: play solo offline, or online with a simple room code.",
 
   "roster.title": "The 16 scientific consultants", "roster.lead": "Original characters, attributes and bios. Click a card for the full file, radar and power-up.",
@@ -48,7 +48,7 @@ export default {
 
   "account.loginTitle": "Sign in", "account.registerTitle": "Create an account", "account.lead": "A nickname and a password. That's it.", "account.login": "Sign in", "account.register": "Create account",
   "account.pseudo": "Nickname", "account.password": "Password", "account.confirm": "Confirm password",
-  "account.privacy": "No personal data: no email, no name, no date of birth. Your password is hashed (scrypt) and never stored in plain text. You can delete your account at any time from your profile.",
+  "account.privacy": "No identity data requested: no email, no name, no date of birth. Your password is hashed (scrypt) and never stored in plain text. You can delete your account at any time from your profile.",
   "account.rules": "Nickname: 3 to 20 characters (letters, digits, _ - .). Password: at least 6 characters.",
   "account.created": "Welcome to the lab, {pseudo}!", "account.welcome": "Good to see you again, {pseudo}!", "account.already": "You are signed in as {pseudo}.",
   "account.guestName": "Or play as a guest", "account.guestPlaceholder": "Guest name (optional)", "account.playGuest": "Play", "account.guestNote": "As a guest you can play solo and online, but without progress or ranking.",
@@ -444,4 +444,21 @@ export default {
   "arena.jumbo.half1": "1ST HALF",
   "arena.jumbo.half2": "2ND HALF",
   "arena.jumbo.ownGoal": "OG",
+  // platform (W-064): translated guest names, app version, room quotas
+  "guest.named": "{name} (guest)",
+  "guest.anon": "Guest-{id}",
+  "version.reload": "New version — reload",
+  "version.outdatedText": "The game was updated on the server: reload the page to keep playing online.",
+  "version.updateText": "A new version of the game is available.",
+  "version.later": "Later",
+  "version.label": "Version {version}",
+  "settings.about": "About",
+  "error.ROOM_QUOTA": "Too many rooms open from your network: close one or try again later.",
+  // legal pages (W-064 A5): footer, tabs, link from the account page (page texts: src/pages/legal/texts.js)
+  "legal.nav": "Legal information",
+  "legal.notice": "Legal notice",
+  "legal.privacy": "Privacy",
+  "legal.licences": "Licences",
+  "legal.privacyMore": "Privacy: what happens to your data",
+  "error.LOGIN_LOCKED": "Sign-in locked after too many attempts on this account: try again later (up to 15 minutes).",
 };

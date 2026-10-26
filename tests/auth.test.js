@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { openDb, publicUser } from '../server/db.js';
+import { openDb, publicUser, DATA_VERSION } from '../server/db.js';
 import { createAuth } from '../server/auth.js';
 import { rateLimiter } from '../server/ratelimit.js';
 
@@ -75,15 +75,22 @@ test('tokens de session hachés et expiration', async () => {
   assert.equal(db.getSession(undefined), null);
 });
 
-test('renouvellement glissant de session', async () => {
+test('renouvellement glissant de session', async (t) => {
   const { db } = await setup();
+  // horloge simulée (W-064 A7) : l'attente réelle de 350 ms pour un jeton de 600 ms échouait sur un poste chargé
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 9, 20, 12) });
   const u = db.createUser({ pseudo: 'Gauss', passHash: 'x', salt: 'y' });
   const token = db.createSession(u.id, 600);
   const exp0 = Object.values(JSON.parse(db.dump()).sessions)[0].expires;
-  await new Promise((r) => setTimeout(r, 350)); // < moitié du TTL restante
+  t.mock.timers.tick(350); // < moitié du TTL restante
   assert.equal(db.getSession(token), u.id);
   const exp1 = Object.values(JSON.parse(db.dump()).sessions)[0].expires;
-  assert.ok(exp1 > exp0);
+  assert.equal(exp1, exp0 + 350, 'renouvelé pour un TTL complet à partir de maintenant');
+  t.mock.timers.tick(200); // plus de la moitié restante : pas de renouvellement
+  assert.equal(db.getSession(token), u.id);
+  assert.equal(Object.values(JSON.parse(db.dump()).sessions)[0].expires, exp1);
+  t.mock.timers.tick(400); // TTL dépassé sans utilisation
+  assert.equal(db.getSession(token), null);
 });
 
 test('suppression de compte : utilisateur et sessions', async () => {
@@ -136,7 +143,7 @@ test('db : persistance fichier aller-retour, écriture atomique', async () => {
     assert.ok((await auth2.login('lavoisier', 'oxygene1')).token);
     await db2.close();
     const raw = await readFile(file, 'utf8');
-    assert.equal(JSON.parse(raw).version, 1);
+    assert.equal(JSON.parse(raw).version, DATA_VERSION); // version courante du format (server/migrate.js)
     assert.ok(!raw.includes('oxygene1'));
   } finally {
     await rm(dir, { recursive: true, force: true });
