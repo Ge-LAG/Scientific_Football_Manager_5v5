@@ -7,7 +7,7 @@ import fr from "../i18n/fr.js";
 import en from "../i18n/en.js";
 import {
   EMBLEM, LEVELS, PALETTE, fmt, h, paintRef, nodeTree, buildTree, withDefaults, emblemScene, markTree, fullTree,
-  compactTree, toSvg,
+  compactTree, toSvg, detailFor, SPLASH_CYCLES,
 } from "./brandArt.js";
 
 const { HEX_C, HEX_R, HALO, BALL, BALL_R } = EMBLEM;
@@ -77,6 +77,8 @@ export function svgFiles() {
   return {
     "favicon.svg": doc(markTree({ ...s, prefix: "fv-", detail: "fav" })),
     "brand/mark.svg": doc(markTree({ ...s, prefix: "m-" })),
+    // version figée 32 px (niveau icône, sans CSS) : pour les rendus qui ignorent les media queries internes
+    "brand/mark-32.svg": doc(markTree({ standalone: true, prefix: "m32-", detail: detailFor("mark", 32), px: [32, 32] })),
     "brand/full.svg": doc(fullTree({ ...s, prefix: "f-" })),
     "brand/compact.svg": doc(compactTree({ ...s, prefix: "c-" })),
     "brand/full-light.svg": doc(fullTree({ ...s, prefix: "fl-", theme: "light" })),
@@ -94,14 +96,16 @@ const say = (cat, key) => toSvg(String(cat[key]).split("{brand}").join(BRAND.nam
 
 /**
  * Écran d'attente inséré dans index.html (dans #root : React le remplace au premier rendu) :
- *  - logo complet animé ; mouvement réduit respecté par la feuille de style d'index.html ;
+ *  - logo complet animé pendant le chargement (SPLASH_CYCLES passages de l'étincelle, un tour du ballon : 18 s, au-delà
+ *    du lien de secours ; une animation sans fin tournerait à vide si le démarrage échoue) ; mouvement réduit respecté
+ *    par la feuille de style d'index.html ;
  *  - si l'application ne démarre pas (erreur au chargement, réseau très lent), un lien « Recharger la page » apparaît
  *    après 15 s, en CSS seul (aucun script en ligne : la CSP reste stricte) ;
  *  - message « noscript » (JavaScript désactivé) : logo statique et explication ; une règle « noscript » de l'en-tête
  *    d'index.html masque alors l'écran d'attente, qui ne tournerait jamais.
  */
 export function splashMarkup() {
-  const svg = toSvg(fullTree({ prefix: "s-", detail: "full", animated: true, decorative: true, className: "pss-anim" }));
+  const svg = toSvg(fullTree({ prefix: "s-", detail: "full", animated: true, cycles: SPLASH_CYCLES, decorative: true, className: "pss-anim" }));
   const line = (cat, lang) => `<span${lang ? ` lang="${lang}"` : ""}>${say(cat, "boot.slow")} <a href="">${say(cat, "boot.reload")}</a></span>`;
   const late = `<p class="pss-late">${line(fr)}${line(en, "en")}</p>`;
   const noscript = `<noscript><div class="pss-noscript"><img src="/brand/full.svg" width="404" height="128" alt="${toSvg(BRAND.name)}"/><p>${say(fr, "boot.noscript")}</p><p lang="en">${say(en, "boot.noscript")}</p></div></noscript>`;

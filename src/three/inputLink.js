@@ -32,6 +32,22 @@ export function takeReplaySkip(edges) {
   return hit;
 }
 
+// Fronts d'une image de la vue, dans l'ordre : passer le ralenti (match en cours, menu fermé : sinon Échap / Start /
+// A sur « Reprendre » le passeraient au lieu d'agir sur le menu), caméra (menu fermé), menu (pas après la fin, ni juste
+// après l'ouverture par la perte du verrouillage : menuReady). uiBlocked : menu ouvert avant OU après cette image, ou
+// fin de match → entrées neutres (B10). Modifie edges (touche du ralenti consommée, B11).
+export function routeFrameEdges(edges, { replaying = false, menuOpen = false, ended = false, menuReady = true } = {}) {
+  const skipReplay = replaying && !menuOpen && !ended && takeReplaySkip(edges);
+  const cycleCam = edges.has("cam") && !menuOpen;
+  const toggleMenu = edges.has("menu") && !ended && menuReady;
+  return { skipReplay, cycleCam, toggleMenu, uiBlocked: menuOpen || ended || toggleMenu };
+}
+
+// Message a.in à envoyer à cette image (30 Hz) : rien après la fin du match (l'entrée neutre « idle » de la fin reste
+// la dernière) ; sinon s'il a changé, s'il porte un bouton, ou pour rester frais côté serveur (renvoi ~150 ms).
+export const inputDue = ({ ended = false, changed = false, bits = 0, sinceLastMs = 0 } = {}) =>
+  !ended && (changed || !!bits || sinceLastMs > KEEPALIVE_MS);
+
 // canSend : un joueur contrôlé (vue interactive) ; keepAliveOn : match en cours (pas de renvoi après la fin).
 export function createInputLink({ send, canSend = () => true, keepAliveOn = () => true, onNeutral = null, onHidden = null, now = defaultNow,
   keepaliveMs = KEEPALIVE_MS, timers = globalThis, doc = globalThis.document, win = globalThis.window } = {}) {

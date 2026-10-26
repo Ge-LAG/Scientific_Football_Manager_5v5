@@ -91,6 +91,16 @@ test("page entière : aucun identifiant SVG en double, chaque référence url(#�
   }
 });
 
+test("démarrage : l'application charge l'hélice précalculée, jamais son générateur ni les outils de fichiers de la marque", () => {
+  // graphe des modules réellement chargés par Vite pour App.jsx (et tout ce qu'elle importe)
+  const graph = vite.environments?.ssr?.moduleGraph ?? vite.moduleGraph;
+  const loaded = [...graph.idToModuleMap.keys()].map(id => id.replace(/\\/g, "/"));
+  const has = rel => loaded.some(id => id.endsWith(rel));
+  assert.ok(has("/src/App.jsx") && has("/src/ui/brandArt.js"), "logo chargé par l'application");
+  assert.ok(has("/src/ui/brandHelix.data.js"), "traînée en double hélice : données précalculées");
+  for (const tool of ["/src/ui/brandHelix.js", "/src/ui/brandFiles.js"]) assert.ok(!has(tool), `${tool} : outil de construction, absent du jeu`);
+});
+
 test("pied de page : nom, ancien nom et slogan de shared/brand.js, traduits (FR par défaut, EN)", () => {
   assert.equal(footer(page()), "Pro Scientific Soccer (anciennement Lab League) · Là où la science rencontre le football · Aucune donnée personnelle collectée");
   assert.equal(footer(page({ lang: "en" })), "Pro Scientific Soccer (formerly Lab League) · Where science meets football · No personal data collected");

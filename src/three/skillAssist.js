@@ -63,3 +63,20 @@ export function createSkillBuffer({ window: win = SKILL_BUFFER_S } = {}) {
     reset() { pressAt = null; cdEnd = -Infinity; cdLen = 0; },
   };
 }
+
+// Recharges estimées de chaque joueur (gestes des coéquipiers virtuels compris) : en prenant la main sur un coéquipier
+// qui vient de faire un geste, l'anneau et le tampon partent de SA recharge, pas d'un « prêt » trompeur que le serveur
+// refuserait (appui perdu sans retour).
+export function createSlotCooldowns() {
+  const bySlot = new Map();
+  return {
+    note(slot, endServerT, len) { bySlot.set(slot, { end: endServerT, len }); },
+    // nouveau joueur contrôlé : le tampon repart de sa recharge (ou « prêt » s'il n'en a pas)
+    seed(buf, slot, serverNow) {
+      buf.reset();
+      const c = bySlot.get(slot);
+      if (c && c.end > serverNow) buf.cooldown(c.end, c.len);
+    },
+    clear() { bySlot.clear(); },
+  };
+}

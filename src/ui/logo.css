@@ -1,9 +1,11 @@
 /* Logo Pro Scientific Soccer (composant Logo.jsx) et ses emplacements : en-tête, accueil. */
 .pss-logo { display: block; overflow: visible; flex: none; }
-/* Logo animé : le ballon tourne lentement (effet Magnus) ; l'étincelle qui suit le tir est une animation SMIL.
-   Tout s'arrête si le système demande de réduire les animations (le composant n'anime pas non plus si
+/* Logo animé : une entrée en scène de 7,2 s, puis le logo est fixe (aucun coût au repos : une animation SVG sans fin
+   occupait 40-55 % du fil principal tant que l'accueil restait ouvert). Le ballon fait un tour qui ralentit (effet
+   Magnus) pendant que l'étincelle (SMIL, brandArt.js : INTRO_CYCLES × SPARK_DUR) parcourt deux fois le tir.
+   Rien ne bouge si le système demande de réduire les animations (le composant n'anime pas non plus si
    « Effets réduits » est activé dans les réglages). */
-.pss-anim .k-spin { transform-box: fill-box; transform-origin: center; animation: pss-spin 16s linear infinite; }
+.pss-anim .k-spin { transform-box: fill-box; transform-origin: center; animation: pss-spin 7.2s cubic-bezier(.3, .6, .35, 1) 1; }
 @keyframes pss-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   .pss-anim .k-spin { animation: none; }

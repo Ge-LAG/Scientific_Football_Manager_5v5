@@ -1,7 +1,16 @@
 // Aperçus de partage (Open Graph / cartes X) : les robots qui affichent un lien partagé exigent des adresses absolues
 // pour og:image et og:url, que le fichier index.html construit ne peut pas connaître (le domaine dépend du déploiement).
-// Le serveur les complète à l'envoi de la page : adresse publique PUBLIC_URL si elle est définie (recommandé en
-// production), sinon l'hôte de la requête, accepté seulement s'il a la forme d'un nom d'hôte (pas d'injection possible).
+// Quand l'adresse publique PUBLIC_URL est configurée, le serveur envoie les pages de l'application (index.html : « / »,
+// « /index.html » et les routes de l'application monopage) avec ces balises complétées. Sans PUBLIC_URL, rien n'est
+// réécrit (chemins relatifs) : l'en-tête Host, fourni par le client, n'entre jamais dans la page envoyée (pas
+// d'injection d'hôte ni d'empoisonnement d'un cache partagé).
+//
+// Ce module ne touche pas au service des fichiers statiques (serveStatic de server/index.js : flux, plages d'octets,
+// ETag) : il répond lui-même aux seules pages HTML, avec un corps en mémoire (longueur exacte du texte réécrit, ETag
+// calculé sur ce texte, pas de plages d'octets), et laisse tout le reste à serveStatic.
+import { readFile, stat } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import path from "node:path";
 
 const HOST_RE = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?::\d{1,5})?$/i;
 // og:url, og:image (et variantes og:image:url / og:image:secure_url), twitter:image : contenu relatif « /… » seulement
@@ -16,22 +25,53 @@ export function originFromUrl(value) {
   } catch { return null; }
 }
 
-/**
- * Origine publique d'une requête : PUBLIC_URL d'abord ; sinon en-tête Host (forme de nom d'hôte obligatoire) et
- * protocole https si la connexion est chiffrée ou si le proxy l'indique (X-Forwarded-Proto, comme pour HSTS).
- */
-export function publicOrigin(req, env = process.env) {
-  const configured = originFromUrl(env.PUBLIC_URL);
-  if (configured) return configured;
-  const host = String(req?.headers?.host || "").trim();
-  if (!host || host.length > 255 || !HOST_RE.test(host)) return null;
-  const forwarded = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
-  const https = req.socket?.encrypted || (env.TRUST_PROXY !== "0" && forwarded === "https");
-  return `${https ? "https" : "http"}://${host.toLowerCase()}`;
-}
+/** Origine publique des aperçus de partage : PUBLIC_URL seulement (null sans configuration valide). */
+export const publicOrigin = (env = process.env) => originFromUrl(env.PUBLIC_URL);
 
 /** Rend absolus les chemins des balises de partage d'une page HTML (inchangée si l'origine est inconnue). */
 export function absolutizeShareMeta(html, origin) {
   if (!origin) return html;
   return html.replace(META_RE, (_, a, rel, b) => a + origin + rel + b);
+}
+
+const pages = new Map(); // distDir → { mtimeMs, size, origin, body, etag } (index.html réécrit, relu s'il change)
+const isFile = async f => { try { return (await stat(f)).isFile(); } catch { return false; } };
+
+/**
+ * Répond à une requête de page de l'application avec index.html aux balises de partage absolues.
+ * → true si la réponse est envoyée ; false pour laisser la requête au service des fichiers statiques (PUBLIC_URL non
+ * défini, méthode autre que GET/HEAD, fichier existant ou portant une extension, /assets/, chemin invalide ou hors du
+ * dossier, application non construite).
+ * headers : en-têtes de sécurité communs du serveur ; HSTS ajouté derrière un proxy https, comme pour serveStatic.
+ */
+export async function serveSharePage(req, res, distDir, headers = {}, env = process.env) {
+  const origin = publicOrigin(env);
+  if (!origin || (req.method !== "GET" && req.method !== "HEAD")) return false;
+  let rel;
+  try { rel = decodeURIComponent(new URL(req.url, "http://x").pathname); } catch { return false; }
+  if (rel.includes("\0") || rel.startsWith("/assets/")) return false;
+  if (rel !== "/" && rel !== "/index.html") {
+    if (path.extname(rel)) return false; // icône, image, script… (ou fichier absent : 404 / repli de serveStatic)
+    const file = path.normalize(path.join(distDir, rel));
+    if (!file.startsWith(distDir + path.sep) || (await isFile(file))) return false;
+  }
+  const index = path.join(distDir, "index.html");
+  let st;
+  try { st = await stat(index); } catch { return false; } // non construit : message de serveStatic
+  let page = pages.get(distDir);
+  if (!page || page.mtimeMs !== st.mtimeMs || page.size !== st.size || page.origin !== origin) {
+    const body = Buffer.from(absolutizeShareMeta(await readFile(index, "utf8"), origin));
+    page = { mtimeMs: st.mtimeMs, size: st.size, origin, body, etag: `"${createHash("sha256").update(body).digest("base64url").slice(0, 32)}"` };
+    pages.set(distDir, page);
+  }
+  const hsts = req.headers["x-forwarded-proto"] === "https" ? { "strict-transport-security": "max-age=15552000" } : {};
+  const head = { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache", etag: page.etag, "accept-ranges": "none", ...headers, ...hsts };
+  const inm = req.headers["if-none-match"];
+  if (typeof inm === "string" && inm.split(",").some(t => { const v = t.trim(); return v === "*" || v.replace(/^W\//, "") === page.etag; })) {
+    res.writeHead(304, head).end();
+    return true;
+  }
+  res.writeHead(200, { ...head, "content-length": page.body.length });
+  res.end(req.method === "HEAD" ? undefined : page.body);
+  return true;
 }

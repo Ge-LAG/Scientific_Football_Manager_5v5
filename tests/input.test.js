@@ -34,9 +34,9 @@ function setupDom() {
 setupDom();
 const { createInput, isTyping } = await import("../src/three/input.js");
 const C = await import("../src/three/controls.js");
-const { skillForDirection, expectedSkill, skillCooldown, createSkillBuffer, SKILL_MOVES } = await import("../src/three/skillAssist.js");
+const { skillForDirection, expectedSkill, skillCooldown, createSkillBuffer, createSlotCooldowns, SKILL_MOVES } = await import("../src/three/skillAssist.js");
 const { createPadNavState, pickInDirection, registerPadOwner, padNavIdle, matchViewOpen, historyDepth, trackHistoryDepth } = await import("../src/ui/padNav.js");
-const { createInputLink, inputBits, takeReplaySkip, HELD_BITS, KEEPALIVE_MS } = await import("../src/three/inputLink.js");
+const { createInputLink, inputBits, takeReplaySkip, routeFrameEdges, inputDue, HELD_BITS, KEEPALIVE_MS } = await import("../src/three/inputLink.js");
 
 beforeEach(() => setupDom());
 
@@ -131,6 +131,8 @@ test("préréglages : plus de Ctrl (B2), déplacement et menu toujours affectés
   assert.deepEqual(b.keys.menu, ["Escape"]); assert.deepEqual(b.keys.up, ["ArrowUp"]);
   assert.deepEqual(C.modifierKeysIn(b.keys), ["ControlLeft"]);
   assert.ok(C.conflicts(C.resolveBindings({ keys: { cam: ["F1"] } }).keys).has("F1"), "F1 (aide) réservé");
+  assert.ok(C.conflicts(C.resolveBindings({ keys: { cam: ["Semicolon"] } }).keys, ["Semicolon"]).has("Semicolon"), "raccourci fixe ajouté (touche « couper le son » de l'audio, AZERTY)");
+  assert.ok(!C.conflicts(C.resolveBindings({ keys: { cam: ["Semicolon"] } }).keys).has("Semicolon"));
 });
 
 test("libellés : AZERTY / QWERTZ complets (B21), souris FR / EN, « ß » intact", () => {
@@ -198,15 +200,34 @@ test("souris : perte de focus et perte du verrouillage relâchent tout (B8), Éc
 
 test("souris : repli sans mouvements bruts, avis si le verrouillage est refusé, clic milieu et préréglage flèches (M11)", async () => {
   const notes = [];
-  env.lockImpl = opts => (opts ? Promise.reject(Object.assign(new Error("x"), { name: "NotSupportedError" })) : Promise.resolve());
+  const refusal = name => Object.assign(new Error("x"), { name });
+  const settle = () => new Promise(r => setTimeout(r, 5));
+  // comme Chrome sans mouvements bruts : promesse rejetée (NotSupportedError) ET événement pointerlockerror, avant
+  // comme après le traitement du rejet ; le second essai, sans option, réussit
+  env.lockImpl = opts => {
+    if (!opts) return Promise.resolve().then(() => lock());
+    env.doc.fire("pointerlockerror"); setTimeout(() => env.doc.fire("pointerlockerror"), 0);
+    return Promise.reject(refusal("NotSupportedError"));
+  };
   const inp = createInput(env.canvas, { controls: { preset: "wasd" }, onNotice: n => notes.push(n) });
-  mdown(0); await new Promise(r => setTimeout(r, 0));
+  mdown(0); await settle();
   assert.deepEqual(env.lockReqs, [{ unadjustedMovement: true }, undefined], "second essai sans option");
-  env.lockImpl = () => Promise.reject(Object.assign(new Error("x"), { name: "SecurityError" }));
-  mdown(0); await new Promise(r => setTimeout(r, 0));
-  assert.ok(notes.some(n => n.kind === "lockError"));
+  assert.equal(inp.state.locked, true, "repli : souris capturée");
+  assert.deepEqual(notes.filter(n => n.kind === "lockError"), [], "repli réussi : aucun avis « souris non capturée »");
+  inp.unlock(); env.doc.fire("pointerlockchange");
+  // refus final (geste requis, document inactif…) : un seul avis, malgré l'événement qui l'accompagne
+  env.lockImpl = () => { setTimeout(() => env.doc.fire("pointerlockerror"), 0); return Promise.reject(refusal("SecurityError")); };
+  mdown(0); await settle();
+  assert.equal(notes.filter(n => n.kind === "lockError").length, 1, "refus final : avis");
   env.doc.fire("pointerlockerror"); assert.equal(notes.filter(n => n.kind === "lockError").length, 1, "avis non répété");
   inp.dispose();
+  // ancienne API (requestPointerLock sans promesse) : l'événement pointerlockerror est le seul signal
+  const legacyNotes = [];
+  env.lockImpl = () => undefined;
+  const legacy = createInput(env.canvas, { controls: { preset: "wasd" }, onNotice: n => legacyNotes.push(n) });
+  mdown(0); await settle(); assert.equal(legacyNotes.length, 0);
+  env.doc.fire("pointerlockerror"); assert.deepEqual(legacyNotes.map(n => n.kind), ["lockError"], "ancienne API : avis sur l'événement");
+  legacy.dispose();
   const arrows = createInput(env.canvas, { controls: { preset: "arrows" } });
   env.lockReqs = []; assert.equal(mdown(1).defaultPrevented, true, "clic milieu : pas de défilement automatique (B18)");
   mdown(0); assert.equal(env.lockReqs.length, 0, "flèches : la souris ne verrouille pas"); assert.equal(arrows.read(1 / 60).shoot, false);
@@ -253,6 +274,26 @@ test("manette non standard ou à la dérive : ignorée, jamais prioritaire sur l
   drift.stick([0, 0, 0, 0]); inp.read(1 / 60); drift.stick([0.9, 0, 0, 0]);
   r = inp.read(1 / 60); assert.ok(r.right > 0.9, "nouvelle poussée : la manette reprend la main");
   inp.dispose();
+});
+
+test("manette : émote au clavier, F1 ou effleurement de la souris ne coupent pas la course au stick ; vraie activité clavier / souris oui (B19)", () => {
+  let t = 0;
+  const pad = makePad(); pads = [pad];
+  const inp = createInput(env.canvas, { controls: { preset: "wasd" }, now: () => t });
+  lock(); inp.read(1 / 60); // souris capturée (caméra à la souris), manette au repos
+  pad.stick([0, -1, 0, 0]); let r = inp.read(1 / 60);
+  assert.ok(close(r.fwd, 1)); assert.equal(inp.state.usingPad, true, "le stick prend la main");
+  press("Digit1"); r = inp.read(1 / 60); release("Digit1");
+  assert.ok(r.edges.has("emote1"), "émote envoyée"); assert.ok(close(r.fwd, 1), "la course continue"); assert.equal(inp.state.usingPad, true);
+  press("F1"); release("F1"); press("KeyP"); release("KeyP"); // aide, touche libre
+  r = inp.read(1 / 60); assert.ok(close(r.fwd, 1)); assert.equal(inp.state.usingPad, true);
+  for (let k = 0; k < 8; k++) { t += 120; env.doc.fire("mousemove", { movementX: 2, movementY: 1 }); } // souris effleurée sur le bureau
+  r = inp.read(1 / 60); assert.ok(close(r.fwd, 1), "effleurement : la manette garde la main"); assert.equal(inp.state.usingPad, true);
+  t += 16; env.doc.fire("mousemove", { movementX: 40, movementY: 0 }); // vrai geste de la souris
+  assert.equal(inp.state.usingPad, false, "souris utilisée : la manette rend la main (B19)");
+  pad.stick([0, 0, 0, 0]); inp.read(1 / 60); pad.stick([0, -1, 0, 0]); assert.ok(close(inp.read(1 / 60).fwd, 1), "nouvelle poussée : reprise");
+  press("KeyA"); r = inp.read(1 / 60); assert.equal(r.right, -1, "touche du jeu : le clavier a la main"); assert.equal(inp.state.usingPad, false);
+  release("KeyA"); inp.dispose();
 });
 
 test("manette : la plus récemment active prend la main ; branchement / débranchement signalés", () => {
@@ -434,6 +475,18 @@ test("tampon du geste : un appui ~150 ms avant la fin de la recharge part dès q
   assert.ok(close(buf.left(20), 0.5)); assert.equal(buf.length, 1.2);
 });
 
+test("tampon du geste : prendre la main sur un coéquipier qui vient de faire un geste reprend SA recharge", () => {
+  const cds = createSlotCooldowns(), buf = createSkillBuffer();
+  cds.note(2, 5.0, 1.2); // son joueur : geste à 3,8 s
+  cds.note(3, 10.5, 1.4); // coéquipier virtuel : geste à 9,1 s, recharge jusqu'à 10,5 s
+  cds.seed(buf, 3, 10.0); // le joueur prend la main sur lui à 10,0 s
+  assert.ok(close(buf.left(10.0), 0.5), "anneau : 0,5 s de recharge, pas « prêt »"); assert.equal(buf.length, 1.4);
+  buf.press(0); assert.equal(buf.take(0, 10.0), false, "appui tenu, pas envoyé pendant la recharge");
+  cds.seed(buf, 2, 10.0); assert.equal(buf.left(10.0), 0, "recharge passée : prêt"); assert.equal(buf.pending, false, "appui de l'autre joueur oublié");
+  cds.seed(buf, 4, 10.0); buf.press(1); assert.equal(buf.take(1, 10.0), true, "aucun geste connu : prêt");
+  cds.clear(); cds.seed(buf, 3, 10.0); assert.equal(buf.left(10.0), 0);
+});
+
 test("tampon du geste avec le vrai serveur : estimation de la recharge en avance de 60 ms — l'appui n'est pas perdu, un seul geste", async () => {
   const { ArenaRoom, BTN } = await import("../shared/rooms/arenaRoom.js");
   const room = new ArenaRoom({ code: "SKB", opts: { halfSeconds: 60 } });
@@ -466,6 +519,30 @@ test("liaison : bits envoyés — menu ouvert / fin de match = aucun bouton (B10
   const edges = new Set(["pass", "shootPress", "menu", "cam"]);
   assert.equal(takeReplaySkip(edges), true); assert.deepEqual([...edges], ["cam"], "passe, tir et menu consommés : ni passe, ni menu rouvert");
   assert.equal(takeReplaySkip(new Set(["cam"])), false);
+});
+
+test("liaison : ordre des fronts d'une image — ralenti, caméra, menu ; jamais de ralenti passé menu ouvert ou après la fin", () => {
+  let e = new Set(["menu"]);
+  assert.deepEqual(routeFrameEdges(e, { replaying: true }), { skipReplay: true, cycleCam: false, toggleMenu: false, uiBlocked: false }, "ralenti : Échap le passe, sans ouvrir le menu (B11)");
+  assert.equal(e.size, 0);
+  e = new Set(["menu"]); // menu ouvert pendant le ralenti (perte du verrouillage, onglet masqué, ☰) : Échap / Start le ferment
+  assert.deepEqual(routeFrameEdges(e, { replaying: true, menuOpen: true }), { skipReplay: false, cycleCam: false, toggleMenu: true, uiBlocked: true });
+  e = new Set(["pass", "shootPress"]); // A sur « Reprendre » : ni ralenti passé, ni passe envoyée
+  assert.deepEqual(routeFrameEdges(e, { replaying: true, menuOpen: true }), { skipReplay: false, cycleCam: false, toggleMenu: false, uiBlocked: true });
+  e = new Set(["menu", "pass", "cam"]);
+  assert.deepEqual(routeFrameEdges(e, { replaying: true, ended: true }), { skipReplay: false, cycleCam: true, toggleMenu: false, uiBlocked: true }, "après la fin : ni ralenti, ni menu, entrées neutres");
+  assert.equal(routeFrameEdges(new Set(["menu"]), { menuReady: false }).toggleMenu, false, "menu tout juste ouvert par la perte du verrouillage : l'Échap qui suit ne le referme pas");
+  assert.deepEqual(routeFrameEdges(new Set(["menu"]), {}), { skipReplay: false, cycleCam: false, toggleMenu: true, uiBlocked: true }, "ouverture : neutre dès cette image");
+  e = new Set(["pass", "cam"]);
+  assert.deepEqual(routeFrameEdges(e, { replaying: false }), { skipReplay: false, cycleCam: true, toggleMenu: false, uiBlocked: false }); assert.deepEqual([...e], ["pass", "cam"], "hors ralenti : rien de consommé");
+});
+
+test("liaison : rien n'est envoyé après la fin du match ; sinon à chaque changement, bouton ou toutes les ~150 ms", () => {
+  assert.equal(inputDue({ ended: true, changed: true, bits: 2, sinceLastMs: 10_000 }), false, "écran de fin : l'entrée neutre reste la dernière");
+  assert.equal(inputDue({ changed: true }), true);
+  assert.equal(inputDue({ bits: 1024 }), true);
+  assert.equal(inputDue({ sinceLastMs: KEEPALIVE_MS + 1 }), true, "renvoi pour rester frais");
+  assert.equal(inputDue({ sinceLastMs: KEEPALIVE_MS - 1 }), false);
 });
 
 test("liaison : renvoi des bits maintenus toutes les 150 ms, entrée neutre (idle) si l'onglet est masqué ou la page quittée (B4)", () => {
@@ -612,4 +689,22 @@ test("serveur : entrée neutre ou périmée pendant un tir chargé — le tir es
   assert.deepEqual(idle, { wasCharging: true, shots: 0, owner: true, charging: false }, "onglet masqué / page quittée : charge annulée");
   const released = charged((room, tick) => { room.handle("c1", { t: "a.in", mx: 0, mz: 0, aim: 0, b: 0 }); tick(); });
   assert.equal(released.shots, 1, "relâchement normal : le tir part");
+});
+
+test("serveur figé (boucle bloquée ≥ 100 ms) : le retard ne compte pas dans l'âge des entrées ; un client parti reste neutralisé", async () => {
+  const { ArenaRoom, BTN } = await import("../shared/rooms/arenaRoom.js");
+  const room = new ArenaRoom({ code: "STL", opts: { halfSeconds: 60 } });
+  let now = 1000; room.inputClock = () => now;
+  const slot = room.join({ id: "c1", pseudo: "Testeur", guestId: "g1234567", send() {} }); room.handle("c1", { t: "a.start" }); room.clearTimers();
+  const seen = []; const set = room.sim.setInput.bind(room.sim);
+  room.sim.setInput = (s, i) => { if (s === slot) seen.push(i); return set(s, i); };
+  room.handle("c1", { t: "a.in", mx: 1, mz: 0, aim: 0, b: BTN.sprint });
+  now += 300; room.step();
+  now += 700; room.holdInputAge(700); room.step(); // 700 ms de blocage : les a.in envoyés entre-temps ne sont pas encore lus
+  assert.equal(seen.at(-1).mx, 1, "pas de neutralisation à tort"); assert.equal(seen.at(-1).sprint, true);
+  now += 40; room.holdInputAge(40); room.step(); assert.equal(seen.at(-1).mx, 1, "retard ordinaire : rien à compenser");
+  now += 600; room.step(); assert.equal(seen.at(-1).mx, 0, "sans nouvelle ensuite : neutre"); assert.equal(seen.at(-1).sprint, false);
+  room.handle("c1", { t: "a.in", mx: 1, mz: 0, aim: 0, b: 0, idle: true }); room.holdInputAge(900); room.step();
+  assert.equal(seen.at(-1).mx, 0, "entrée idle : toujours neutre");
+  room.close();
 });

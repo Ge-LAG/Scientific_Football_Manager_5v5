@@ -33,7 +33,7 @@ les comptes sont stockés dans un fichier JSON (`data/lableague.json`).
 | `DATA_FILE` | `$DATA_DIR/lableague.json` | Chemin complet du fichier de données (prioritaire sur `DATA_DIR`). |
 | `TRUST_PROXY` | `1` | `1` : l'IP client est lue dans la dernière entrée de `X-Forwarded-For` (ajoutée par le proxy Hostinger/Nginx). Mettez `0` si le serveur est exposé **sans** proxy. |
 | `BACKUP_KEEP` | `7` | Nombre de copies quotidiennes conservées dans `backups/` (voir « Sauvegarde et restauration »). |
-| `PUBLIC_URL` | _(vide)_ | Adresse publique du site (`https://votre-domaine.fr`). Sert aux aperçus de partage (`og:url`, `og:image` absolus). Vide : l'hôte de chaque requête est utilisé. |
+| `PUBLIC_URL` | _(vide)_ | Adresse publique du site (`https://votre-domaine.fr`), **recommandée en production** : sert aux aperçus de partage (`og:url`, `og:image` absolus, exigés par les réseaux sociaux). Vide : chemins relatifs (l'hôte des requêtes n'est jamais recopié dans la page). |
 
 Voir `.env.example`. Aucun secret n'est requis : les mots de passe sont hachés avec scrypt et un sel aléatoire.
 

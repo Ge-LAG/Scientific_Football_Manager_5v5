@@ -271,6 +271,7 @@ export default {
   "ctl.padConflicts": "Boutons de manette affectés à plusieurs actions : {buttons}",
   "ctl.modifierWarn": "{keys} sert aussi aux raccourcis du navigateur (fermer ou changer d'onglet), qu'une page ne peut pas bloquer : préférez une autre touche.",
   "ctl.essential": "Le déplacement et le menu gardent toujours au moins une touche.",
+  "ctl.wheelHeld": "La molette ne peut pas être maintenue : « {action} » se règle sur un bouton de souris (cliquez), pas sur un cran de molette.",
   "ctl.stickyNote": "Windows : cinq appuis rapides sur {key} ouvrent les touches rémanentes ; désactivez ce raccourci dans les paramètres d'accessibilité, ou sprintez avec une autre touche.",
   "ctl.deadzone": "Zone morte des sticks — {pct} %",
   "ctl.deadzoneNote": "Augmentez-la si le joueur ou la caméra bougent seuls (stick qui dérive). Une manette ne prend la main qu'après un vrai mouvement ou un appui : une dérive n'annule jamais le clavier.",

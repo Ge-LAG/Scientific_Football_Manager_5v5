@@ -397,26 +397,42 @@ if (run("pad")) {
   });
 
   await P("P11 dérive (B1) : manette non standard (gâchette au repos à −1) ignorée, manette standard qui dérive sans effet ; le clavier déplace", async () => {
-    await setup({ x: -6, ball: "mate" }); await sleep(300);
+    // lacet de la caméra commandé par l'entrée : joueur au repos au clavier (ni touche ni stick), la visée envoyée est ce
+    // lacet (composeAim) ; mesuré sur tous les a.in au repos depuis le branchement. La caméra elle-même est lissée : après la
+    // téléportation de la mise en place, elle rattrape le joueur pendant plusieurs images (0,5 image/s) ; son lacet n'est
+    // comparé qu'une fois stabilisée (sinon le rattrapage, sans lien avec la manette, passe pour une dérive)
+    const settledYaw = async () => { let a = await SI("camYaw()"); for (let k = 0; k < 15; k++) { await sleep(300); const b = await SI("camYaw()"); if (Math.abs(wrap(b - a)) < 0.002) return b; a = b; } return a; };
+    const drift = async () => {
+      const evN = await evaluate(`window.__si.room().sim.events.length`);
+      const t0 = await now(); const yRaw = await SI("camYaw()"); const y0 = await settledYaw(); await sleep(1500); const y1 = await SI("camYaw()");
+      const aims = (await sent(t0)).filter(m => !m.mx && !m.mz).map(m => m.aim);
+      const key = await skillKey(); // glyphe du geste avant toute touche : la manette n'a pas pris la main
+      const goals = await evaluate(`window.__si.room().sim.events.slice(${evN}).filter(e => e.type === "GOAL").length`);
+      return { dy: wrap(y1 - y0), raw: wrap(y0 - yRaw), dAim: aims.length ? Math.max(...aims) - Math.min(...aims) : NaN, n: aims.length, key, goals };
+    };
+    // ballon à soi et adversaires figés : aucun but (ni ralenti, qui déplace la caméra) pendant les mesures
+    await setup({ x: -6, freeze: true }); await sleep(300);
     // manette non standard : gâchette au repos à -1 sur l'axe 2, stick gauche à 0,25
     await evaluate(`window.__fakePad.pad.axes = [0.25, 0, -1, 0]`); await pad("connect", "");
     const toast = await waitFor(has("non standard"), 5000).catch(() => false);
-    let y0 = await SI("camYaw()"); await sleep(1500); let y1 = await SI("camYaw()");
+    let d = await drift();
     let t0 = await now(); await realKey("ArrowUp", 900); await sleep(600);
     let ins = await sent(t0); let m = Math.max(0, ...ins.map(x => Math.hypot(x.mx, x.mz)));
     const k1 = await skillKey();
-    info(`P11 non standard : avis ${toast} ; caméra Δ ${wrap(y1 - y0).toFixed(3)} rad ; clavier |m| max ${m.toFixed(2)} ; glyphe du geste « ${k1} »`);
-    check(Math.abs(wrap(y1 - y0)) < 0.02, "la caméra dérive"); check(m > 0.9, "la dérive annule le clavier"); check(!/Y/.test(k1), "la manette non standard a pris la main");
+    info(`P11 non standard : avis ${toast} ; lacet commandé (visée au repos, ${d.n} a.in) : écart ${d.dAim.toFixed(3)} rad ; caméra stabilisée Δ ${d.dy.toFixed(3)} rad (rattrapage avant stabilisation ${d.raw.toFixed(3)} rad, buts ${d.goals}) ; glyphe au repos « ${d.key} » ; clavier |m| max ${m.toFixed(2)} ; glyphe du geste « ${k1} »`);
+    check(d.n > 0 && d.dAim < 0.01, "le lacet de la caméra dérive"); check(Math.abs(d.dy) < 0.02, "la caméra dérive");
+    check(m > 0.9, "la dérive annule le clavier"); check(!/Y/.test(k1) && !/Y/.test(d.key), "la manette non standard a pris la main");
     await pad("disconnect"); await sleep(300);
     // manette standard qui dérive (sticks sous la moitié de leur course, au-delà de la zone morte) : ne prend pas la main
-    await setup({ x: -6, ball: "mate" }); await sleep(300);
+    await setup({ x: -6, freeze: true }); await sleep(300);
     await evaluate(`window.__fakePad.pad.axes = [0.3, 0.1, 0.35, 0]`); await pad("connect");
-    y0 = await SI("camYaw()"); await sleep(1500); y1 = await SI("camYaw()");
+    d = await drift();
     t0 = await now(); await realKey("ArrowUp", 900); await sleep(600);
     ins = await sent(t0); m = Math.max(0, ...ins.map(x => Math.hypot(x.mx, x.mz)));
     const k2 = await skillKey(); const usedPad = ins.some(x => x.b & 64);
-    info(`P11 standard qui dérive : caméra Δ ${wrap(y1 - y0).toFixed(3)} rad ; clavier |m| max ${m.toFixed(2)} ; glyphe « ${k2} » ; visée manette ${usedPad}`);
-    check(Math.abs(wrap(y1 - y0)) < 0.02, "la dérive du stick droit tourne la caméra"); check(m > 0.9, "la dérive annule le clavier"); check(!/Y/.test(k2) && !usedPad, "la dérive a donné la main à la manette");
+    info(`P11 standard qui dérive : lacet commandé (visée au repos, ${d.n} a.in) : écart ${d.dAim.toFixed(3)} rad ; caméra stabilisée Δ ${d.dy.toFixed(3)} rad (rattrapage avant stabilisation ${d.raw.toFixed(3)} rad, buts ${d.goals}) ; glyphe au repos « ${d.key} » ; clavier |m| max ${m.toFixed(2)} ; glyphe « ${k2} » ; visée manette ${usedPad}`);
+    check(d.n > 0 && d.dAim < 0.01, "la dérive du stick droit change le lacet de la caméra"); check(Math.abs(d.dy) < 0.02, "la dérive du stick droit tourne la caméra");
+    check(m > 0.9, "la dérive annule le clavier"); check(!/Y/.test(k2) && !/Y/.test(d.key) && !usedPad, "la dérive a donné la main à la manette");
     await pad("disconnect"); await evaluate(`window.__fakePad.pad.axes = [0, 0, 0, 0]`);
   });
 }
@@ -538,10 +554,13 @@ if (run("mouse")) {
     await evaluate(`window.__browserEsc()`);
     await waitFor(`!!document.querySelector(".hud-menu")`, 6000); await waitFor(`window.__llGame?.room?.paused === true`, 6000);
     await shot("m7-echap-menu");
-    await evaluate(`window.__lockReq = 0`); await realClickText("Reprendre"); await sleep(600);
+    await evaluate(`window.__lockReq = 0`); await realClickText("Reprendre");
+    // menu fermé dès le clic, sans attendre la prochaine image (à 0,5 image/s, une image peut prendre 2 s)
+    const closedAtClick = await evaluate(`!document.querySelector(".hud-menu")`); await sleep(600);
     const re = await evaluate(`({ n: window.__lockReq, locked: document.pointerLockElement != null, menu: !!document.querySelector(".hud-menu") })`);
-    info(`M7 : Échap du navigateur → menu et pause ; Reprendre → ${re.n} demande(s) de verrouillage, verrouillé ${re.locked}`);
-    check(re.n === 1 && re.locked && !re.menu, "pas de reverrouillage à la reprise");
+    info(`M7 : Échap du navigateur → menu et pause ; Reprendre → menu fermé au clic ${closedAtClick}, ${re.n} demande(s) de verrouillage, verrouillé ${re.locked}`);
+    check(re.n === 1 && re.locked, "pas de reverrouillage à la reprise");
+    check(closedAtClick && !re.menu, "menu encore affiché après « Reprendre »");
   });
 
   await M("M8 bouton droit « coincé » (B8) : perte de focus puis perte du verrouillage — plus de pressing sans bouton enfoncé", async () => {
@@ -591,6 +610,10 @@ if (run("mouse")) {
     const log = await evaluate(`window.__endLog`);
     const after = await evaluate(`({ phase: window.__llGame?.room?.phase, hash: location.hash, end: !!document.querySelector(".hud-menu fieldset") })`);
     const free = await evaluate(`document.pointerLockElement === null`);
+    // après le coup de sifflet (fin du délai de grâce) : plus aucun a.in, sinon l'entrée neutre « idle » de la fin
+    const postEnd = await evaluate(`window.__si.sent(${log[1].t})`);
+    info(`M9 : a.in sur l'écran de fin (${((await evaluate("performance.now()")) - log[1].t) / 1000 | 0} s) : ${postEnd.length}, dont ${postEnd.filter(m => !m.idle).length} non neutres`);
+    check(postEnd.every(m => m.idle), "entrées encore envoyées au serveur après la fin du match");
     await shot("m9-fin-de-match");
     info(`M9 : écran de fin, boutons inactifs ${log[0].disabled} pendant ${Math.round(log[1].t - log[0].t)} ms, « Rejouer » activé pendant ce délai : ${log[0].clicked} ; Espace tenu (${repeats} répétitions) puis relâché → phase ${after.phase}, adresse ${after.hash}, écran de fin ${after.end}`);
     check(log[0].disabled === true && log[1].t - log[0].t >= 900 && log[0].clicked, "boutons de l'écran de fin actifs dès le coup de sifflet");
@@ -787,7 +810,10 @@ if (run("nav")) {
     const first = await evaluate(`(document.activeElement?.textContent || document.activeElement?.id || "").trim().slice(0, 30)`);
     check(await driveTo(`document.querySelector("#sens")`, 40), `la croix n'atteint pas le curseur de sensibilité (focus : ${await evaluate(ACTIVE)})`);
     const v0 = await evaluate(`+document.querySelector("#sens").value`);
-    await holdUntil(15, `+document.querySelector("#sens").value !== ${v0}`, 6000).catch(() => false); // → : un cran (répétition après 0,38 s)
+    // → : un cran ; la croix est relâchée dans la page dès le premier cran (sous charge, l'aller-retour du protocole
+    // dépasse le délai de répétition de 0,38 s et un maintien piloté de l'extérieur réglerait plusieurs crans)
+    await evaluate(`(() => { const s = document.querySelector("#sens"); const f = () => { window.__fakePad.release(15); s.removeEventListener("input", f); }; s.addEventListener("input", f); })()`);
+    await holdUntil(15, `+document.querySelector("#sens").value !== ${v0}`, 6000).catch(() => false);
     const v1 = await evaluate(`+document.querySelector("#sens").value`);
     const saved = await evaluate(`JSON.parse(localStorage.getItem("ll.settings") || "{}").sensitivity`);
     await move(13); // ↓ : case « inverser l'axe vertical » sous le curseur
@@ -805,7 +831,7 @@ if (run("nav")) {
   });
 
   await step("N3 Navigation à la manette : sans effet de bord (RB hors sélecteur, liste des langues, dérive du stick droit, B sur un lien direct, bouton « précédent » hors match)", async () => {
-    const out = [];
+    const out = []; try { // relevés affichés même en cas d'échec
     const lang = () => evaluate(`({ html: document.documentElement.lang, saved: localStorage.getItem("ll.lang"), h1: document.querySelector("h1")?.textContent.trim() })`);
     // 1) Réglages : Start (navigation principale, hors de tout sélecteur) puis RB → aucun réglage modifié (langue…)
     await prefs({}); await go("#/settings"); await waitFor(`!!document.querySelector("#sens")`, 20000);
@@ -816,11 +842,20 @@ if (run("nav")) {
     out.push(`Réglages, RB hors sélecteur : langue ${l0.html} → ${l1.html} (titre « ${l1.h1} »)`);
     check(l1.html === "fr" && l1.saved === "fr" && l1.h1 === l0.h1, "RB a changé la langue de l'interface");
     // 2) en-tête : croix → depuis la navigation principale, la liste des langues est traversée sans changer de langue
-    const trail = [];
-    for (let k = 0; k < 12; k++) { if (!(await move(15))) break; trail.push(await evaluate(`(() => { const a = document.activeElement; return a?.tagName === "SELECT" ? "LISTE=" + a.value : (a?.getAttribute("aria-label") || a?.textContent || a?.tagName || "").trim().slice(0, 16); })()`)); }
-    const l2 = await lang(); const passed = trail.findIndex(x => x.startsWith("LISTE")) >= 0 && !trail.at(-1).startsWith("LISTE");
-    out.push(`en-tête, croix → : ${trail.join(" › ")} ; langue ${l2.saved}`);
+    // parcours relevé dans la page à chaque prise de focus : une croix tenue plus longtemps que le délai de répétition
+    // (0,38 s, machine chargée : aller-retour du protocole lent) peut avancer de deux éléments en un appui ; un relevé
+    // après chaque appui sauterait alors l'élément intermédiaire (la liste)
+    await evaluate(`(() => { const T = window.__trail = []; const lab = a => a?.tagName === "SELECT" ? "LISTE=" + a.value : (a?.getAttribute("aria-label") || a?.textContent || a?.tagName || "").trim().slice(0, 16);
+      document.addEventListener("focusin", e => T.push(lab(e.target))); })()`);
+    // jusqu'à l'élément qui suit la liste (le nombre d'entrées de l'en-tête varie selon la session : pas de plafond court)
+    const pastList = `(() => { const T = window.__trail, i = T.findIndex(x => x.startsWith("LISTE")); return i >= 0 && T.slice(i + 1).some(x => !x.startsWith("LISTE")); })()`;
+    let stuck = false;
+    for (let k = 0; k < 30 && !(await evaluate(pastList)); k++) if (!(await move(15))) { stuck = true; break; }
+    const trail = await evaluate(`window.__trail.slice()`);
+    const l2 = await lang(); const passed = await evaluate(pastList);
+    out.push(`en-tête, croix → : ${trail.join(" › ")}${stuck ? " (la croix ne déplace plus le focus)" : ""} ; langue ${l2.saved}`);
     check(l2.saved === "fr" && l2.html === "fr", "traverser la liste des langues a changé la langue");
+    check(trail.some(x => x.startsWith("LISTE")), "la croix n'a pas atteint la liste des langues");
     check(passed, "la croix reste bloquée sur la liste des langues");
     // 3) A sur la liste = la régler (croix ↓ = langue suivante), A = terminé ; puis retour au français de la même façon
     check(await driveTo(`document.querySelector("header select")`), "la croix n'atteint pas la liste des langues");
@@ -854,7 +889,7 @@ if (run("nav")) {
     const backNav = await waitFor(`location.hash === "#/" || location.hash === ""`, 5000).then(() => true, () => false);
     out.push(`hors match, bouton « précédent » : #/help → ${await ROUTE() || "#/"}`);
     check(backNav, "le bouton « précédent » simulé ne navigue pas : M10 ne prouverait rien");
-    info(out.join(" ; "));
+    } finally { info(out.join(" ; ")); }
   });
 }
 
@@ -887,6 +922,15 @@ if (run("settings")) {
     const ms2 = await evaluate(`JSON.parse(localStorage.getItem("ll.settings")).controls?.mouse?.skill`);
     info(`P12 souris : capture armée puis clic gauche ailleurs → ${JSON.stringify(ms2)}, capture ${await evaluate(`document.querySelector(".bind.mouse.cap") ? "armée" : "annulée"`)}`);
     check(JSON.stringify(ms2) === JSON.stringify(["Mouse4"]) && await evaluate(`!document.querySelector(".bind.mouse.cap")`), "clic gauche ailleurs affecté au lieu d'annuler la capture");
+    // molette sur une action maintenue (sprint) : refusée avec une explication, la page défile, rien n'est affecté
+    const sp = await centerOf(`document.querySelectorAll(".bind-table tbody tr")[4].querySelectorAll("button.mouse")[0]`); await mouseAt(sp.x, sp.y); await sleep(300);
+    await waitFor(`!!document.querySelector(".bind.mouse.cap")`, 5000);
+    const y0 = await evaluate(`scrollY`);
+    await cmd("Input.dispatchMouseEvent", { type: "mouseWheel", x: sp.x, y: sp.y, deltaX: 0, deltaY: 240 }); await sleep(800);
+    const wheel = await evaluate(`({ msg: [...document.querySelectorAll(".controls-panel [role=status]")].map(e => e.textContent).join(" "), y: scrollY, sprint: JSON.parse(localStorage.getItem("ll.settings")).controls?.mouse?.sprint ?? null, armed: !!document.querySelector(".bind.mouse.cap") })`);
+    info(`P12 souris : molette sur « Sprint » → message « ${wheel.msg.trim()} », défilement ${y0} → ${wheel.y}, affectation ${JSON.stringify(wheel.sprint)}, capture ${wheel.armed ? "armée" : "annulée"}`);
+    check(/molette/i.test(wheel.msg) && !wheel.sprint?.length && wheel.y > y0, "molette sur une action maintenue : ni explication, ni défilement de la page, ou affectée");
+    const calm = await centerOf(`document.querySelector(".controls-panel .kb-legend")`); await mouseAt(calm.x, calm.y); await sleep(400); // capture annulée
     const k = await centerOf(`${row}.querySelectorAll("button.bind:not(.mouse):not(.pad)")[0]`); await mouseAt(k.x, k.y); await sleep(300);
     check(await evaluate(`!!document.querySelector(".bind.cap")`), "capture non armée");
     const out = await centerOf(`document.querySelector(".controls-panel .kb-legend")`); await mouseAt(out.x, out.y); await sleep(400); // clic sur une zone neutre

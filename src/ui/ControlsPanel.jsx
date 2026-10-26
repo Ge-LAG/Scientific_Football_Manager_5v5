@@ -97,7 +97,14 @@ export function ControlsPanel() {
         e.preventDefault(); e.stopPropagation();
         if (e.button >= 0 && e.button <= 4) { swallowMouse(); bind("Mouse" + e.button); }
       }, true);
-      on(window, "wheel", e => { if (!e.deltaY) return; e.preventDefault(); bind(e.deltaY < 0 ? "WheelUp" : "WheelDown"); }, { capture: true, passive: false });
+      // molette sur une action maintenue (tir, sprint, pressing, tableau) : refusée avec une explication, et la page
+      // défile normalement (la capture reste armée pour un clic)
+      on(window, "wheel", e => {
+        if (!e.deltaY) return;
+        const code = e.deltaY < 0 ? "WheelUp" : "WheelDown";
+        if (!mouseBindable(action, code)) { setCapMsg(t("ctl.wheelHeld", { action: t("controls." + action) })); return; }
+        e.preventDefault(); bind(code);
+      }, { capture: true, passive: false });
       on(window, "keydown", e => {
         if (e.code === "Escape") { e.preventDefault(); done(); }
         else if (e.code === "Backspace" || e.code === "Delete") { e.preventDefault(); const list = [...(b.mouse[action] || [])]; list.splice(index, 1); setList("mouse", list); done(); }

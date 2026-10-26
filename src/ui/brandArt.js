@@ -11,11 +11,16 @@
 // Les fichiers autonomes portent ces règles en CSS (media queries internes) ; les logos en ligne et les icônes
 // sont « figés » au bon niveau (aucune feuille de style).
 import { BRAND } from "../../shared/brand.js";
+import { EMBLEM, HEX_C, HEX_R, RIM, HALO, BALL, BALL_R, TAIL, FAV_BALL, FAV_R, FAV_RING, FAV_PENT } from "./brandEmblem.js";
+import HELIX from "./brandHelix.data.js";
 
 // Couleurs de marque (néon, nuit, encre) : celles de shared/brand.js ; le reste sert au modelé du dessin.
 export const PALETTE = Object.freeze({
   ...BRAND.colors, violet: "#7a7bff", white: "#f3f6ff", paper: "#eef1f7", ballShade: "#b4bfe0",
   glass0: "#161c36", glass1: "#0b0e1c", glass2: "#07080f", sheen: "#9fb4ff", sci0: "#ffffff", sci1: "#cfd8f5", spark: "#f7ffe0",
+  // néons foncés pour le lettrage sur fond clair (SOCCER, P et second S de PSS) : contraste ≥ 3:1 sur #eef1f7 et sur
+  // blanc (le cyan #00f0ff n'y atteint qu'environ 1,3:1, le citron #b8ff00 1,1:1)
+  cyanInk: "#0090a8", magentaInk: "#c400b0", limeInk: "#5a8a00",
 });
 const { cyan: CYAN, magenta: MAGENTA, lime: LIME, ink: INK, white: WHITE } = PALETTE;
 
@@ -41,15 +46,6 @@ export function pathD(cmds, d = 1) {
   return out;
 }
 const polyCmds = pts => [["M", ...pts[0]], ...pts.slice(1).map(p => ["L", ...p]), ["Z"]];
-/** Catmull-Rom → courbes de Bézier cubiques (chemin ouvert). */
-function catmull(points) {
-  const cmds = [["M", ...points[0]]], n = points.length;
-  for (let i = 0; i < n - 1; i++) {
-    const p0 = points[i > 0 ? i - 1 : i], p1 = points[i], p2 = points[i + 1], p3 = points[i + 2 < n ? i + 2 : i + 1];
-    cmds.push(["C", p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6, p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]]);
-  }
-  return cmds;
-}
 
 // ── Lettrage : glyphes polygonaux (hauteur de capitale 40), italique 12°, coins coupés à 45° ──
 export const SLANT = Math.tan(rad(12));
@@ -122,88 +118,12 @@ export function layoutText(txt, { x = 0, base = GH, scale = 1, track = 5, space 
 }
 const contourCmds = list => list.flatMap(polyCmds);
 
-// ── Emblème (repère 128 × 128) ──
-const HEX_C = [56.4, 64], HEX_R = 56, RIM = 8, HALO = 14, BALL_R = 20;
+// ── Emblème (repère 128 × 128) : cotes dans brandEmblem.js ; traînée en double hélice précalculée par
+// brandHelix.js (`npm run brand`) dans brandHelix.data.js : aucun calcul de courbes au démarrage du jeu ──
 const hexpts = (cx, cy, r) => Array.from({ length: 6 }, (_, i) => [cx + r * Math.cos(rad(-90 + 60 * i)), cy + r * Math.sin(rad(-90 + 60 * i))]);
-const VTX = [HEX_C[0] + HEX_R * Math.cos(rad(-30)), HEX_C[1] + HEX_R * Math.sin(rad(-30))];
-const BALL = [VTX[0] - 2.5, VTX[1] + 1.5]; // posé sur le sommet haut-droit : le ballon sort de la cellule
-const ANG = Math.atan2(BALL[1] - HEX_C[1], BALL[0] - HEX_C[0]);
-const TAIL = [HEX_C[0] - HEX_R * Math.cos(ANG), HEX_C[1] - HEX_R * Math.sin(ANG)]; // traînée née au sommet opposé
-// Mode favicon (≤ 20 px) : ballon agrandi (r 27, ≈ 7 px à 16 px), recentré pour rester dans le cadre, pentagone central
-// grossi (× 1,3) et pièces du pourtour gardées (sans elles, le disque se lit comme un œil), liseré sombre épaissi.
-const FAV_BALL = [98, 42], FAV_R = 27, FAV_RING = 3, FAV_PENT = 1.3, FAV_A = 13;
-export const EMBLEM = Object.freeze({ HEX_C, HEX_R, RIM, HALO, BALL, BALL_R, TAIL, FAV_BALL, FAV_R, FAV_RING, FAV_PENT });
-
-const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
-const SAG = 18, LAM = 50, AMAX = 13.5, W0 = 5.6, TWIST = 0.1; // TWIST : 0,3 → 0,1, brins d'épaisseur égale aux croisements
-function makeHelix() {
-  const chord = Math.hypot(BALL[0] - TAIL[0], BALL[1] - TAIL[1]);
-  const ux = (BALL[0] - TAIL[0]) / chord, uy = (BALL[1] - TAIL[1]) / chord, nx = -uy, ny = ux;
-  const ctl = [(TAIL[0] + BALL[0]) / 2 + nx * SAG, (TAIL[1] + BALL[1]) / 2 + ny * SAG]; // axe courbe : l'effet du tir
-  const bez = u => [(1 - u) ** 2 * TAIL[0] + 2 * u * (1 - u) * ctl[0] + u * u * BALL[0], (1 - u) ** 2 * TAIL[1] + 2 * u * (1 - u) * ctl[1] + u * u * BALL[1]];
-  const tab = [[0, 0]];
-  let prev = TAIL;
-  for (let i = 1; i <= 800; i++) { const q = bez(i / 800); tab.push([tab[i - 1][0] + Math.hypot(q[0] - prev[0], q[1] - prev[1]), i / 800]); prev = q; }
-  const L = tab[800][0], tend = L - BALL_R * 0.5;
-  const ph = Math.PI - (2 * Math.PI * (L - BALL_R * 0.75)) / LAM; // un nœud caché sous le ballon : les brins y convergent
-  const axis = t => {
-    const tt = Math.min(Math.max(t, 0), L);
-    let lo = 0, hi = 800;
-    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tab[m][0] < tt) lo = m; else hi = m; }
-    const [l0, u0] = tab[lo], [l1, u1] = tab[hi], u = u0 + (u1 - u0) * (l1 > l0 ? (tt - l0) / (l1 - l0) : 0);
-    const a = bez(Math.max(0, u - 1e-4)), b = bez(Math.min(1, u + 1e-4)), dl = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const tx = (b[0] - a[0]) / dl, ty = (b[1] - a[1]) / dl, q = bez(u);
-    return { p: [q[0] + tx * (t - tt), q[1] + ty * (t - tt)], n: [-ty, tx] };
-  };
-  const th = t => (2 * Math.PI * t) / LAM + ph;
-  const A = t => AMAX * (0.22 + 0.78 * smooth(t / (L * 0.82))); // l'hélice s'ouvre en approchant du ballon
-  const taper = t => 0.3 + 0.7 * smooth((t - 4) / 40);
-  const W = (t, k) => (k == null ? W0 * 1.3 * taper(t) : W0 * taper(t) * (1 + TWIST * Math.cos(th(t) + k * Math.PI)));
-  const P = (t, k) => { const { p, n } = axis(t), off = A(t) * Math.sin(th(t) + k * Math.PI); return [p[0] + n[0] * off, p[1] + n[1] * off]; };
-  const normal = (t, k) => { const a = P(t - 0.05, k), b = P(t + 0.05, k), dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy); return [-dy / d, dx / d]; };
-  const sep = t => { const a = P(t, 0), b = P(t, 1); return Math.hypot(a[0] - b[0], a[1] - b[1]); };
-  const ribbon = (t0, t1, k) => {
-    const n = Math.max(4, Math.trunc((t1 - t0) / (LAM / 10))), left = [], right = [];
-    for (let i = 0; i <= n; i++) {
-      const t = t0 + ((t1 - t0) * i) / n, p = P(t, k), [qx, qy] = normal(t, k), hw = W(t, k) / 2;
-      left.push([p[0] + qx * hw, p[1] + qy * hw]); right.push([p[0] - qx * hw, p[1] - qy * hw]);
-    }
-    right.reverse();
-    return [...catmull(left), ["L", ...right[0]], ...catmull(right).slice(1), ["Z"]];
-  };
-  const center = (t0, t1, k) => {
-    const n = Math.max(3, Math.trunc((t1 - t0) / (LAM / 10)));
-    return catmull(Array.from({ length: n + 1 }, (_, i) => P(t0 + ((t1 - t0) * i) / n, k)));
-  };
-  // barreaux (paires de bases) là où les brins sont assez écartés
-  const rungs = [];
-  for (let t = LAM / 8; t < tend - 4; t += LAM / 8) if (sep(t) > 7.5) rungs.push(["M", ...P(t, 0)], ["L", ...P(t, 1)]);
-  // croisements dessus/dessous : le brin avant est redessiné sur un halo couleur verre
-  const crossings = [], gap = 1.8;
-  for (let j = Math.ceil(ph / Math.PI); ; j++) {
-    const tn = ((j * Math.PI - ph) * LAM) / (2 * Math.PI);
-    if (tn < 25) continue; // pas de croisement dans la queue estompée
-    if (tn > tend - 6) break;
-    const k = Math.cos(th(tn)) > 0 ? 0 : 1;
-    let dlt = 1;
-    while (dlt < LAM / 4 && !(sep(tn - dlt) > W(tn) + gap * 2 + 1 && sep(tn + dlt) > W(tn) + gap * 2 + 1)) dlt += 0.5;
-    crossings.push({ t: tn, k, halo: center(tn - dlt, tn + dlt, k), width: W(tn + dlt) + gap * 2, front: ribbon(tn - dlt - 1.5, tn + dlt + 1.5, k) });
-  }
-  // traînée du mode favicon : une seule onde épaisse (1,5 période), arrêtée avant le ballon agrandi
-  let te = L;
-  while (te > 30 && Math.hypot(axis(te).p[0] - FAV_BALL[0], axis(te).p[1] - FAV_BALL[1]) < FAV_R + FAV_RING + 6 + 4) te -= 0.25;
-  const fpts = Array.from({ length: 25 }, (_, i) => {
-    const t = 14 + ((te - 14) * i) / 24, off = FAV_A * (0.45 + (0.55 * i) / 24) * Math.sin((3 * Math.PI * (t - 14)) / (te - 14)), { p, n } = axis(t);
-    return [p[0] + n[0] * off, p[1] + n[1] * off];
-  });
-  // trajet de l'étincelle animée : l'axe du tir, de la queue jusque sous le ballon
-  const spark = catmull(Array.from({ length: 16 }, (_, i) => axis(6 + ((L - BALL_R + 4 - 6) * i) / 15).p));
-  return {
-    L, tend, ph, u: [ux, uy], chord, P, sep, W, th, axis, rungs, crossings, favEnd: te, spark,
-    sa: ribbon(0, tend, 0), sb: ribbon(0, tend, 1), fav: catmull(fpts),
-  };
-}
-export const HELIX = makeHelix();
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1]], add = (a, b) => [a[0] + b[0], a[1] + b[1]], mul = (a, k) => [a[0] * k, a[1] * k];
+const unit = a => { const l = Math.hypot(a[0], a[1]) || 1; return [a[0] / l, a[1] / l]; };
+export { EMBLEM, HELIX };
 
 function ballParts(cx, cy, r, rot, kPent = 1) {
   const rp = 0.34 * r * kPent, rq = 0.33 * r, rc = 0.93 * r;
@@ -220,14 +140,24 @@ const BALLP = ballParts(BALL[0], BALL[1], BALL_R - 0.6, 14);
 const FAVP = ballParts(FAV_BALL[0], FAV_BALL[1], FAV_R - 0.6, 14, FAV_PENT);
 // reflet néon sur le côté d'où vient le ballon (l'énergie de la traînée l'enveloppe)
 const GLINT = (() => {
-  const q = HELIX.axis(HELIX.L - BALL_R).p, back = Math.atan2(q[1] - BALL[1], q[0] - BALL[0]), rr = BALL_R - 1.1;
+  const q = HELIX.glintFrom, back = Math.atan2(q[1] - BALL[1], q[0] - BALL[0]), rr = BALL_R - 1.1;
   const a0 = back - rad(62), a1 = back + rad(62);
   return { cx: BALL[0], cy: BALL[1], r: rr, a0, a1, cmds: [["M", BALL[0] + rr * Math.cos(a0), BALL[1] + rr * Math.sin(a0)], ["A", rr, rr, 0, 0, 1, BALL[0] + rr * Math.cos(a1), BALL[1] + rr * Math.sin(a1)]] };
 })();
 const HEX = hexpts(...HEX_C, HEX_R), HEX_IN = hexpts(...HEX_C, HEX_R - RIM / 2 - 0.2), HEX_BEVEL = hexpts(...HEX_C, HEX_R - RIM / 2 - 2.6);
+// reflet de verre en haut à gauche de la cellule (grands formats) : trait blanc à 50 %, 1,2 d'épaisseur, parallèle au
+// bord, du côté gauche au côté haut-gauche en arrondissant le coin ; ses deux bouts s'estompent (dégradé « hl »)
+const REFLECT = (() => {
+  const r = HEX_R - RIM / 2 - 4.6, [bl, tl, top] = [150, 210, 270].map(a => [HEX_C[0] + r * Math.cos(rad(a)), HEX_C[1] + r * Math.sin(rad(a))]);
+  const along = (a, b, d) => add(a, mul(unit(sub(b, a)), d)), lerp = (a, b, k) => add(a, mul(sub(b, a), k));
+  const b = along(tl, bl, 7), d = along(tl, top, 7), from = lerp(tl, bl, 0.42), to = lerp(tl, top, 0.6);
+  return { from, to, cmds: [["M", ...from], ["L", ...b], ["C", ...lerp(b, tl, 2 / 3), ...lerp(d, tl, 2 / 3), ...d], ["L", ...to]] };
+})();
 const LATTICE = (() => { // réseau de graphène (motif SVG, grands formats seulement)
   const a = 6, wt = Math.sqrt(3) * a, ht = 3 * a, segs = [];
-  for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) for (const [cx, cy] of [[i * wt, j * ht], [i * wt + wt / 2, j * ht + 1.5 * a]])
+  // chaque cellule trace 3 de ses 6 côtés (les autres appartiennent aux voisines) ; seules les 6 cellules qui touchent
+  // la tuile (√3·a × 3a) sont tracées, les bords de la tuile étant couverts des deux côtés
+  for (const [cx, cy] of [[0, 0], [wt, 0], [0, ht], [wt, ht], [-wt / 2, 1.5 * a], [wt / 2, 1.5 * a]])
     segs.push(["M", cx, cy - a], ["L", cx + wt / 2, cy - a / 2], ["L", cx + wt / 2, cy + a / 2], ["L", cx, cy + a]);
   return { w: wt, h: ht, cmds: segs };
 })();
@@ -280,6 +210,7 @@ function emblemDefs() {
       rg: grad(TAIL[0], TAIL[1], rx, ry, [[0, LIME, 0.1], [1, LIME]]), // barreaux : opacité 1 près du ballon
       sheen: grad(0, 8, 0, 70, [[0, PALETTE.sheen, 0.1], [1, PALETTE.sheen, 0]]),
       latfade: grad(10, 10, 90, 110, [[0, "#fff", 0.5], [0.7, "#fff", 0]]),
+      hl: grad(...REFLECT.from, ...REFLECT.to, [[0, "#ffffff", 0], [0.25, "#ffffff", 0.5], [0.6, "#ffffff", 0.5], [1, "#ffffff", 0]]), // 6 chiffres : rgba() du canvas
       spark: { type: "radial", stops: [[0.2, LIME, 0.9], [1, LIME, 0]] },
     },
     clips: {
@@ -328,14 +259,22 @@ const favBallNodes = (mono, c) => {
     ] },
   ] }];
 };
-/** Étincelle animée le long de l'axe du tir (SVG seulement). */
-const sparkNode = () => ({ t: "raw", make: p => h("g", { class: "pss-e-anim", opacity: "0" },
+/**
+ * Animation du logo : une entrée en scène, pas une boucle. Une animation SVG continue (SMIL, et rotation CSS d'un
+ * élément de SVG, que le navigateur ne confie pas au compositeur) recalcule styles et mise en page à chaque image :
+ * mesuré à 40-55 % du fil principal tant que l'accueil reste ouvert. L'étincelle parcourt donc le tir INTRO_CYCLES
+ * fois (SPARK_DUR s chacune) puis s'éteint (valeur de base : opacité 0) ; le ballon fait un seul tour pendant ce temps
+ * (logo.css). L'écran d'attente d'index.html anime plus longtemps (SPLASH_CYCLES, jusqu'au lien de secours de 15 s).
+ */
+export const SPARK_DUR = 3.6, INTRO_CYCLES = 2, SPLASH_CYCLES = 5;
+/** Étincelle animée le long de l'axe du tir (SVG seulement), cycles passages puis plus rien. */
+const sparkNode = cycles => ({ t: "raw", make: p => h("g", { class: "pss-e-anim", opacity: "0" },
   h("circle", { r: 7, fill: `url(#${p}spark)` }), h("circle", { r: 2.6, fill: LIME }), h("circle", { r: 1.1, fill: PALETTE.spark }),
-  h("animate", { attributeName: "opacity", values: "0;1;1;0;0", keyTimes: "0;.08;.5;.6;1", dur: "3.6s", repeatCount: "indefinite" }),
-  h("animateMotion", { dur: "3.6s", repeatCount: "indefinite", calcMode: "linear", keyPoints: "0;1;1", keyTimes: "0;.6;1", path: pathD(HELIX.spark) })) });
+  h("animate", { attributeName: "opacity", values: "0;1;1;0;0", keyTimes: "0;.08;.5;.6;1", dur: `${SPARK_DUR}s`, repeatCount: String(cycles) }),
+  h("animateMotion", { dur: `${SPARK_DUR}s`, repeatCount: String(cycles), calcMode: "linear", keyPoints: "0;1;1", keyTimes: "0;.6;1", path: pathD(HELIX.spark) })) });
 
 /** Scène de l'emblème. theme "dark" | "light" (identique : la cellule est sombre) | "mono" (une couleur, color). */
-export function emblemScene({ theme = "dark", color = "#ffffff", animated = false } = {}) {
+export function emblemScene({ theme = "dark", color = "#ffffff", animated = false, cycles = INTRO_CYCLES } = {}) {
   const defs = emblemDefs();
   if (theme === "mono") {
     const c = color, bulk = { stroke: c, sw: 1.6, lj: "round" }; // brins un peu plus gras : lisibles en gaufrage
@@ -373,12 +312,13 @@ export function emblemScene({ theme = "dark", color = "#ffffff", animated = fals
       { t: "path", cmds: x.front, fill: { g: x.k === 0 ? "sa" : "sb" } },
     ]) },
   ];
-  if (animated) helix.push(sparkNode());
+  if (animated) helix.push(sparkNode(Math.max(1, Math.round(cycles) || INTRO_CYCLES)));
   return { defs, body: [
     { t: "path", cmds: polyCmds(HEX), fill: { g: "glass" } },
     { t: "rect", cls: "k-lat", x: 0, y: 0, w: 128, h: 128, fill: { p: "lat" }, clip: "in", mask: "lm", op: 0.55 },
     { t: "path", cls: "k-fine", cmds: polyCmds(HEX_IN), fill: { g: "sheen" } },
     { t: "path", cls: "k-fine", cmds: polyCmds(HEX_BEVEL), fill: null, stroke: "#fff", sop: 0.12, sw: 0.8 },
+    { t: "path", cls: "k-fine", cmds: REFLECT.cmds, fill: null, stroke: { g: "hl" }, sw: 1.2, lc: "round" },
     // lueur sans filtre : second tracé du bord, large et transparent, sous le bord
     { t: "path", cls: "k-halo", cmds: polyCmds(HEX), fill: null, stroke: CYAN, sop: 0.16, sw: HALO, lj: "round" },
     { t: "path", cls: "k-rim", cmds: polyCmds(HEX), fill: null, stroke: { g: "rim" }, sw: RIM },
@@ -413,16 +353,18 @@ function compactLayout() {
 }
 export const LAYOUT = Object.freeze({ full: fullLayout(), fullSmall: fullLayout(true), compact: compactLayout() });
 
-/** Scène du lettrage. theme "dark" | "light" (SCIENTIFIC et S blanc en encre ; éléments citron cernés d'encre). */
+/** Scène du lettrage. theme "dark" | "light" (SCIENTIFIC et S blanc en encre, lettres néon en néons foncés — P de PSS
+ * compris —, plaquette PRO et atome citron cernés d'encre). */
 export function wordScene(kind, theme = "dark") {
   const light = theme === "light", lay = LAYOUT[kind];
   const limeEdge = light ? { stroke: INK, sw: 1.6, po: "stroke", lj: "round" } : {};
+  const neon = light ? [[0, PALETTE.cyanInk], [1, PALETTE.magentaInk]] : [[0, CYAN], [1, MAGENTA]]; // dégradé de SOCCER / PSS
   if (kind === "compact") {
     const [P, S1, S2] = lay.pss.glyphs;
     return {
-      grads: { pss: grad(lay.gradX[0], 0, lay.gradX[1], 0, [[0, CYAN], [1, MAGENTA]]) },
+      grads: { pss: grad(lay.gradX[0], 0, lay.gradX[1], 0, neon) },
       body: [{ t: "g", id: "monogram", cls: "pss-wordmark", kids: [
-        { t: "path", cmds: contourCmds(P.contours), fill: LIME, ...limeEdge },
+        { t: "path", cmds: contourCmds(P.contours), fill: light ? PALETTE.limeInk : LIME }, // citron foncé : lisible à toute taille
         { t: "path", cmds: contourCmds(S1.contours), fill: light ? INK : WHITE },
         { t: "path", cmds: contourCmds(S2.contours), fill: { g: "pss" } },
       ] }],
@@ -435,7 +377,7 @@ export function wordScene(kind, theme = "dark") {
   const { x0, x1, y } = lay.rule;
   return {
     grads: {
-      soc: grad(lay.socX[0], 0, lay.socX[1], 0, [[0, CYAN], [1, MAGENTA]]),
+      soc: grad(lay.socX[0], 0, lay.socX[1], 0, neon),
       sci: grad(0, lay.sciTop, 0, lay.sciBase, [[0, PALETTE.sci0], [1, PALETTE.sci1]]),
       rule: grad(x0, 0, x1, 0, light ? [[0, INK, 0.9], [1, INK, 0.35]] : [[0, LIME], [1, LIME, 0.35]]),
     },
@@ -546,7 +488,7 @@ function root({ W, H, title, decorative, standalone, px, className }) {
 }
 /** Options par défaut des arbres. prefix : préfixe des identifiants ; levelCss : feuille de style des fichiers autonomes
  * (fournie par brandFiles.js : le jeu n'en a pas besoin, ses logos en ligne sont figés à un niveau de détail). */
-export const withDefaults = o => ({ theme: "dark", detail: "auto", animated: false, title: BRAND.name, decorative: false, standalone: false, ...o });
+export const withDefaults = o => ({ theme: "dark", detail: "auto", animated: false, cycles: INTRO_CYCLES, title: BRAND.name, decorative: false, standalone: false, ...o });
 const animOk = o => !!o.animated && (o.detail === "full" || o.detail === "lite");
 
 export function buildTree({ W, H, scene, o, extraGrads = {}, wrap = x => x, px, cssK }) {
@@ -563,11 +505,11 @@ export function buildTree({ W, H, scene, o, extraGrads = {}, wrap = x => x, px, 
 /** Marque seule (emblème) dans un carré 0 0 128 128. theme "dark" | "light" | "mono" (color). */
 export function markTree(o = {}) {
   o = withDefaults({ prefix: "m-", ...o });
-  const scene = emblemScene({ theme: o.theme, color: o.color, animated: animOk(o) });
+  const scene = emblemScene({ theme: o.theme, color: o.color, animated: animOk(o), cycles: o.cycles });
   return buildTree({ W: 128, H: 128, scene, o, px: o.px || (o.standalone ? [128, 128] : null), cssK: 1 });
 }
 function lockupTree(kind, o) {
-  const lay = LAYOUT[kind], em = emblemScene({ theme: o.theme === "light" ? "light" : "dark", animated: animOk(o) }), ws = wordScene(kind, o.theme);
+  const lay = LAYOUT[kind], em = emblemScene({ theme: o.theme === "light" ? "light" : "dark", animated: animOk(o), cycles: o.cycles }), ws = wordScene(kind, o.theme);
   const scene = { defs: em.defs, body: [{ t: "g", id: "emblem", kids: em.body }, ...ws.body] };
   const w0 = kind === "compact" ? 240 : 600;
   return buildTree({ W: lay.W, H: lay.H, scene, o, extraGrads: ws.grads, px: o.px || (o.standalone ? [w0, Math.round((w0 * lay.H) / lay.W)] : null), cssK: lay.W / lay.H });

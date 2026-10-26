@@ -4,11 +4,15 @@
 //    (animations CSS accélérées × 20 pour ne pas attendre), invisible avant ;
 //  - application montée : écran d'attente retiré, html transparent et décor d'ambiance visible (pixels comparés au fond
 //    uni), en-tête 44 px (« PRO » agrandi), accueil animé sans filtre CSS, pied de page FR puis EN,
-//    « Effets réduits » et mouvement réduit du système (logo fixe), aucun identifiant en double, 390 px sans
-//    débordement, og:url / og:image absolus, aucune erreur console.
+//    « Effets réduits » et mouvement réduit du système (logo fixe), animation d'accueil terminée au bout de 7,2 s
+//    (fil principal au repos ensuite : temps de tâches, recalculs de style et mises en page mesurés), aucun
+//    identifiant en double, 390 px sans débordement, aperçus de partage (og:url / og:image absolus avec PUBLIC_URL,
+//    relatifs sinon ; en-tête Host forgé jamais recopié), aucune erreur console.
 // Usage : node scripts/smoke-brand.mjs [url=SMOKE_URL|http://localhost:8791] [dossier=smoke-out]
-//         (serveur de test : PORT=<port> node scripts/test-server.mjs, après npm run build)
+//         (serveur de test : PORT=<port> [PUBLIC_URL=http://localhost:<port>] node scripts/test-server.mjs, après
+//         npm run build ; passer la même PUBLIC_URL au script pour vérifier les adresses absolues)
 import { spawn } from "node:child_process";
+import http from "node:http";
 import { mkdirSync, writeFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -127,6 +131,25 @@ try {
     check(`identifiants uniques ${hash}`, dup.length === 0, dup.slice(0, 5).join(", "));
   }
 
+  // 3 bis. Animation d'entrée du logo (7,2 s) puis repos. Mesures du protocole DevTools sur 3 s pendant l'animation,
+  // puis sur 3 s une fois celle-ci terminée : part du temps occupée par les tâches du fil principal, nombre de
+  // recalculs de style et de mises en page (une animation SVG sans fin les relance à chaque image).
+  await cmd("Performance.enable");
+  const metrics = async () => Object.fromEntries((await cmd("Performance.getMetrics")).metrics.map(m => [m.name, m.value]));
+  const window3s = async () => {
+    const a = await metrics(); await tick(3000); const b = await metrics(), wall = b.Timestamp - a.Timestamp;
+    return { busy: (b.TaskDuration - a.TaskDuration) / wall, style: b.RecalcStyleCount - a.RecalcStyleCount, layout: b.LayoutCount - a.LayoutCount, wall };
+  };
+  const fmtW = w => `${(w.busy * 100).toFixed(1)} % occupé, ${w.style} recalculs de style, ${w.layout} mises en page en ${w.wall.toFixed(1)} s`;
+  await open("#/");
+  const mountedAt = Date.now();
+  const during = await window3s();
+  await tick(Math.max(0, mountedAt + 8500 - Date.now()));
+  const rest = await window3s();
+  const running = await ev(`document.getAnimations().filter(a => a.playState === "running" && a.effect?.target?.closest?.(".hero-logo")).length`);
+  check("accueil : animation d'entrée puis logo au repos (fil principal libre)", running === 0 && rest.busy < 0.1 && rest.layout <= 3 && rest.style <= 12,
+    `pendant : ${fmtW(during)} | après 8,5 s : ${fmtW(rest)} | animations CSS du logo en cours : ${running}`);
+
   // 4. Anglais, « Effets réduits », mouvement réduit du système
   await ev(`localStorage.setItem("ll.lang", "en"); true`);
   await open("#/");
@@ -149,12 +172,20 @@ try {
   await jpeg("brand-5-mobile-390.jpg");
   await viewport(1366, 860);
 
-  // 6. Aperçus de partage : og:url et og:image absolus dans la page servie
-  const htmlText = await (await fetch(BASE + "/")).text();
-  const og = [htmlText.match(/property="og:url" content="([^"]*)"/)?.[1], htmlText.match(/property="og:image" content="([^"]*)"/)?.[1]];
-  const origin = new URL(BASE).origin;
-  check("og:url et og:image absolus", og[0] === origin + "/" && og[1] === origin + "/og-image.png", og.join(" "));
-  const img = await fetch(og[1]);
+  // 6. Aperçus de partage : og:url et og:image absolus (PUBLIC_URL du serveur, passée aussi à ce script) ou relatifs ;
+  // un en-tête Host forgé n'est jamais recopié dans la page
+  const pub = process.env.PUBLIC_URL ? new URL(process.env.PUBLIC_URL).origin : "";
+  const ogOf = text => [text.match(/property="og:url" content="([^"]*)"/)?.[1], text.match(/property="og:image" content="([^"]*)"/)?.[1]];
+  const og = ogOf(await (await fetch(BASE + "/")).text());
+  check(pub ? "og:url et og:image absolus (PUBLIC_URL)" : "og:url et og:image relatifs (PUBLIC_URL non défini)", og[0] === pub + "/" && og[1] === pub + "/og-image.png", og.join(" "));
+  const forged = await new Promise((resolve, reject) => {
+    const u = new URL(BASE + "/manager/play");
+    http.get({ host: u.hostname, port: u.port, path: u.pathname, headers: { host: "evil.example" } }, r => {
+      let b = ""; r.setEncoding("utf8"); r.on("data", c => { b += c; }); r.on("end", () => resolve(b));
+    }).on("error", reject);
+  });
+  check("en-tête Host forgé jamais recopié dans la page", !forged.includes("evil.example") && ogOf(forged)[0] === og[0], ogOf(forged).join(" "));
+  const img = await fetch(new URL(og[1], BASE));
   check("og:image servie (PNG)", img.status === 200 && /image\/png/.test(img.headers.get("content-type") || ""), `${img.status} ${img.headers.get("content-type")}`);
 
   check("aucune erreur console ni exception", problems.length === 0, problems.slice(0, 3).join(" | "));

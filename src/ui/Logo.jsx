@@ -1,5 +1,6 @@
 // Logo Pro Scientific Soccer (SVG en ligne) : variantes « full » (emblème + nom), « compact » (emblème + PSS), « mark ».
-// L'animation (ballon qui tourne, étincelle le long du tir ; grands formats seulement) est facultative et coupée si le
+// L'animation (grands formats seulement) est une entrée en scène de 7,2 s : le ballon fait un tour, une étincelle
+// parcourt deux fois le tir, puis le logo est fixe (aucun coût au repos). Elle est facultative et coupée si le
 // système demande de réduire les animations ; la page appelante coupe aussi selon le réglage « Effets réduits ».
 // Le niveau de détail suit la taille (size = hauteur en px) : en-tête 40 px = version icône, favicon ≤ 20 px.
 import { cloneElement, createElement, useId, useMemo, useSyncExternalStore } from "react";

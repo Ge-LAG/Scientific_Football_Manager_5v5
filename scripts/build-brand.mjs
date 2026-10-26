@@ -1,5 +1,7 @@
 // Génère les fichiers de la marque Pro Scientific Soccer à partir de src/ui/brandArt.js (source unique du dessin,
 // mise en fichiers par src/ui/brandFiles.js) :
+//  - src/ui/brandHelix.data.js : traînée en double hélice précalculée par src/ui/brandHelix.js (le jeu importe ces
+//    nombres au lieu de refaire le calcul au démarrage) — écrite d'abord, le dessin est chargé ensuite ;
 //  - SVG : public/favicon.svg (géométrie favicon figée, sans feuille de style) et public/brand/*.svg (marque, logos
 //    complet et compact, versions fond clair, marques monochromes blanche et sombre, tuiles d'icône) ;
 //  - écran d'attente en ligne dans index.html et message « noscript » (entre <!-- pss:splash --> et <!-- /pss:splash -->) ;
@@ -14,13 +16,18 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import WebSocket from "ws";
-import { fullTree, markTree, toSvg, detailFor } from "../src/ui/brandArt.js";
-import { svgFiles, injectSplash, tileTree } from "../src/ui/brandFiles.js";
+import { helixSource } from "../src/ui/brandHelix.js";
 import { BRAND } from "../shared/brand.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUB = path.join(ROOT, "public");
 const write = (rel, data) => { const f = path.join(PUB, rel); mkdirSync(path.dirname(f), { recursive: true }); writeFileSync(f, data); return f; };
+
+// 0. Hélice précalculée (avant tout import du dessin, qui lit ce fichier)
+const helixFile = path.join(ROOT, "src", "ui", "brandHelix.data.js"), helix = helixSource();
+if (!existsSync(helixFile) || readFileSync(helixFile, "utf8") !== helix) { writeFileSync(helixFile, helix); console.log("src/ui/brandHelix.data.js : hélice recalculée"); }
+const { fullTree, markTree, toSvg, detailFor } = await import("../src/ui/brandArt.js");
+const { svgFiles, injectSplash, tileTree } = await import("../src/ui/brandFiles.js");
 
 // 1. SVG
 const files = svgFiles();
@@ -77,7 +84,8 @@ save("icons/icon-512.png", await shot(imgPage(rounded, 512, 512), 512, 512));
 save("icons/icon-maskable-512.png", await shot(imgPage(toSvg(tileTree({ standalone: true, maskable: true })), 512, 512), 512, 512));
 save("apple-touch-icon.png", await shot(imgPage(toSvg(tileTree({ standalone: true, rounded: false })), 180, 180), 180, 180));
 
-// Image de partage 1200 × 630 : logo complet sur fond de cellules hexagonales, slogan, rappel de l'ancien nom.
+// Image de partage 1200 × 630 : logo complet sur fond de cellules hexagonales, slogan en français puis en anglais
+// (l'image est la même pour tous les lecteurs), rappel de l'ancien nom dans les deux langues.
 const logo = toSvg(fullTree({ standalone: true, prefix: "o-", detail: "full" }));
 const hexes = (() => {
   const a = 34, w = Math.sqrt(3) * a, cells = [];
@@ -93,14 +101,14 @@ html,body{margin:0}
   background:radial-gradient(720px 420px at 30% 40%,#152246 0%,rgba(21,34,70,0) 70%),radial-gradient(640px 420px at 100% 105%,rgba(255,0,229,.17) 0%,rgba(255,0,229,0) 70%),#050508}
 .hex{position:absolute;inset:0;opacity:.06;-webkit-mask-image:radial-gradient(900px 520px at 30% 40%,#000 30%,transparent 80%)}
 .logo{position:absolute;left:170px;top:92px;width:860px}
-.tag{position:absolute;left:0;right:0;top:396px;text-align:center;font-size:44px;font-weight:600;letter-spacing:.5px}
-.sub{position:absolute;left:0;right:0;top:462px;text-align:center;font-size:26px;color:#a3b1c9}
+.tag{position:absolute;left:0;right:0;top:392px;text-align:center;font-size:44px;font-weight:600;letter-spacing:.5px}
+.sub{position:absolute;left:0;right:0;top:456px;text-align:center;font-size:30px;font-weight:500;color:#a3b1c9}
 .old{position:absolute;left:0;right:0;bottom:34px;text-align:center;font-size:19px;color:#6f7d92;letter-spacing:1px}
 .bar{position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,#00f0ff,#ff00e5 60%,#b8ff00)}
 </style><div class="og"><img class="hex" src="${dataUri(hexes)}" alt="">
 <img class="logo" src="${dataUri(logo)}" alt=""><div class="tag">${BRAND.tagline.fr}</div>
-<div class="sub">Manager 1v1 · Arène 5v5 en 3D · En ligne, dans le navigateur</div>
-<div class="old">anciennement ${BRAND.legacy}</div><div class="bar"></div></div>`;
+<div class="sub" lang="en">${BRAND.tagline.en}</div>
+<div class="old">anciennement ${BRAND.legacy} · formerly ${BRAND.legacy}</div><div class="bar"></div></div>`;
 save("og-image.png", await shot(og, 1200, 630));
 
 // favicon.ico : 16, 32 et 48 px (images PNG intégrées)

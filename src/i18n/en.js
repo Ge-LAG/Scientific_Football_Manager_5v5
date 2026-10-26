@@ -271,6 +271,7 @@ export default {
   "ctl.padConflicts": "Gamepad buttons bound to several actions: {buttons}",
   "ctl.modifierWarn": "{keys} also triggers browser shortcuts (closing or switching tabs) that a page cannot block: prefer another key.",
   "ctl.essential": "Movement and the menu always keep at least one key.",
+  "ctl.wheelHeld": "The wheel cannot be held: bind \"{action}\" to a mouse button (click), not to a wheel notch.",
   "ctl.stickyNote": "Windows: pressing {key} five times quickly opens Sticky Keys; turn that shortcut off in the accessibility settings, or sprint with another key.",
   "ctl.deadzone": "Stick dead zone — {pct} %",
   "ctl.deadzoneNote": "Raise it if the player or camera moves on its own (drifting stick). A gamepad only takes over after a real movement or press: drift never cancels the keyboard.",

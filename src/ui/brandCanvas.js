@@ -88,7 +88,9 @@ function drawSpark(ctx, st) {
   const ph = (((st.time % SPARK_PERIOD) + SPARK_PERIOD) % SPARK_PERIOD) / SPARK_PERIOD;
   if (ph >= 0.6) return;
   const a = ph < 0.08 ? ph / 0.08 : ph < 0.5 ? 1 : 1 - (ph - 0.5) / 0.1;
-  const t = 6 + ((HELIX.L - EMBLEM.BALL_R + 4 - 6) * ph) / 0.6, [x, y] = HELIX.axis(t).p;
+  // position sur l'axe du tir : points précalculés (HELIX.sparkPts, à pas réguliers de la queue jusque sous le ballon)
+  const pts = HELIX.sparkPts, f = (ph / 0.6) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)), k = f - i;
+  const x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k;
   ctx.save();
   ctx.beginPath(); for (const c of st.defs.clips.in) addShape(ctx, c); ctx.clip();
   ctx.globalAlpha *= a;
@@ -121,9 +123,11 @@ export function drawBrandMark(ctx, cx, cy, size, opts = {}) {
 const STACK_BOX = (() => { const L = LAYOUT.full; return { x0: L.socX[0], y0: L.plate[2][1], x1: L.W - 4, y1: 120 }; })();
 const MONO_BOX = (() => { const L = LAYOUT.compact; return { x0: L.pss.glyphs[0].x, y0: 94 - CAP * 1.5, x1: L.W - 4, y1: 94 }; })();
 const LINE_TEXT = "PRO SCIENTIFIC SOCCER";
+// fond clair : mêmes couleurs que les variantes « -light » du SVG (néons foncés, contraste ≥ 3:1 par mot)
 const lineColors = (o, i) => {
   if (o.theme === "mono") return o.color || "#ffffff";
-  return i < 3 ? PALETTE.lime : i < 13 ? (o.theme === "light" ? PALETTE.ink : PALETTE.white) : "soc";
+  const light = o.theme === "light";
+  return i < 3 ? (light ? PALETTE.limeInk : PALETTE.lime) : i < 13 ? (light ? PALETTE.ink : PALETTE.white) : "soc";
 };
 
 /**
@@ -142,7 +146,11 @@ export function drawWordmark(ctx, x, y, height, opts = {}) {
     lay.glyphs.forEach((g, i) => {
       const c = lineColors(o, i);
       let fill = c;
-      if (c === "soc") { fill = ctx.createLinearGradient(gx0, 0, gx1, 0); fill.addColorStop(0, PALETTE.cyan); fill.addColorStop(1, PALETTE.magenta); }
+      if (c === "soc") {
+        const light = o.theme === "light";
+        fill = ctx.createLinearGradient(gx0, 0, gx1, 0);
+        fill.addColorStop(0, light ? PALETTE.cyanInk : PALETTE.cyan); fill.addColorStop(1, light ? PALETTE.magentaInk : PALETTE.magenta);
+      }
       ctx.beginPath();
       for (const ct of g.contours) { ctx.moveTo(ct[0][0], ct[0][1]); for (const p of ct.slice(1)) ctx.lineTo(p[0], p[1]); ctx.closePath(); }
       ctx.fillStyle = fill; ctx.fill();

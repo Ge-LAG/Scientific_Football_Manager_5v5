@@ -16,6 +16,7 @@ const SWITCH_MS = 250; // délai minimal entre deux changements de joueur
 // entrée sans nouvelle depuis ce délai : considérée neutre (onglet masqué, page quittée, client figé — B4) ;
 // le client renvoie son entrée maintenue toutes les ~150 ms. Neutre = rien de maintenu : un tir chargé est annulé, jamais frappé.
 export const STALE_INPUT_MS = 500;
+const STALL_MS = 100;
 const HALVES = [60, 120, 180, 300];
 
 export class ArenaRoom extends BaseRoom {
@@ -263,6 +264,13 @@ export class ArenaRoom extends BaseRoom {
     // idle : entrée « neutre » du client (onglet masqué, page quittée, fin, fermeture de la vue) — périmée aussitôt
     this.inputs[slot] = { mx: Math.max(-1, Math.min(1, num(msg.mx))), mz: Math.max(-1, Math.min(1, num(msg.mz))), aim: num(msg.aim), b, edge: ((prev?.edge || 0) | (b & EDGE)), at: msg.idle === true ? -Infinity : this.inputClock() };
   }
+  // serveur figé (boucle d'événements bloquée ≥ STALL_MS) : les a.in arrivés pendant le blocage attendent encore leur
+  // lecture quand les pas de rattrapage s'exécutent ; ce retard ne compte pas dans l'âge des entrées (sinon toutes
+  // seraient neutralisées à tort et les tirs en charge annulés)
+  holdInputAge(lagMs) {
+    if (!(lagMs >= STALL_MS)) return;
+    for (const i of Object.values(this.inputs)) if (i && Number.isFinite(i.at)) i.at += lagMs;
+  }
 
   // ── Match ────────────────────────────────────────────────
   start() {
@@ -288,6 +296,7 @@ export class ArenaRoom extends BaseRoom {
       const now = Date.now(), dtMs = 1000 / TICK_HZ;
       const elapsed = this.lastTickAt ? now - this.lastTickAt : dtMs;
       const n = Math.min(15, Math.max(1, Math.floor(elapsed / dtMs)));
+      if (this.lastTickAt) this.holdInputAge(elapsed - dtMs);
       this.lastTickAt = this.lastTickAt ? Math.max(now - dtMs * 2, this.lastTickAt + n * dtMs) : now;
       for (let i = 0; i < n && this.phase === "playing" && !this.paused; i++) this.step();
     });

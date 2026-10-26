@@ -13,7 +13,7 @@ import { createAuth } from "./auth.js";
 import { createApi, reportResults, clientIp } from "./api.js";
 import { Lobby } from "../shared/lobby.js";
 import { BRAND } from "../shared/brand.js";
-import { publicOrigin, absolutizeShareMeta } from "./shareMeta.js";
+import { publicOrigin, absolutizeShareMeta, serveSharePage } from "./shareMeta.js";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const MIME = {
@@ -62,7 +62,7 @@ const SECURITY_HEADERS = {
 // og:url / og:image selon l'origine publique de la requête (server/shareMeta.js). Le corps envoyé dépend donc de la
 // requête : serveHtml calcule longueur et ETag sur ce corps et ne sert jamais de plage d'octets (audio W-058 A4).
 export const identityHtml = html => html;
-export const shareMetaHtml = (html, req) => absolutizeShareMeta(html, publicOrigin(req));
+export const shareMetaHtml = html => absolutizeShareMeta(html, publicOrigin()); // PUBLIC_URL seulement (jamais l'en-tête Host)
 
 export async function createServer({ port = 8787, host = "0.0.0.0", dataFile = path.join(ROOT, "data", "lableague.json"), distDir = path.join(ROOT, "dist"), log = console.log, htmlTransform = shareMetaHtml } = {}) {
   const db = await openDb(dataFile);
@@ -134,6 +134,7 @@ export async function createServer({ port = 8787, host = "0.0.0.0", dataFile = p
     try {
       if (await api(req, res)) return;
       if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405).end(); return; }
+      if (await serveSharePage(req, res, distDir, SECURITY_HEADERS)) return; // pages : og:url / og:image absolus (PUBLIC_URL)
       await serveStatic(req, res);
     } catch (e) { console.error("[http]", e); if (!res.headersSent) res.writeHead(500).end(); }
   });

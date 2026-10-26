@@ -14,6 +14,9 @@ const HELD_TOUCH = ["shoot", "sprint", "press"];
 const WHEEL_GAP_MS = 140;   // un cran de molette affecté = une action (pavés tactiles : pas de rafale)
 const ENGAGE = 0.5;         // stick poussé au-delà (ou bouton appuyé) = vraie activité de la manette
 const NOTICE_GAP_MS = 1500; // même avis (branchement, verrouillage refusé…) au plus une fois par 1,5 s
+// souris verrouillée : la manette ne perd la main qu'à un vrai geste de la souris (> 12 px en ~250 ms), pas à un
+// effleurement du bureau (A2)
+const MOUSE_ENGAGE_PX = 12, MOUSE_DECAY_MS = 250;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const defaultNow = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
@@ -40,7 +43,10 @@ export function createInput(canvas, { sensitivity = 1, invertY = false, controls
   const uiHeld = new Set();        // touches enfoncées quand un menu / l'écran de fin s'ouvre : leur répétition et leur
                                    // relâchement n'activent pas le bouton qui vient de prendre le focus (Espace → « Rejouer »)
   const warned = new Set(), lastNotice = new Map(), wheelAt = {};
-  let unlockRequested = false, analogSprintOn = false;
+  let unlockRequested = false, analogSprintOn = false, mouseTravel = 0, mouseAt = -Infinity;
+  // requestPointerLock renvoie une promesse (Chrome, Edge, Firefox récents) : elle seule décide de l'avis « souris non
+  // capturée » ; l'événement pointerlockerror qui accompagne un refus (essai sans mouvements bruts compris) est ignoré
+  let lockByPromise = false, lockAsking = false;
   const st = {
     yaw: 0, pitch: 0.28, zoom: 0, sens: sensitivity, invertY, locked: false, edges: new Set(), touch: { mx: 0, mz: 0, btn: new Set() },
     pad: null, padId: null, padIndex: null, padStatus: "none", usingPad: false, padEngaged: false, shootWasDown: false,
@@ -55,7 +61,7 @@ export function createInput(canvas, { sensitivity = 1, invertY = false, controls
     try { onNotice?.({ kind, ...params }); } catch { /* affichage facultatif */ }
   }
   // clavier ou souris utilisés : la manette n'a plus la main (glyphes, visée) tant qu'elle ne bouge pas vraiment
-  const kbmActivity = () => { st.usingPad = false; st.padEngaged = false; };
+  const kbmActivity = () => { st.usingPad = false; st.padEngaged = false; mouseTravel = 0; };
 
   // ── Clavier ──
   const onKeyDown = e => {
@@ -69,7 +75,9 @@ export function createInput(canvas, { sensitivity = 1, invertY = false, controls
       if (EMOTE_KEYS[c] && !acts && !st.uiMode) st.edges.add(EMOTE_KEYS[c]);
     }
     down.add(c);
-    if (!e.padNav) kbmActivity(); // Échap simulé par la navigation à la manette : la manette garde la main
+    // seule une touche du jeu (déplacement, action) reprend la main à la manette : une émote, F1, F3 ou une touche
+    // libre ne coupe pas la course d'un joueur au stick ; Échap simulé par la navigation à la manette non plus
+    if (acts && !e.padNav) kbmActivity();
   };
   const onKeyUp = e => { down.delete(e.code); suppressed.delete(e.code); if (uiHeld.delete(e.code)) e.preventDefault(); }; // jamais filtré (B9)
   const held = a => cfg.keys[a].some(c => down.has(c) && !suppressed.has(c)) || (st.locked && cfg.mouse[a].some(c => mouseDown.has(c) && !suppressed.has(c)));
@@ -79,7 +87,8 @@ export function createInput(canvas, { sensitivity = 1, invertY = false, controls
     if (!st.locked) return;
     const mx = +e.movementX || 0, my = +e.movementY || 0;
     st.yaw += mx * 0.0024 * st.sens; st.pitch = clamp(st.pitch + my * 0.0018 * st.sens * (st.invertY ? -1 : 1), 0.05, 0.9);
-    if (Math.abs(mx) + Math.abs(my) > 2) kbmActivity();
+    const t = now(); mouseTravel = mouseTravel * Math.exp(-Math.max(0, t - mouseAt) / MOUSE_DECAY_MS) + Math.abs(mx) + Math.abs(my); mouseAt = t;
+    if (mouseTravel > MOUSE_ENGAGE_PX) kbmActivity();
   };
   const onMouseDown = e => {
     if (e.button === 1 || e.button === 3 || e.button === 4) e.preventDefault(); // ni défilement automatique (B18), ni navigation
@@ -107,14 +116,19 @@ export function createInput(canvas, { sensitivity = 1, invertY = false, controls
     st.zoom = clamp(st.zoom + Math.sign(e.deltaY) * 0.15, -1, 1);
   };
   // verrouillage : mouvements bruts (sans accélération du système) si le navigateur le permet, sinon verrouillage simple
+  // Avis seulement au refus FINAL : le premier essai refusé faute de mouvements bruts (NotSupportedError, avec son
+  // pointerlockerror) est repris sans option, en silence.
   function requestLock() {
     if (!canvas.requestPointerLock) return;
-    const fail = () => notice("lockError");
+    const fail = () => { if (!st.locked) notice("lockError"); };
+    const isPromise = p => { const ok = !!p && typeof p.then === "function"; if (ok) lockByPromise = true; return ok; };
+    const ask = opts => { lockAsking = true; try { return opts ? canvas.requestPointerLock(opts) : canvas.requestPointerLock(); } finally { lockAsking = false; } };
     let p;
-    try { p = canvas.requestPointerLock({ unadjustedMovement: true }); } catch { try { p = canvas.requestPointerLock(); } catch { fail(); return; } }
-    if (p && typeof p.then === "function") p.catch(err => {
-      if (err?.name === "NotSupportedError") { try { const q = canvas.requestPointerLock(); q?.catch?.(fail); } catch { fail(); } }
-      else fail();
+    try { p = ask({ unadjustedMovement: true }); } catch { try { p = ask(); } catch { fail(); return; } }
+    if (isPromise(p)) p.catch(err => {
+      if (err?.name !== "NotSupportedError") { fail(); return; }
+      let q; try { q = ask(); } catch { fail(); return; }
+      if (isPromise(q)) q.catch(fail); // sinon (ancienne API) : l'événement pointerlockerror décide
     });
   }
   const onLockChange = () => {
@@ -126,7 +140,7 @@ export function createInput(canvas, { sensitivity = 1, invertY = false, controls
     }
     if (st.locked) { unlockRequested = false; kbmActivity(); }
   };
-  const onLockError = () => notice("lockError");
+  const onLockError = () => { if (!lockByPromise && !lockAsking && !st.locked) notice("lockError"); };
   const noCtx = e => e.preventDefault();
   const onBlur = () => { // fenêtre quittée : plus aucune entrée maintenue (B8)
     down.clear(); mouseDown.clear(); suppressed.clear(); uiHeld.clear(); st.shootWasDown = false;

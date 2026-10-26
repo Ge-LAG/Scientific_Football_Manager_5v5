@@ -24,8 +24,8 @@ import { getPlayer, getPowerUp, defaultLoadout, withStats } from "../../shared/d
 import { FIELD, GOAL_PAUSE, statOf, stepMovement } from "../../shared/action/sim.js";
 import { reducedFxOn } from "../ui/reducedFx.js";
 import { registerPadOwner } from "../ui/padNav.js";
-import { createSkillBuffer, skillCooldown } from "./skillAssist.js";
-import { createInputLink, inputBits, takeReplaySkip, KEEPALIVE_MS } from "./inputLink.js";
+import { createSkillBuffer, createSlotCooldowns, skillCooldown } from "./skillAssist.js";
+import { createInputLink, inputBits, routeFrameEdges, inputDue } from "./inputLink.js";
 import fr from "../i18n/fr.js";
 import en from "../i18n/en.js";
 
@@ -109,11 +109,15 @@ export function createArenaView(container, options) {
   let controls = controlsOf(settings);
   // perte inattendue du verrouillage (Échap du navigateur) : le menu s'ouvre ; un Échap reçu juste après ne le referme pas
   let ignoreMenuUntil = 0;
-  const input = interactive ? createInput(canvas, { sensitivity: settings.sensitivity, invertY: settings.invertY, controls, reducedFx: reducedFxOn(settings), onNotice: n => onNotice?.(n),
+  const input = interactive ? createInput(canvas, { sensitivity: settings.sensitivity, invertY: settings.invertY, controls, reducedFx: reducedFxOn(settings), onNotice: n => options.onNotice?.(n),
     onLockLost: () => { if (alive && mySlot != null && !ended && !menuOpen) { setMenuOpen(true); ignoreMenuUntil = performance.now() + 300; } } }) : spectatorInput();
   // manette : réservée au jeu tant que le joueur joue (menu fermé) ; sinon elle navigue dans l'interface
   const padOwner = interactive ? registerPadOwner("view") : null;
-  const skillBuf = createSkillBuffer();
+  const skillBuf = createSkillBuffer(), skillCds = createSlotCooldowns();
+  // gestes (tous les joueurs) : recharge estimée notée à la RÉCEPTION de l'événement, pas au rendu ni au ralenti ;
+  // la page reçoit chaque événement une seule fois, dès son arrivée (onEvent)
+  const pageOnEvent = onEvent;
+  onEvent = ev => { if (ev?.type === "SKILL" && !ev.local) noteSkill(ev); pageOnEvent?.(ev); };
 
   // étiquette « pseudo » au-dessus des joueurs humains (utile en ligne)
   function tagSprite(text, color) {
@@ -215,7 +219,7 @@ export function createArenaView(container, options) {
     latest = snap; lastRecvLocal = performance.now() / 1000; lastSnapT = snap.t;
     // la page (bandeau, fil du match, défis, commentaire) est prévenue dès réception ; effets et sons au rendu, sauf
     // le son et la vibration des actions du joueur local, donnés tout de suite
-    for (const ev of events || []) if (timeline.push(ev, snap.t)) { if (ev.type === "SKILL" && ev.slot === mySlot && mySlot != null) noteSkill(ev, snap); onEvent?.(ev); ownFeedbackNow(ev); }
+    for (const ev of events || []) if (timeline.push(ev, snap.t)) { onEvent?.(ev); ownFeedbackNow(ev); } // recharge des gestes notée via onEvent (W-060)
     timeline.trim(snap.t); tracker.trim(snap.t);
   }
   function ownFeedbackNow(ev) {
@@ -363,26 +367,33 @@ export function createArenaView(container, options) {
   // d'interpolation repart de ce même instant (pas de saut)
   let pausedRt = null;
   function setMenuOpen(v) {
-    v = !!v; if (v === menuOpen) return;
+    v = !!v; if (v === menuOpen || (v && ended)) return; // après la fin : plus de menu (onglet masqué sur l'écran de fin…)
     menuOpen = v; input.setUiMode?.(menuOpen || ended);
     if (v) { input.unlock(); skillBuf.clear(); } else { input.suppressHeld?.(); if (!ended) input.lock(); } // touches encore enfoncées : sans effet
     updatePadOwner();
     onMenu?.(v);
+    // HUD mis à jour tout de suite (pas à la prochaine image) : « Reprendre » ferme le menu au clic même si l'image
+    // tarde (rendu lent, onglet ralenti) ; Échap / perte du verrouillage l'ouvrent aussitôt (smoke M7)
+    if (latest) { hudAcc = 0; onHud?.(hudState()); }
   }
   const updatePadOwner = () => padOwner?.set(alive && mySlot != null && !menuOpen && !ended);
+  updatePadOwner();
   // liaison avec le serveur (inputLink.js) : renvoi de l'entrée maintenue toutes les 150 ms, même entre deux images
   // (rendu lent : le tir chargé ou le sprint ne sont pas relâchés faute de nouvelles, smoke M3) ; entrée neutre (idle)
-  // si l'onglet est masqué (puis menu, et pause en solo), la page quittée, le match fini ou la vue fermée (B4)
+  // si l'onglet est masqué, la page quittée, le match fini ou la vue fermée (B4). L'onglet masqué ouvre aussi le menu
+  // (et la pause en solo) : onHidden plus bas, enregistré après la liaison, donc l'entrée neutre part d'abord
   const link = interactive ? createInputLink({ send: m => onInput(m), canSend: () => alive && mySlot != null, keepAliveOn: () => !ended,
-    onNeutral: msg => { lastInputSent = JSON.stringify(msg); pendingEdges = new Set(); skillBuf.clear(); },
-    onHidden: () => { if (!ended) setMenuOpen(true); } }) : null;
-  // geste de son joueur : recharge estimée (anneau du HUD, tampon d'appui), comptée depuis l'instant du geste
-  function noteSkill(ev, snap) {
-    const L = snap.p?.[mySlot]; const s = slots[mySlot]; if (!L || !s) return;
-    const lo = loadoutOf(mySlot); const mask = L[12] || 0;
+    onNeutral: msg => { lastInputSent = JSON.stringify(msg); pendingEdges = new Set(); skillBuf.clear(); } }) : null;
+  // geste d'un joueur : recharge estimée, comptée depuis l'instant du geste ; celle de son joueur alimente l'anneau
+  // du HUD et le tampon d'appui, celles des autres servent au changement de joueur (setMySlot)
+  function noteSkill(ev) {
+    const slot = ev.slot, L = latest?.p?.[slot], s = slots[slot]; if (!L || !s) return;
+    const lo = loadoutOf(slot); const mask = L[12] || 0;
     const fakeP = { char: withStats(getPlayer(s.charId), s.stats), stamina: L[5], team: s.team, pus: lo.map((id, k) => ({ def: getPowerUp(id), until: mask & (1 << k) ? 1e9 : 0 })) };
     const len = skillCooldown(ev.move, statOf(fakeP, "Dribble", { time: 0, auras: [], slows: [] }));
-    skillBuf.cooldown((Number.isFinite(ev.t) ? ev.t : snap.t) + len, len);
+    const end = (Number.isFinite(ev.t) ? ev.t : latest.t) + len;
+    skillCds.note(slot, end, len);
+    if (slot === mySlot && mySlot != null) skillBuf.cooldown(end, len);
   }
   // temps de simulation estimé à l'arrivée au serveur d'un message envoyé maintenant : l'instantané a voyagé ~rtt/2,
   // le message voyagera encore ~rtt/2
@@ -392,6 +403,8 @@ export function createArenaView(container, options) {
     if (v && pausedRt == null) pausedRt = lastSnapT + (now - lastRecvLocal) - interpDelay;
     else if (!v && pausedRt != null) { lastRecvLocal = now - (pausedRt + interpDelay - lastSnapT); pausedRt = null; lastInputSent = null; }
   }
+  const onHidden = () => { if (document.hidden && interactive && mySlot != null) setMenuOpen(true); }; // onglet masqué : menu (et pause en solo)
+  document.addEventListener("visibilitychange", onHidden);
 
   function frame(nowMs) {
     if (!alive) return;
@@ -408,12 +421,13 @@ export function createArenaView(container, options) {
     }
     const S = sample(replayRt ?? undefined);
     const inp = input.read(dt);
-    // passer le ralenti : la touche est consommée (Échap ne rouvre pas le menu, la passe ne part pas, B11)
-    if (replayRt != null && takeReplaySkip(inp.edges)) { replay = null; replayRt = null; }
-    if (inp.edges.has("cam") && !menuOpen) rig.cycle();
-    const blockedBefore = menuOpen || ended; // lues avant la fermeture du menu : sans effet sur le jeu
-    if (inp.edges.has("menu") && !ended && performance.now() >= ignoreMenuUntil) setMenuOpen(!menuOpen);
-    const uiBlocked = blockedBefore || menuOpen || ended; // menu ouvert ou fin de match : entrées neutres (B10)
+    // passer le ralenti (touche consommée, B11 ; jamais menu ouvert), caméra, menu ; entrées neutres si le menu est
+    // ouvert avant ou après cette image, ou après la fin (B10) : inputLink.routeFrameEdges
+    const gate = routeFrameEdges(inp.edges, { replaying: replayRt != null, menuOpen, ended, menuReady: performance.now() >= ignoreMenuUntil });
+    if (gate.skipReplay) { replay = null; replayRt = null; }
+    if (gate.cycleCam) rig.cycle();
+    if (gate.toggleMenu) setMenuOpen(!menuOpen);
+    const uiBlocked = gate.uiBlocked;
     boardOpen = inp.board && !uiBlocked;
     // pas d'animation : temps réel borné à 0,25 s (foulée et vitesse du ballon fidèles sous rendu lent, B11), au rythme
     // du ralenti, et accéléré pour le spectateur Manager ×2/×4 (timeScale)
@@ -528,7 +542,7 @@ export function createArenaView(container, options) {
         const bits = inputBits({ sprint: inp.sprint, press: inp.press || ctxPress, shoot: inp.shoot, edges: E, skill, aimFace, uiBlocked });
         const msg = { mx: +mx.toFixed(3), mz: +mz.toFixed(3), aim: +aim.toFixed(3), b: bits };
         const key = JSON.stringify(msg);
-        if (key !== lastInputSent || bits || performance.now() - link.lastAt > KEEPALIVE_MS) { link.send(msg); lastInputSent = key; }
+        if (inputDue({ ended, changed: key !== lastInputSent, bits, sinceLastMs: performance.now() - link.lastAt })) { link.send(msg); lastInputSent = key; }
       }
     }
 
@@ -733,7 +747,6 @@ export function createArenaView(container, options) {
     get jumbo() { return { scorer: lastScorer, clockSeen, lang: jumboLang }; }, // écran géant : buteur, chrono, langue
     setQualityLevel(l) { qm.lock(l); }, // banc d'essai : forcer un niveau (null : adaptatif)
   }; // inspection (diagnostic)
-  updatePadOwner();
   raf = requestAnimationFrame(frame);
 
   return {
@@ -742,7 +755,7 @@ export function createArenaView(container, options) {
     setMySlot(s) {
       if (s === mySlot) return;
       avatars[mySlot]?.setHighlight(false); mySlot = s; pred.ok = false; passFollow = null; lastInputSent = null; // renvoyer l'entrée courante
-      skillBuf.reset(); updatePadOwner(); // la recharge estimée était celle de l'ancien joueur
+      skillCds.seed(skillBuf, s, serverNow()); updatePadOwner(); // recharge estimée du nouveau joueur (geste d'un bot…)
       syncAvatars(slots);
       if (s != null) { const q = avatars[s]?.group.position; if (q) effects.ring(new THREE.Vector3(q.x, 0.1, q.z), teams[slots[s].team].color, { radius: 1.6, duration: 0.45 }); }
     },
@@ -772,8 +785,8 @@ export function createArenaView(container, options) {
     touch: input.touch,
     lock: () => input.lock(),
     dispose() {
-      if (!ended) link?.neutral(); // page quittée en plein match : plus d'entrée maintenue côté serveur (B4)
-      alive = false; link?.dispose(); padOwner?.release(); cancelAnimationFrame(raf); clearTimeout(sleepTimer); ro.disconnect(); langObs?.disconnect(); input.dispose(); rig.dispose(); window.removeEventListener("keydown", onF3); overlay.dispose(); pipeline.dispose();
+      if (!ended) link?.neutral(); link?.dispose(); padOwner?.release(); // page quittée en plein match : plus d'entrée maintenue côté serveur (B4)
+      alive = false; cancelAnimationFrame(raf); clearTimeout(sleepTimer); ro.disconnect(); langObs?.disconnect(); document.removeEventListener("visibilitychange", onHidden); input.dispose(); rig.dispose(); window.removeEventListener("keydown", onF3); overlay.dispose(); pipeline.dispose();
       for (const a of avatars) disposeAvatar(a); overlays.dispose(); ball.dispose?.(); passRing.geometry.dispose(); passRing.material.dispose(); meRing.geometry.dispose(); meRing.material.dispose(); effects.dispose(); puVisuals.dispose(); stadium.dispose(); sfx.dispose();
       gpuTimer.dispose(); renderer.dispose(); canvas.remove();
       // inspection : libérée seulement si elle désigne encore cette scène (une autre vue a pu la remplacer, B16)

@@ -119,10 +119,11 @@ export function resolveBindings(controls) {
   return { keys, pad, mouse, keyToActions, mouseToActions, mouseCamera, contextKeys: c.contextKeys, autoSwitch: c.autoSwitch, vibration: c.vibration !== false, vibrationIntensity: vi, deadzone: dz, analogSprint: c.analogSprint === true, padStyle: c.padStyle, preset: c.preset };
 }
 
-// Conflits : touches affectées à plusieurs actions, ou à un raccourci fixe (F1 aide, F3 mesures).
-export function conflicts(keys) {
-  const seen = new Map(), out = new Set();
-  for (const a of ACTIONS) for (const k of keys[a] || []) { if (RESERVED_KEYS.has(k)) out.add(k); if (seen.has(k) && seen.get(k) !== a) { out.add(k); } else seen.set(k, a); }
+// Conflits : touches affectées à plusieurs actions, ou à un raccourci fixe (F1 aide, F3 mesures). reserved : raccourcis
+// fixes en plus, selon la disposition (intégration audio : touche « couper le son » de MUTE_KEY_CODES, M en QWERTY).
+export function conflicts(keys, reserved = []) {
+  const seen = new Map(), out = new Set(), fixed = new Set([...RESERVED_KEYS, ...reserved]);
+  for (const a of ACTIONS) for (const k of keys[a] || []) { if (fixed.has(k)) out.add(k); if (seen.has(k) && seen.get(k) !== a) { out.add(k); } else seen.set(k, a); }
   return out;
 }
 // Même contrôle pour les boutons de manette ou de souris (index ou codes affectés à plusieurs actions).

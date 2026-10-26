@@ -148,7 +148,8 @@ server/             Node.js : HTTP statique + API REST + WebSocket (ws), comptes
 src/                client React 19 + Vite
   pages/            accueil, scientifiques, power-ups, club, compte, profil, classement, aide, réglages, Manager, Arène
   ui/               composants partagés, dont le logo (brandArt.js = dessin, Logo.jsx, brandCanvas.js = canvas 2D,
-                    brandFiles.js = fichiers de public/ et écran d'attente, pour npm run brand seulement)
+                    brandHelix.data.js = hélice précalculée ; pour npm run brand seulement : brandHelix.js = calcul
+                    de l'hélice, brandFiles.js = fichiers de public/ et écran d'attente)
   render2d/         vue tactique canvas
   three/            vue 3D : stade, avatars procéduraux animés, ballon, effets, caméras (cameraRig), contrôles
                     (controls + input), pipeline de rendu et qualité adaptative (render/), adaptateur Manager → 3D
@@ -184,6 +185,7 @@ le journal du serveur et `index.html`.
 | `brand/full.svg`, `brand/full-light.svg` | logo complet, fond sombre / fond clair |
 | `brand/compact.svg`, `brand/compact-light.svg` | emblème + monogramme PSS |
 | `brand/mark.svg` | emblème seul ; se simplifie tout seul selon sa taille (règles CSS internes) |
+| `brand/mark-32.svg` | emblème figé au niveau 32 px, sans CSS (outils qui ignorent les règles internes) |
 | `brand/mark-mono-white.svg`, `brand/mark-mono-dark.svg` | une seule couleur, sans dégradé (gaufrage, objets) |
 | `favicon.svg`, `favicon.ico`, `icons/*.png`, `apple-touch-icon.png` | favicons et icônes d'application (192, 512, « maskable ») |
 | `og-image.png` | image de partage 1200 × 630 |
@@ -199,19 +201,30 @@ Règles d'usage :
   agrandie et les interlignes resserrés, pour que « PRO » reste lisible ; mêmes mots, même largeur.
 - **Aucun filtre** : la lueur est un second tracé du bord, large et transparent.
 - **Couleurs** : cyan `#00f0ff`, magenta `#ff00e5`, citron `#b8ff00`, encre `#0a0c18`, fond `#050508`.
-- **Fond clair** : utiliser les variantes `-light` (lettrage en encre, éléments citron cernés).
+- **Fond clair** : utiliser les variantes `-light`. Le lettrage y est en encre, et les lettres néon en néons foncés :
+  SOCCER et le second S de PSS en `#0090a8` → `#c400b0`, le P de PSS en citron foncé `#5a8a00` (le cyan néon
+  n'offre qu'environ 1,3:1 sur fond clair, le citron 1,1:1). Chaque lettre y atteint au moins 3:1 (vérifié par les
+  tests). La plaquette « PRO » et l'atome restent citron, cernés d'encre ; les lettres PRO sont en encre.
+- **Grands formats** (au-dessus de 72 px) : réseau de graphène et reflet de verre en haut à gauche de la cellule.
+- **Fichiers légers** : les brins de l'hélice sont ajustés en une dizaine de courbes de Bézier par bord. La marque
+  pèse moins de 8 Ko et le logo complet moins de 12 Ko (vérifié par les tests). Ce calcul (`brandHelix.js`) ne
+  tourne pas au démarrage du jeu : `npm run brand` en écrit le résultat dans `brandHelix.data.js`, et les tests
+  échouent si ce fichier n'est plus à jour.
 - **Ne pas** recolorer l'emblème, l'étirer, ni ajouter d'orbites ou d'atomes autour du ballon.
 - **Identifiants hérités** : les clés `ll.*`, `window.__ll3d` / `__llGame` / `__llLocal`, `data/lableague.json` et les
   noms d'exploitation `lableague` ne changent pas.
 - **Régénérer** tous ces fichiers, l'écran d'attente et le message « noscript » d'`index.html` : `npm run brand`
   (Chrome sans interface pour les PNG ; `npm run brand -- --svg-only` pour les SVG et `index.html` seuls).
-- **Aperçus de partage** : le serveur rend `og:url` et `og:image` absolus à l'envoi de la page, avec `PUBLIC_URL`
-  si elle est définie (recommandé), sinon l'hôte de la requête.
+- **Aperçus de partage** : définir `PUBLIC_URL` en production. Le serveur envoie alors les pages de l'application
+  avec `og:url` et `og:image` absolus (`server/shareMeta.js`). Sans `PUBLIC_URL`, les chemins restent relatifs :
+  l'hôte de la requête n'est jamais recopié dans la page (pas d'injection d'hôte).
 - **Vérifier dans un navigateur** (après `npm run build`, serveur de test lancé) : `node scripts/smoke-brand.mjs
   http://localhost:<port>` — sans JavaScript, démarrage bloqué, en-tête, accueil, pied de page FR/EN, effets réduits,
   390 px, aperçus de partage.
-- **Dans l'application** : `<Logo variant="full|compact|mark" size={…} animated />`. L'animation fait tourner le
-  ballon et envoie une étincelle le long du tir ; elle est coupée en mouvement réduit et avec « Effets réduits ».
+- **Dans l'application** : `<Logo variant="full|compact|mark" size={…} animated />`. L'animation est une entrée en
+  scène de 7,2 s (le ballon fait un tour, une étincelle parcourt deux fois le tir), puis le logo est fixe : une
+  animation SVG sans fin occupait près de la moitié du fil principal tant que l'accueil restait ouvert. Elle est
+  coupée en mouvement réduit et avec « Effets réduits ». L'écran d'attente d'`index.html` anime 18 s au plus.
 - **En canvas** (stade 3D, carte de partage) : `drawBrandMark`, `drawWordmark`, `drawBrandLockup` et
   `brandMarkPath2D` de `src/ui/brandCanvas.js`.
 

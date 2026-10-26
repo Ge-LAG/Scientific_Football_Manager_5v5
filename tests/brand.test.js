@@ -13,8 +13,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { BRAND, brandTagline, footerParams, shareLine, isBrandPseudo, BRAND_PSEUDOS } from "../shared/brand.js";
 import {
   markTree, fullTree, compactTree, toSvg, emblemScene, applyDetail, fmt,
-  LAYOUT, EMBLEM, HELIX, LEVELS, detailFor, layoutText, KERN, PALETTE, SMALL_LOCKUP_PX,
+  LAYOUT, EMBLEM, HELIX, LEVELS, detailFor, layoutText, KERN, PALETTE, SMALL_LOCKUP_PX, wordScene, INTRO_CYCLES, SPLASH_CYCLES, SPARK_DUR,
 } from "../src/ui/brandArt.js";
+import { fitCurve, makeHelix, helixData, helixSource } from "../src/ui/brandHelix.js";
 import { svgFiles, splashMarkup, injectSplash, tileTree, EMBLEM_HULL, TILE } from "../src/ui/brandFiles.js";
 import { publicOrigin, absolutizeShareMeta, originFromUrl } from "../server/shareMeta.js";
 import { logoNode, treeToReact } from "../src/ui/logoElement.js";
@@ -27,6 +28,7 @@ import { createAuth } from "../server/auth.js";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = rel => readFileSync(path.join(ROOT, rel), "utf8");
 const LEGACY_RE = /lab\s*league|lableague/i;
+const GEN = makeHelix(); // hélice complète (fonctions comprises), recalculée pour les tests ; le jeu lit brandHelix.data.js
 
 // ── outils ──
 function wellFormed(xml) { // XML bien formé : balises équilibrées, attributs entre guillemets, & échappés
@@ -61,11 +63,12 @@ test("module de marque : nom, sigle, ancien nom, slogans, ligne de partage", () 
   assert.equal(footerParams("xx").tagline, BRAND.tagline.fr);
 });
 
-test("couleurs de marque : une seule source (logo, fond du site, theme-color, icônes)", () => {
+test("couleurs de marque : une seule source (logo, fond d'avant démarrage, theme-color, icônes)", () => {
   for (const [k, v] of Object.entries(BRAND.colors)) assert.equal(PALETTE[k], v, `PALETTE.${k} = BRAND.colors.${k}`);
   assert.equal(BRAND.colors.night, "#050508");
-  assert.match(read("src/styles.css"), new RegExp(`--bg: ${BRAND.colors.night};`), "fond du site");
-  assert.match(read("index.html"), new RegExp(`<meta name="theme-color" content="${BRAND.colors.night}" />`));
+  const html = read("index.html");
+  assert.match(html, new RegExp(`<meta name="theme-color" content="${BRAND.colors.night}" />`));
+  assert.ok(html.includes(`body { background: ${BRAND.colors.night}; }`), "fond de body avant le montage de l'application");
   assert.match(toSvg(tileTree({ standalone: true })), new RegExp(`stop-color="${BRAND.colors.night}"`), "fond des icônes");
 });
 
@@ -92,7 +95,7 @@ const say = (cat, key) => cat[key].split("{brand}").join(BRAND.name);
 test("index.html : titre, description, partage, icônes, écran d'attente (mouvement réduit, échec de démarrage) et noscript", () => {
   const html = read("index.html");
   const meta = (attr, name) => html.match(new RegExp(`<meta ${attr}="${name}" content="([^"]*)"`))?.[1];
-  assert.match(html.match(/<title>([^<]*)<\/title>/)[1], /^Pro Scientific Soccer\b/);
+  assert.equal(html.match(/<title>([^<]*)<\/title>/)[1], BRAND.name, "titre d'onglet : le nom seul, identique en FR et en EN");
   assert.equal(meta("name", "application-name"), BRAND.name);
   assert.equal(meta("name", "apple-mobile-web-app-title"), BRAND.short);
   assert.equal(meta("property", "og:title"), BRAND.name);
@@ -141,7 +144,10 @@ test("index.html : titre, description, partage, icônes, écran d'attente (mouve
 test("fichiers SVG publiés : à jour, XML valide, LF, < 14 Ko, sans filtre, identifiants uniques y compris entre fichiers", () => {
   const files = svgFiles();
   assert.deepEqual(Object.keys(files).sort(), ["brand/compact-light.svg", "brand/compact.svg", "brand/full-light.svg", "brand/full.svg", "brand/icon-maskable.svg",
-    "brand/icon-tile.svg", "brand/mark-mono-dark.svg", "brand/mark-mono-white.svg", "brand/mark.svg", "favicon.svg"]);
+    "brand/icon-tile.svg", "brand/mark-32.svg", "brand/mark-mono-dark.svg", "brand/mark-mono-white.svg", "brand/mark.svg", "favicon.svg"]);
+  // poids demandés par le jury : marque ≤ 8 Ko, logo complet ≤ 12 Ko (1 Ko = 1000 octets, la lecture la plus stricte)
+  for (const [rel, max] of [["brand/mark.svg", 8000], ["brand/full.svg", 12000], ["brand/full-light.svg", 12000]])
+    assert.ok(Buffer.byteLength(files[rel]) <= max, `${rel} : ${Buffer.byteLength(files[rel])} o (max ${max})`);
   const seen = new Map();
   for (const [rel, svg] of Object.entries(files)) {
     assert.equal(read(path.join("public", rel)), svg, `${rel} à régénérer : npm run brand`);
@@ -172,13 +178,26 @@ test("favicon.svg : géométrie favicon figée (sans CSS) — ballon agrandi lis
   assert.ok(fx + FAV_R + FAV_RING <= 128 && fy - FAV_R - FAV_RING >= 0, "ballon dans le cadre 128");
   assert.match(fav, /class="k-rim"[^>]*stroke-width="14"/, "bord épais");
   assert.match(fav, /class="k-fav"[^>]*stroke="#b8ff00"/, "onde citron");
-  const end = HELIX.axis(HELIX.favEnd).p;
+  const end = GEN.axis(GEN.favEnd).p;
   assert.ok(Math.hypot(end[0] - fx, end[1] - fy) >= FAV_R + FAV_RING + 6 + 3, "l'onde (trait rond de 12) s'arrête avant le ballon");
-  // pentagone central grossi 1,3× (rayon du pentagone = 0,34 r × 1,3) + pièces du pourtour
+  // pentagone central grossi 1,3× (rayon du pentagone = 0,34 r × 1,3) + pièces du pourtour. Le jury demandait ≈ 1,6×
+  // sur un ballon de r 24 : sur le ballon de r 27, le pentagone atteint 92 % de cette cible (écart consigné)
   const pent = fav.match(/<g fill="#0a0c18"><path d="M([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)/);
   assert.ok(pent, "pentagone central présent");
   const r0 = Math.hypot(+pent[1] - fx, +pent[2] - fy);
   assert.ok(Math.abs(r0 - 0.34 * (FAV_R - 0.6) * 1.3) < 0.2, `rayon du pentagone ${r0}`);
+  assert.ok(r0 >= 0.9 * 0.34 * (24 - 0.6) * 1.6, `pentagone ${r0.toFixed(1)} : au moins 90 % de la cible du jury`);
+});
+
+test("mark-32.svg : version figée 32 px pour les rendus qui ignorent les media queries (niveau icône, sans CSS)", () => {
+  const m = svgFiles()["brand/mark-32.svg"];
+  assert.match(m, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 128 128" width="32" height="32"/);
+  assert.doesNotMatch(m, /<style|@media|display="none"/, "aucune règle CSS ni élément masqué");
+  assert.equal(detailFor("mark", 32), "icon");
+  assert.match(m, /class="k-rim"[^>]*stroke-width="11"/, "bord épaissi du niveau icône");
+  assert.match(m, /class="k-sa"[^>]*stroke="url\(#m32-sa\)" stroke-width="3"/, "brins épaissis");
+  assert.doesNotMatch(m, /class="k-(lat|fine|rung|seam|x|halo|fav|fball)"/, "détails des grands formats et du favicon absents");
+  assert.match(m, /class="k-ball"/);
 });
 
 test("marque : règles de taille (72/56/40/20 px), rendu sans CSS lisible (détail complet, favicon masqué)", () => {
@@ -207,17 +226,53 @@ test("emblème : lueur sans filtre, barreaux 2,4 opaques près du ballon, brins 
   assert.equal(rung.sw, 2.4);
   assert.equal(defs.grads[rung.stroke.g].stops.at(-1)[2] ?? 1, 1, "barreaux à opacité 1 côté ballon");
   // croisements : au moins deux, nets (halo plus large que le brin), alternés devant / derrière
-  assert.ok(HELIX.crossings.length >= 2);
-  for (let i = 1; i < HELIX.crossings.length; i++) assert.notEqual(HELIX.crossings[i].k, HELIX.crossings[i - 1].k, "alternance");
-  for (const x of HELIX.crossings) {
-    const front = HELIX.W(x.t, x.k), back = HELIX.W(x.t, 1 - x.k);
+  assert.ok(GEN.crossings.length >= 2);
+  for (let i = 1; i < GEN.crossings.length; i++) assert.notEqual(GEN.crossings[i].k, GEN.crossings[i - 1].k, "alternance");
+  for (const x of GEN.crossings) {
+    const front = GEN.W(x.t, x.k), back = GEN.W(x.t, 1 - x.k);
     assert.ok(front / back <= 1.25, `brin avant ${front.toFixed(2)} / arrière ${back.toFixed(2)}`);
     assert.ok(x.width > front + 3, "jour autour du brin avant");
   }
-  // le ballon sort par le sommet haut-droit, la traînée part du sommet opposé
+  // reflet de verre (jury) : trait de 1,2, blanc à 50 % au plus, bouts estompés, en haut à gauche de la cellule,
+  // grands formats seulement (classe k-fine, retirée à 72 px et moins)
   const { HEX_C, HEX_R, BALL, TAIL } = EMBLEM;
+  const hl = nodesWith(body, "k-fine").find(n => n.stroke?.g === "hl");
+  assert.ok(hl, "reflet présent");
+  assert.equal(hl.sw, 1.2);
+  const ops = defs.grads.hl.stops.map(st => st[2] ?? 1);
+  assert.equal(Math.max(...ops), 0.5); assert.equal(ops[0], 0); assert.equal(ops.at(-1), 0);
+  for (const [, ...a] of hl.cmds) for (let i = 0; i < a.length; i += 2) assert.ok(a[i] < HEX_C[0] - 10 && a[i + 1] < HEX_C[1], `point du reflet (${a[i]}, ${a[i + 1]})`);
+  assert.equal(nodesWith(applyDetail(body, "lite"), "k-fine").length, 0, "reflet retiré à 72 px et moins");
+  // brins de l'hélice : une dizaine de courbes de Bézier par bord (jury : ~10 au lieu de ~100 points)
+  for (const k of ["sa", "sb"]) {
+    const edges = HELIX[k].filter(c => c[0] === "C").length;
+    assert.ok(edges >= 8 && edges <= 2 * 14, `${k} : ${edges} courbes pour deux bords`);
+  }
+  // le ballon sort par le sommet haut-droit, la traînée part du sommet opposé
   assert.ok(Math.abs(Math.hypot(TAIL[0] - HEX_C[0], TAIL[1] - HEX_C[1]) - HEX_R) < 1e-9);
   assert.ok(BALL[0] > HEX_C[0] + 40 && BALL[1] < HEX_C[1] - 20);
+});
+
+test("hélice précalculée : brandHelix.data.js à jour avec le générateur, des nombres seulement, dessin inchangé", () => {
+  // le jeu lit ces nombres au lieu de refaire au démarrage les ajustements de courbes (plusieurs dizaines de ms)
+  assert.equal(read("src/ui/brandHelix.data.js"), helixSource(), "hélice à régénérer : npm run brand -- --svg-only");
+  assert.deepEqual(JSON.parse(JSON.stringify(HELIX)), helixData(GEN), "données importées = données recalculées");
+  const nums = [];
+  const walk = v => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === "object") Object.values(v).forEach(walk); else nums.push(v); };
+  walk(HELIX);
+  assert.ok(nums.every(v => typeof v === "string" ? /^[MLCZ]$/.test(v) : Number.isFinite(v)), "commandes de tracé et nombres finis");
+  assert.ok(Object.isFrozen(HELIX));
+  // précision gardée (1/10 000) : à 1 décimale près (écriture des SVG), le tracé arrondi est celui du calcul complet
+  const flat = cmds => cmds.flatMap(([, ...a]) => a);
+  for (const k of ["sa", "sb", "fav", "spark"]) {
+    const a = flat(HELIX[k]), b = flat(GEN[k]);
+    assert.equal(a.length, b.length, k);
+    assert.ok(a.every((v, i) => Math.abs(v - b[i]) <= 5e-5), k);
+  }
+  // l'étincelle du canvas suit les points de l'axe ; le chemin SVG de l'étincelle passe par eux
+  assert.equal(HELIX.sparkPts.length, 41);
+  assert.deepEqual(HELIX.spark[0].slice(1), HELIX.sparkPts[0]);
+  assert.deepEqual(HELIX.spark.at(-1).slice(-2), HELIX.sparkPts.at(-1));
 });
 
 test("lettrage : crénage optique plus régulier que le concept (N–T resserré), aucun contact, italique 12°", () => {
@@ -255,7 +310,71 @@ test("lettrage : crénage optique plus régulier que le concept (N–T resserré
   assert.match(svgFiles()["brand/full.svg"], new RegExp(`<circle cx="${dot.cx.toFixed(1).replace(/\.0$/, "")}" cy="${dot.cy}" r="3" fill="#b8ff00"/>`));
 });
 
-test("variantes fond clair et monochromes : encre #0a0c18, SOCCER en dégradé, une seule couleur sans dégradé", () => {
+// Contraste WCAG 2 entre deux couleurs #rrggbb.
+function contrast(a, b) {
+  const lum = hex => {
+    const [r, g, bl] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+const mixHex = (c0, c1, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(c0.slice(i, i + 2), 16) * (1 - k) + parseInt(c1.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
+
+// Couleurs d'une peinture de scène : couleur unie, ou dégradé échantillonné (interpolation sRGB, extrémités comprises).
+const paintColors = (paint, grads) => {
+  if (typeof paint === "string") return [paint];
+  const [[, c0], [, c1]] = grads[paint.g].stops;
+  return Array.from({ length: 11 }, (_, k) => mixHex(c0, c1, k / 10));
+};
+
+test("fond clair : chaque lettre à 3:1 au moins sur #eef1f7 et sur blanc (néons foncés pour SOCCER et PSS, P compris), fond sombre inchangé", () => {
+  assert.ok(contrast(PALETTE.cyan, PALETTE.paper) < 1.5, "le cyan néon serait illisible sur fond clair (≈ 1,3:1)");
+  assert.ok(contrast(PALETTE.lime, PALETTE.paper) < 1.5, "le citron néon aussi (≈ 1,1:1)");
+  for (const kind of ["full", "compact"]) {
+    const light = wordScene(kind, "light"), dark = wordScene(kind, "dark");
+    // tous les tracés remplis du lettrage clair, sauf la plaquette PRO (fond des lettres PRO, cernée d'encre) et l'atome
+    const kids = light.body[0].kids, plate = kids.find(n => n.t === "path" && n.fill === PALETTE.lime && n.stroke === PALETTE.ink);
+    const letters = kids.filter(n => n.t === "path" && n.fill && n !== plate);
+    assert.equal(letters.length, 3, `${kind} : PRO, SCIENTIFIC, SOCCER / P, S, S`);
+    for (const n of letters) {
+      const bgs = plate && kids.indexOf(n) === kids.indexOf(plate) + 1 ? [PALETTE.lime] : [PALETTE.paper, "#ffffff"]; // lettres PRO : sur la plaquette
+      for (const c of paintColors(n.fill, light.grads)) for (const bg of bgs)
+        assert.ok(contrast(c, bg) >= 3, `${kind} clair : ${c} sur ${bg} = ${contrast(c, bg).toFixed(2)}:1`);
+    }
+    const g = kind === "full" ? "soc" : "pss";
+    assert.deepEqual(dark.grads[g].stops.map(st => st[1]), [PALETTE.cyan, PALETTE.magenta], `${kind} sombre : néons d'origine`);
+  }
+  assert.equal(wordScene("compact", "light").body[0].kids[0].fill, PALETTE.limeInk, "P de PSS en citron foncé sur fond clair");
+  assert.equal(wordScene("compact", "dark").body[0].kids[0].fill, PALETTE.lime, "P de PSS citron néon sur fond sombre");
+  const f = svgFiles();
+  assert.match(f["brand/full-light.svg"], new RegExp(`<linearGradient id="fl-soc"[^>]*><stop offset="0" stop-color="${PALETTE.cyanInk}"/><stop offset="1" stop-color="${PALETTE.magentaInk}"/>`));
+  assert.match(f["brand/compact-light.svg"], new RegExp(`<linearGradient id="cl-pss"[^>]*><stop offset="0" stop-color="${PALETTE.cyanInk}"/>`));
+});
+
+test("ajustement de Bézier : peu de courbes, écart maximal tenu, extrémités et tangentes exactes", () => {
+  const pts = Array.from({ length: 401 }, (_, i) => { const x = i / 4; return [x, 13 * Math.sin((2 * Math.PI * x) / 50)]; });
+  const cmds = fitCurve(pts, 0.08);
+  assert.deepEqual(cmds[0], ["M", ...pts[0]]);
+  assert.deepEqual(cmds.at(-1).slice(5), pts.at(-1), "dernier point exact");
+  const segs = cmds.slice(1);
+  assert.ok(segs.every(c => c[0] === "C") && segs.length <= 10, `${segs.length} courbes pour deux périodes`);
+  // écart : chaque point échantillonné est à moins de 0,08 de la courbe (distance à une subdivision fine)
+  const curve = [];
+  let p0 = cmds[0].slice(1);
+  for (const [, ax, ay, bx, by, x, y] of segs) {
+    for (let k = 0; k <= 1000; k++) { const t = k / 1000, s = 1 - t; curve.push([s * s * s * p0[0] + 3 * s * s * t * ax + 3 * s * t * t * bx + t * t * t * x, s * s * s * p0[1] + 3 * s * s * t * ay + 3 * s * t * t * by + t * t * t * y]); }
+    p0 = [x, y];
+  }
+  const worst = Math.max(...pts.map(([x, y]) => Math.min(...curve.map(([u, v]) => Math.hypot(u - x, v - y)))));
+  assert.ok(worst <= 0.085, `écart maximal ${worst.toFixed(3)}`);
+  // tangente de départ conservée (direction du premier pas)
+  const [, c1x, c1y] = segs[0], d0 = [pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]];
+  assert.ok(Math.abs(Math.atan2(c1y - pts[0][1], c1x - pts[0][0]) - Math.atan2(d0[1], d0[0])) < 1e-9);
+  assert.equal(fitCurve([[0, 0], [3, 4]]).length, 2, "deux points : une seule courbe");
+});
+
+test("variantes fond clair et monochromes : encre #0a0c18, SOCCER en dégradé de néons foncés, une seule couleur sans dégradé", () => {
   const f = svgFiles();
   const wm = s => s.slice(s.indexOf('class="pss-wordmark"'));
   assert.match(wm(f["brand/full-light.svg"]), /fill="#0a0c18"\/>\s*<path d="[^"]+" fill="url\(#fl-soc\)"\/>/, "SCIENTIFIC en encre puis SOCCER en dégradé");
@@ -263,7 +382,7 @@ test("variantes fond clair et monochromes : encre #0a0c18, SOCCER en dégradé, 
   assert.match(wm(f["brand/full-light.svg"]), /fill="#b8ff00" stroke="#0a0c18"/, "plaquette PRO citron, cernée sur fond clair");
   const pssDark = [...wm(f["brand/compact.svg"]).matchAll(/fill="([^"]+)"/g)].map(m => m[1]), pssLight = [...wm(f["brand/compact-light.svg"]).matchAll(/fill="([^"]+)"/g)].map(m => m[1]);
   assert.deepEqual(pssDark, ["#b8ff00", PALETTE.white, "url(#c-pss)"]);
-  assert.deepEqual(pssLight, ["#b8ff00", PALETTE.ink, "url(#cl-pss)"]);
+  assert.deepEqual(pssLight, [PALETTE.limeInk, PALETTE.ink, "url(#cl-pss)"]);
   for (const [rel, c] of [["brand/mark-mono-white.svg", "#ffffff"], ["brand/mark-mono-dark.svg", PALETTE.ink]]) {
     const s = f[rel].replace(/<mask[\s\S]*?<\/mask>/g, "").replace(/<clipPath[\s\S]*?<\/clipPath>/g, "");
     assert.doesNotMatch(f[rel], /Gradient|<pattern/, `${rel} : sans dégradé`);
@@ -298,6 +417,14 @@ test("logo en ligne (React) : accessible, identifiants uniques, sans feuille de 
     assert.match(hero, /<title>Pro Scientific Soccer<\/title>/);
     assert.match(hero, /class="k-spin"/, "ballon qui tourne");
     assert.match(hero, /<animateMotion /, "étincelle le long du tir");
+    // entrée en scène, pas de boucle : une animation SVG sans fin coûtait 40-55 % du fil principal à l'accueil
+    const anims = [...hero.matchAll(/<(animate|animateMotion) ([^>]*?)\/?>/g)].map(m => m[2]);
+    assert.equal(anims.length, 2);
+    for (const a of anims) {
+      assert.doesNotMatch(a, /indefinite/, "aucune répétition sans fin");
+      assert.equal(+a.match(/repeatCount="(\d+)"/)[1] * parseFloat(a.match(/dur="([\d.]+)s"/)[1]), INTRO_CYCLES * SPARK_DUR, "durée totale de l'entrée");
+    }
+    assert.ok(INTRO_CYCLES * SPARK_DUR <= 8, "logo fixe au bout de 8 s au plus");
     assert.doesNotMatch(hero, /<style|display="none"/, "aucune règle CSS globale ni élément masqué depuis un SVG en ligne");
     for (const ref of refsOf(hero)) assert.ok(idsOf(hero).includes(ref), ref);
     const head = render({ variant: "full", size: 44, decorative: true, animated: true, idBase: ":r2:" });
@@ -326,18 +453,27 @@ test("logo en ligne (React) : accessible, identifiants uniques, sans feuille de 
     assert.doesNotMatch(render({ variant: "full", animated: false }), /<animate|k-spin/);
   } finally { console.error = orig; }
   assert.deepEqual(errors, [], "aucun avertissement React (attributs SVG valides)");
-  const css = read("src/ui/logo.css");
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.pss-anim \.k-spin \{ animation: none; \}\s*\.pss-anim \.pss-e-anim \{ display: none; \}/);
-  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ""), /filter\s*:/, "aucun filtre CSS sur le logo (re-flouté à chaque image quand il est animé)");
+  // mouvement réduit, « Effets réduits », filtre CSS absent, rotation CSS terminée : vérifiés sur la page réelle
+  // (tests/brand-ui.test.js pour le rendu, scripts/smoke-brand.mjs dans Chrome)
+});
+
+test("écran d'attente : animation bornée (au-delà du lien de secours de 15 s, puis fixe)", () => {
+  const anims = [...splashMarkup().matchAll(/<(animate|animateMotion) ([^>]*?)\/?>/g)].map(m => m[2]);
+  assert.equal(anims.length, 2);
+  for (const a of anims) {
+    assert.doesNotMatch(a, /indefinite/);
+    assert.equal(a.match(/repeatCount="(\d+)"/)[1], String(SPLASH_CYCLES));
+  }
+  assert.ok(SPLASH_CYCLES * SPARK_DUR >= 15 && SPLASH_CYCLES * SPARK_DUR <= 20, `${SPLASH_CYCLES * SPARK_DUR} s`);
 });
 
 // Contexte 2D factice : suit la matrice courante et relève les points tracés hors découpe (ce qui est dessiné sous une
 // découpe active ne peut pas en sortir ; le contour de la découpe, lui, est relevé avant clip()).
 function stubCtx() {
-  let m = [1, 0, 0, 1, 0, 0], clipped = false; const stack = [], pts = [], ops = [];
+  let m = [1, 0, 0, 1, 0, 0], clipped = false; const stack = [], pts = [], ops = [], fills = [];
   const at = (x, y) => { const p = [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; return p; };
   const add = (...ps) => { if (!clipped) pts.push(...ps); };
-  const grad = () => ({ addColorStop(o, c) { assert.ok(o >= 0 && o <= 1 && typeof c === "string"); } });
+  const grad = () => ({ stops: [], addColorStop(o, c) { assert.ok(o >= 0 && o <= 1 && typeof c === "string"); this.stops.push(c); } });
   const ctx = {
     globalAlpha: 1, lineWidth: 1, lineCap: "butt", lineJoin: "miter", strokeStyle: "#000", fillStyle: "#000",
     save() { stack.push([m.slice(), clipped]); }, restore() { assert.ok(stack.length, "restore sans save"); [m, clipped] = stack.pop(); },
@@ -348,10 +484,10 @@ function stubCtx() {
     moveTo(x, y) { add(at(x, y)); }, lineTo(x, y) { add(at(x, y)); },
     bezierCurveTo(a, b, c, d, x, y) { add(at(x, y)); },
     arc(x, y, r) { add(at(x - r, y), at(x + r, y), at(x, y - r), at(x, y + r)); },
-    fill() { ops.push("fill"); }, stroke() { ops.push("stroke"); },
+    fill() { ops.push("fill"); fills.push(ctx.fillStyle); }, stroke() { ops.push("stroke"); },
     createRadialGradient: grad, createLinearGradient: grad,
   };
-  return { ctx, pts, ops, depth: () => stack.length };
+  return { ctx, pts, ops, fills, depth: () => stack.length };
 }
 
 test("canvas : drawBrandMark dessine dans son carré pour chaque thème, taille et instant d'animation", () => {
@@ -384,6 +520,14 @@ test("canvas : nom (ligne, bloc, monogramme) et logos complet / compact aux bonn
     assert.ok(Math.abs(r.width - (LAYOUT[variant].W * 96) / 128) < 1e-9);
     assert.equal(l.depth(), 0);
     for (const [x, y] of l.pts) assert.ok(x >= -1 && x <= r.width + 1 && y >= -1 && y <= 97, `${variant} : (${x.toFixed(1)}, ${y.toFixed(1)})`);
+  }
+  // fond clair : le nom sur une ligne prend les néons foncés du SVG clair (PRO citron foncé, SOCCER cyan → magenta foncés)
+  for (const [theme, ok] of [["light", c => contrast(c, PALETTE.paper) >= 3 && contrast(c, "#ffffff") >= 3], ["dark", c => contrast(c, PALETTE.night) >= 3]]) {
+    const w = stubCtx(); drawWordmark(w.ctx, 0, 0, 40, { layout: "line", theme });
+    const colors = w.fills.flatMap(f => (typeof f === "string" ? [f] : f.stops));
+    assert.equal(w.fills.length, 19, "une forme par lettre");
+    for (const c of colors) assert.ok(ok(c), `ligne ${theme} : ${c}`);
+    if (theme === "light") assert.ok(colors.includes(PALETTE.limeInk) && colors.includes(PALETTE.cyanInk) && colors.includes(PALETTE.magentaInk));
   }
   assert.deepEqual(drawBrandLockup(null, 0, 0, 10), { width: 0, height: 0 });
   assert.match(brandMarkPathData(), /^M[\d. L]+ZM[\d. ]+A[\d. ]+A[\d. ]+Z$/);
@@ -423,18 +567,12 @@ test("journal du serveur : annonce Pro Scientific Soccer au démarrage", async (
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("aperçus de partage : règles d'origine publique (PUBLIC_URL, sinon hôte validé) et réécriture des seules balises de partage", () => {
-  const req = (host, extra = {}, socket = {}) => ({ headers: { host, ...extra }, socket });
-  assert.equal(publicOrigin(req("jeu.example.fr"), {}), "http://jeu.example.fr");
-  assert.equal(publicOrigin(req("Jeu.Example.FR"), {}), "http://jeu.example.fr", "hôte en minuscules");
-  assert.equal(publicOrigin(req("jeu.example.fr", { "x-forwarded-proto": "https, http" }), {}), "https://jeu.example.fr", "derrière un proxy https");
-  assert.equal(publicOrigin(req("jeu.example.fr", { "x-forwarded-proto": "https" }), { TRUST_PROXY: "0" }), "http://jeu.example.fr", "proxy non fiable : en-tête ignoré");
-  assert.equal(publicOrigin(req("jeu.example.fr", {}, { encrypted: true }), {}), "https://jeu.example.fr", "connexion TLS directe");
-  assert.equal(publicOrigin(req("localhost:8796"), {}), "http://localhost:8796");
-  for (const bad of ['evil.com"><script>alert(1)</script>', "a b.com", "", "x".repeat(300), "exa_mple.com", "-bad.com", "[::1]:80", "example.com:123456"])
-    assert.equal(publicOrigin(req(bad), {}), null, `hôte refusé : ${bad.slice(0, 40)}`);
-  assert.equal(publicOrigin(req("evil.com"), { PUBLIC_URL: "https://pss.example.org/chemin?q=1" }), "https://pss.example.org", "PUBLIC_URL prioritaire");
-  for (const bad of ["javascript:alert(1)", "ftp://pss.example.org", "pas une adresse", "https://exa_mple.org"]) assert.equal(originFromUrl(bad), null, bad);
+test("aperçus de partage : origine publique = PUBLIC_URL seulement (jamais l'en-tête Host), réécriture des seules balises de partage", () => {
+  assert.equal(publicOrigin({ PUBLIC_URL: "https://pss.example.org/chemin?q=1" }), "https://pss.example.org");
+  assert.equal(publicOrigin({ PUBLIC_URL: " http://localhost:8796 " }), "http://localhost:8796");
+  assert.equal(publicOrigin({}), null, "sans configuration : aucune origine (chemins relatifs gardés)");
+  for (const bad of ["javascript:alert(1)", "ftp://pss.example.org", "pas une adresse", "https://exa_mple.org", 'https://e.com"><script>', ""])
+    assert.equal(originFromUrl(bad), null, bad);
   const page = read("index.html");
   const abs = absolutizeShareMeta(page, "https://pss.example.org");
   assert.match(abs, /<meta property="og:url" content="https:\/\/pss\.example\.org\/" \/>/);
@@ -444,29 +582,60 @@ test("aperçus de partage : règles d'origine publique (PUBLIC_URL, sinon hôte 
   assert.equal(absolutizeShareMeta(page, null), page, "origine inconnue : page inchangée");
 });
 
-test("aperçus de partage : le serveur envoie index.html avec og:url et og:image absolus (page d'accueil et routes de l'application)", async () => {
+test("aperçus de partage : pages servies avec og:url / og:image absolus (PUBLIC_URL), corps exact, ETag, sans plages ; le reste aux fichiers statiques", async () => {
   const { createServer } = await import("../server/index.js");
-  const dir = mkdtempSync(path.join(tmpdir(), "pss-og-"));
-  mkdirSync(path.join(dir, "dist"));
-  writeFileSync(path.join(dir, "dist", "index.html"), read("index.html"));
+  const dir = mkdtempSync(path.join(tmpdir(), "pss-og-")), dist = path.join(dir, "dist");
+  mkdirSync(path.join(dist, "manager"), { recursive: true });
+  writeFileSync(path.join(dist, "index.html"), read("index.html"));
+  writeFileSync(path.join(dist, "notes.txt"), "bonjour");
+  writeFileSync(path.join(dist, "LICENSE"), "CC0");
   const saved = process.env.PUBLIC_URL;
   delete process.env.PUBLIC_URL;
-  const app = await createServer({ port: 0, host: "127.0.0.1", dataFile: path.join(dir, "test.json"), distDir: path.join(dir, "dist"), log: () => {} });
-  const get = (pathname, headers) => new Promise((resolve, reject) => {
-    http.get({ host: "127.0.0.1", port: app.port, path: pathname, headers }, res => {
-      let body = ""; res.setEncoding("utf8"); res.on("data", c => { body += c; }); res.on("end", () => resolve({ status: res.statusCode, type: res.headers["content-type"], body }));
-    }).on("error", reject);
+  const app = await createServer({ port: 0, host: "127.0.0.1", dataFile: path.join(dir, "test.json"), distDir: dist, log: () => {} });
+  const get = (pathname, headers = {}, method = "GET") => new Promise((resolve, reject) => {
+    http.request({ host: "127.0.0.1", port: app.port, path: pathname, method, headers }, res => {
+      const chunks = []; res.on("data", c => chunks.push(c));
+      res.on("end", () => { const buf = Buffer.concat(chunks); resolve({ status: res.statusCode, headers: res.headers, length: buf.length, body: buf.toString("utf8") }); });
+    }).on("error", reject).end();
   });
   const og = body => [body.match(/property="og:url" content="([^"]*)"/)?.[1], body.match(/property="og:image" content="([^"]*)"/)?.[1]];
+  const ABS = ["https://pss.example.org/", "https://pss.example.org/og-image.png"];
   try {
-    for (const p of ["/", "/index.html", "/manager/play"]) {
-      const r = await get(p, { host: "jeu.example.fr", "x-forwarded-proto": "https" });
-      assert.equal(r.status, 200, p); assert.match(r.type, /^text\/html/);
-      assert.deepEqual(og(r.body), ["https://jeu.example.fr/", "https://jeu.example.fr/og-image.png"], p);
-    }
-    assert.deepEqual(og((await get("/", { host: "bad_host.example" })).body), ["/", "/og-image.png"], "hôte invalide : chemins relatifs gardés");
+    // sans PUBLIC_URL : l'hôte de la requête n'entre jamais dans la page (pas d'injection d'hôte)
+    const plain = await get("/", { host: "evil.example" });
+    assert.equal(plain.status, 200);
+    assert.deepEqual(og(plain.body), ["/", "/og-image.png"]);
+    assert.equal(plain.body, read("index.html"), "fichier envoyé tel quel");
     process.env.PUBLIC_URL = "https://pss.example.org";
-    assert.deepEqual(og((await get("/", { host: "jeu.example.fr" })).body), ["https://pss.example.org/", "https://pss.example.org/og-image.png"], "PUBLIC_URL");
+    for (const p of ["/", "/index.html", "/manager/play", "/manager/"]) {
+      const r = await get(p, { host: "evil.example", "x-forwarded-proto": "https" });
+      assert.equal(r.status, 200, p); assert.match(r.headers["content-type"], /^text\/html/);
+      assert.deepEqual(og(r.body), ABS, p + " : origine configurée, Host ignoré");
+      assert.equal(+r.headers["content-length"], r.length, p + " : longueur du texte réécrit");
+      assert.equal(r.headers["cache-control"], "no-cache");
+      assert.equal(r.headers["x-content-type-options"], "nosniff", "en-têtes de sécurité du serveur");
+      assert.match(r.headers["content-security-policy"], /default-src 'self'/);
+      assert.match(r.headers["strict-transport-security"], /max-age=/, "HSTS derrière un proxy https");
+    }
+    const first = await get("/");
+    assert.match(first.headers.etag, /^"[\w-]+"$/, "ETag fort, calculé sur le texte envoyé");
+    const ranged = await get("/", { range: "bytes=0-9" });
+    assert.equal(ranged.status, 200, "plage d'octets ignorée : page entière");
+    assert.equal(ranged.length, first.length); assert.equal(ranged.headers["accept-ranges"], "none");
+    const again = await get("/", { "if-none-match": first.headers.etag });
+    assert.equal(again.status, 304); assert.equal(again.length, 0);
+    const head = await get("/", {}, "HEAD");
+    assert.equal(head.status, 200); assert.equal(head.length, 0); assert.equal(+head.headers["content-length"], first.length);
+    // fichiers : laissés au service statique (texte d'origine, aucun index réécrit)
+    assert.equal((await get("/notes.txt")).body, "bonjour");
+    assert.equal((await get("/LICENSE")).body, "CC0", "fichier sans extension");
+    assert.ok(!(await get("/assets/absent-123.js")).body.includes("pss.example.org"), "/assets/ : jamais la page réécrite");
+    // index.html remplacé (nouveau déploiement) : relu, nouvel ETag
+    writeFileSync(path.join(dist, "index.html"), read("index.html").replace("<title>", "<title>v2 "));
+    const v2 = await get("/");
+    assert.match(v2.body, /<title>v2 /); assert.deepEqual(og(v2.body), ABS); assert.notEqual(v2.headers.etag, first.headers.etag);
+    process.env.PUBLIC_URL = "https://autre.example.org";
+    assert.deepEqual(og((await get("/")).body), ["https://autre.example.org/", "https://autre.example.org/og-image.png"], "PUBLIC_URL relu");
   } finally {
     if (saved === undefined) delete process.env.PUBLIC_URL; else process.env.PUBLIC_URL = saved;
     await app.close(); rmSync(dir, { recursive: true, force: true });
