@@ -41,6 +41,7 @@ test("familles de clés dynamiques complètes", () => {
     "training.skills.": ["cut", "feint", "roulette", "stepover", "nutmeg", "wallpass", "wallkick"],
     "training.setpieces.": ["fk_frame", "pen_score", "pen_save"],
     "training.defense.": ["tackle", "press", "nofoul"],
+    "training.drill.": ["dribble", "space", "wall", "defend"],
     "chal.": ["a_goals", "a_assists", "a_saves", "a_tackles", "a_powerups", "a_win", "a_mvp", "m_win", "m_goals", "m_shots", "m_possession", "m_strategy_win", "m_beat_bot", "sci_domain_match", "sci_domain_score", "sci_domains3_win"],
     "evtype.": ["GOAL", "MISS", "SAVE", "TACKLE", "INTERCEPT", "FOUL", "DRIBBLE", "PASS", "POWERUP", "SUB", "STRATEGY", "POST", "PENALTY", "FREEKICK", "BLOCK", "HALFTIME", "SECOND_HALF", "END", "FIREWALL", "SHOT", "TALK"],
     "error.": ["PSEUDO_INVALID", "PSEUDO_RESERVED", "PSEUDO_TAKEN", "PASSWORD_INVALID", "BAD_CREDENTIALS", "NOT_FOUND", "RATE_LIMITED", "NETWORK", "UNAUTHORIZED", "BAD_INPUT", "BAD_JSON", "SERVER_ERROR", "ROOM_NOT_FOUND", "BAD_MODE", "SERVER_FULL", "BAD_LINEUP", "PAYLOAD_TOO_LARGE", "METHOD_NOT_ALLOWED"],

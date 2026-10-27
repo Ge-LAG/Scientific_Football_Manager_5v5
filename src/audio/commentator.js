@@ -25,6 +25,7 @@
 //                                                     // reducedAudio / reducedFx (appelé par la session)
 //   const off = channel.onSubtitle(sub => …)          // sub = { id, text, prio, kind } | null
 //   const offB = channel.onBubble((slot, text, ms) => view.showBubble?.(slot, text, ms))   // bulle 3D (vague 2)
+//   const offL = channel.onLip((slot, strength) => view.lipPulse?.(slot, strength))       // bouche de l'avatar (mots)
 //   const match = createMatchCommentary(channel, {
 //     getT: () => t, getLang: () => lang,             // i18n courante
 //     charOf: slot => charId, teamOf: slot => 0|1,     // composition EN DIRECT (pas celle du début : B12)
@@ -35,12 +36,12 @@
 //   match.setPaused(bool)  // pause solo
 //   match.dispose()        // fin du match : file vidée, parole coupée, sous-titre retiré
 //   Manager (vague 2) : même appel avec speed = 1/2/4 dans hud() (×2/×4 : lignes ≥ 60 et répliques
-//   « célébration » / « power-up » seulement) ; supprimer le bloc speak() de MatchView (doublon, B1/B3).
-//   Façade historique : voice.js speak(text, lang) passe par la même file (but reconnu → priorité 100).
+//   « célébration » / « power-up » seulement). La façade historique voice.js speak() (vague 1) est supprimée depuis
+//   l'intégration (audio B11) : l'Arène et le Manager passent tous deux par useMatchCommentary.
 
-import { createCommentaryQueue, normVoiceSettings, subtitleMs, PRIO, PREEMPT_PRIO } from "./commentary.js";
+import { createCommentaryQueue, normVoiceSettings, subtitleMs, PRIO, PREEMPT_PRIO, HALFTIME_GRACE_MS } from "./commentary.js";
 import { createBarkScheduler, barksForEvent, barkMode, BUBBLE_MS } from "./barks.js";
-import { lineForEvent, isGoalLine } from "./commentaryLines.js";
+import { lineForEvent } from "./commentaryLines.js";
 import { toSpeech } from "./speech.js";
 import { createSpeech, pickVoice, playerVoicePool, assignVoice, watchdogMs } from "./voices.js";
 import { resolveReducedAudio } from "./mix.js";
@@ -59,6 +60,12 @@ export const BARK_LATENCY_MS = 600; // délai de démarrage d'une voix (voix en 
 export const barkEstMs = (len, rate = 1) => BARK_LATENCY_MS + (80 * Math.max(0, len | 0)) / (typeof rate === "number" && rate > 0 ? Math.max(0.5, rate) : 1);
 
 const fin = v => typeof v === "number" && Number.isFinite(v);
+// amplitude d'une impulsion de parole : mot long → bouche plus ouverte (charLength, sinon mot lu à charIndex)
+export function lipStrength(e, text = "") {
+  let n = fin(e?.charLength) && e.charLength > 0 ? e.charLength : 0;
+  if (!n && fin(e?.charIndex)) n = (/^[\p{L}\p{N}'’-]+/u.exec(String(text).slice(e.charIndex))?.[0] || "").length;
+  return Math.max(0.45, Math.min(1, 0.45 + 0.09 * (n || 4)));
+}
 
 export function createVoiceChannel(env = {}) {
   const engineOf = typeof env.engine === "function" ? env.engine : () => env.engine || null;
@@ -74,7 +81,7 @@ export function createVoiceChannel(env = {}) {
   let st = normVoiceSettings({}), reduced = false, muteFlag = false;
   let ctx = { mySlot: null, myTeam: null, owner: -1, focus: null, speed: 1 };
   let active = null, paused = false, tickH = null, subtitle = null, subH = null, seq = 0, disposed = false;
-  const subL = new Set(), bubL = new Set();
+  const subL = new Set(), bubL = new Set(), lipL = new Set();
 
   const volume = () => { try { const e = engineOf(); return e ? Math.max(0, Math.min(1, e.speechVolume())) : 1; } catch { return 0; } };
   const duck = v => { try { engineOf()?.duck(v); } catch { /* rien */ } };
@@ -97,6 +104,9 @@ export function createVoiceChannel(env = {}) {
     subH = timers.setTimeout(() => { subH = null; if (subtitle && subtitle.id === id) emitSub(null); }, after);
   }
   function emitBubble(slot, text, ms) { for (const f of bubL) { try { f(slot, text, ms); } catch { /* rien */ } } }
+  // synchronisation labiale (intégration vague 2 : I2) : une impulsion par frontière de mot de la réplique en cours
+  let lips = 0;
+  function emitLip(slot, strength) { lips++; for (const f of lipL) { try { f(slot, strength); } catch { /* rien */ } } }
 
   function finish(id) {
     if (!active || active.id !== id) return;
@@ -145,6 +155,8 @@ export function createVoiceChannel(env = {}) {
       lang, voice: assignVoice(pool, prof.voiceIdx), pitch: prof.pitch, rate,
       volume: volume() * prof.vol * BARK_GAIN,
       onstart: () => { if (active && active.id === id && active.real) duck(true); },
+      // frontières de mots (si la voix les fournit) → impulsions de la bouche de l'avatar qui parle
+      onboundary: e => { if (active && active.id === id && active.real && Number.isInteger(b.slot) && (!e?.name || e.name === "word")) emitLip(b.slot, lipStrength(e, text)); },
       onend: () => { if (active && active.id === id && active.real) finish(id); },
     });
     if (r == null && active && active.id === id) active = null;
@@ -196,6 +208,8 @@ export function createVoiceChannel(env = {}) {
       if (!st.subtitles && subtitle) emitSub(null);
       if (st.barks === "off") barks.reset();
     },
+    // fin d'une phase : les lignes de ce type encore en attente ont jusqu'à maintenant + ms pour commencer
+    expire(kind, ms = 0) { return disposed ? 0 : queue.expire(kind, nowMs() + Math.max(0, fin(ms) ? ms : 0)); },
     // ligne de commentaire : { prio, text, key?, kind?, lang, ttl?, speech?, subtitle? } → résultat de la file
     say(item) {
       if (disposed || !item) return { accepted: false, reason: "disposed" };
@@ -251,12 +265,15 @@ export function createVoiceChannel(env = {}) {
     },
     onSubtitle(fn) { if (typeof fn !== "function") return () => {}; subL.add(fn); return () => subL.delete(fn); },
     onBubble(fn) { if (typeof fn !== "function") return () => {}; bubL.add(fn); return () => bubL.delete(fn); },
+    // impulsions de parole d'une réplique : fn(slot, strength 0..1), une par mot quand la voix fournit ses frontières
+    onLip(fn) { if (typeof fn !== "function") return () => {}; lipL.add(fn); return () => lipL.delete(fn); },
+    get lips() { return lips; },
     tick,
     debug() {
       return { settings: { ...st }, reduced, paused, active: active ? { kind: active.kind, real: active.real, text: active.item?.text } : null, queue: queue.items().map(i => ({ prio: i.prio, text: i.text })),
         subtitle, ticking: tickH != null, context: { ...ctx }, speech: speech.available, voices: (() => { try { return speech.voices().length; } catch { return 0; } })(), pendingBark: barks.pending?.text || null };
     },
-    dispose() { channel.clear(); disposed = true; subL.clear(); bubL.clear(); try { speech.dispose?.(); } catch { /* rien */ } },
+    dispose() { channel.clear(); disposed = true; subL.clear(); bubL.clear(); lipL.clear(); try { speech.dispose?.(); } catch { /* rien */ } },
   };
   return channel;
 }
@@ -285,6 +302,9 @@ export function createMatchCommentary(channel, o = {}) {
       const lang = getLang();
       if (ev.type === "GOAL" && !ev.own && ev.slot >= 0) goals.set(ev.slot, (goals.get(ev.slot) || 0) + 1);
       if (ev.type === "SAVE") saves++;
+      // seconde période relancée : le score de la mi-temps encore en attente (derrière l'annonce d'un but) n'est plus
+      // annoncé passé le coup d'envoi — il le serait en plein jeu
+      if (ev.type === "SECOND_HALF") channel.expire?.("HALFTIME", HALFTIME_GRACE_MS);
       const line = lineForEvent(ev, {
         t: getT(), lang, nameOf, teamName, puName, rng, goals, n: saves,
         domainOf: s => getPlayer(charOf(s))?.domaine || null,
@@ -322,11 +342,4 @@ export function getVoiceChannel() {
     if (typeof window !== "undefined") { try { window.__llVoice = shared; } catch { /* lecture seule */ } }
   }
   return shared;
-}
-
-// Ligne de la façade historique voice.js (MatchView, vague 1) : un but y prend la priorité 100, le reste celle d'un
-// arrêt ; pas de sous-titre (la vue Manager affiche déjà son fil d'actions).
-export function sayLegacy(text, lang) {
-  if (typeof text !== "string" || !text.trim()) return null;
-  return getVoiceChannel().say({ text, lang: lang === "en" ? "en" : "fr", prio: isGoalLine(text) ? PRIO.GOAL : PRIO.SAVE, kind: "legacy", subtitle: false });
 }

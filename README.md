@@ -231,6 +231,10 @@ Règles d'usage :
   coupée en mouvement réduit et avec « Effets réduits ». L'écran d'attente d'`index.html` anime 18 s au plus.
 - **En canvas** (stade 3D, carte de partage) : `drawBrandMark`, `drawWordmark`, `drawBrandLockup` et
   `brandMarkPath2D` de `src/ui/brandCanvas.js`.
+- **Dans le stade 3D** (`src/three/visual/brandTextures.js`) : ruban LED (logo + formules dans la langue), bandeau
+  « BUT ! / GOAL! », emblème du rond central, écran géant au repos avant le coup d'envoi (logo complet + slogan) ;
+  la vue expose `setBrandDrawer(fn | { mark, wordmark, lockup })` (`null` : logo PSS). Terrain 2D du Manager :
+  filigrane (emblème au rond central, nom dans la marge).
 
 ## Déploiement
 

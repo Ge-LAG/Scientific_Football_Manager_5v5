@@ -6,9 +6,8 @@ import { createVoiceChannel, createMatchCommentary, getVoiceChannel, LINGER_MS, 
 import { ArenaSim, DT } from "../shared/action/sim.js";
 import { ArenaBrain } from "../shared/action/bot.js";
 import { createSpeech, pickVoice, playerVoicePool } from "../src/audio/voices.js";
-import { PRIO, subtitleMs, MIN_GAP_MS } from "../src/audio/commentary.js";
+import { PRIO, subtitleMs, MIN_GAP_MS, HALFTIME_GRACE_MS } from "../src/audio/commentary.js";
 import { toSpeech } from "../src/audio/speech.js";
-import { speak, stopSpeaking } from "../src/audio/voice.js";
 import { loadAudio, audioLoaded } from "../src/audio/loader.js";
 import { bindMatchCommentary, PENDING_MAX } from "../src/audio/useCommentary.js";
 import { VOICE_PROFILES } from "../shared/data/voices.js";
@@ -231,6 +230,22 @@ test("match : but → ligne de narration + contexte et célébration du buteur ;
   assert.ok(s.synth.cancels >= 1, "fin du match : parole coupée");
 });
 
+test("match : seconde période relancée pendant l'annonce d'un but → le score de la mi-temps encore en attente n'est plus dit passé le coup d'envoi (revue) ; dit s'il passe à temps", () => {
+  for (const late of [true, false]) {
+    const s = matchSetup();
+    s.m.event({ id: 1, type: "GOAL", slot: 2, team: 0, n: { c: "but_marque", d: null, i: 0 }, score: [1, 0] });
+    s.synth.start();
+    s.m.event({ id: 2, type: "HALFTIME", score: [1, 0] });           // attend la fin de l'annonce du but (sans vieillir)
+    s.time.advance(2000);
+    s.m.event({ id: 3, type: "SECOND_HALF" });                       // reprise : échéance HALFTIME_GRACE_MS
+    s.time.advance(late ? HALFTIME_GRACE_MS + 500 : 500);
+    s.synth.end();
+    s.time.advance(MIN_GAP_MS + 1000);
+    assert.equal(s.subs.some(x => x?.kind === "HALFTIME"), !late, late ? "plus annoncée en plein jeu" : "annoncée au coup d'envoi");
+    s.m.dispose();
+  }
+});
+
 test("match (Manager vague 2) : vitesse ×4 → seules les lignes importantes et les répliques célébration / power-up", () => {
   const s = matchSetup({ settings: { barks: "all" } });
   s.m.hud({ mySlot: 2, owner: 2, speed: 4, players: [], ball: [0, 0] });
@@ -241,20 +256,13 @@ test("match (Manager vague 2) : vitesse ×4 → seules les lignes importantes et
   assert.equal(s.bubbles.length, 1);
 });
 
-test("façade historique speak() (MatchView en vague 1) : module léger (canal chargé à la demande) ; passe par la file — une ligne de but coupe la ligne en cours (B3)", async () => {
+test("pile audio chargée à la demande (loader.js) : le canal vocal partagé est la même instance que celle du module chargé (Arène et Manager : useMatchCommentary)", async () => {
   const ch = getVoiceChannel();
-  ch.setSettings({ subtitles: true });
   assert.equal(audioLoaded(), null, "pile audio pas encore chargée");
-  speak("Phenomenal save from the keeper! The wall holds!", "en"); // demandée avant le chargement…
   await loadAudio(); await new Promise(r => setImmediate(r));
   assert.equal(audioLoaded().voice, ch, "même canal vocal (même instance du module)");
-  assert.equal(ch.debug().active.text, "Phenomenal save from the keeper! The wall holds!", "… dite dès que le canal est prêt");
-  speak("Board meeting terminé ! Yacine vote OUI pour un but à l'unanimité ! (passe décisive de Loïc)", "fr");
-  assert.match(ch.debug().active.text, /^Board meeting/, "ligne de but : préemption immédiate");
-  speak("", "fr"); speak("x", "fr", false);
-  assert.doesNotThrow(() => stopSpeaking());
-  assert.equal(ch.debug().active, null);
-  assert.equal(ch.debug().ticking, false);
+  assert.equal(typeof audioLoaded().commentator.createMatchCommentary, "function");
+  assert.equal(audioLoaded().commentator.sayLegacy, undefined, "façade historique supprimée (audio B11)");
 });
 
 test("longue ligne de but au débit le plus lent (×0,7, ≈ 15 s de parole) : ni le canal ni l'adaptateur ne la coupent, la ligne suivante attend sa fin", () => {

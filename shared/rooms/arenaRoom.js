@@ -3,6 +3,7 @@
 import { BaseRoom } from "./base.js";
 import { ArenaSim, TICK_HZ, ROLES, bestSwitchTarget } from "../action/sim.js";
 import { ArenaBrain, BOT_LEVELS } from "../action/bot.js";
+import { drillKind, drillAllowed, setupSituation, drillInputs, SITUATIONS } from "../action/drills.js";
 import { PLAYERS, getPlayer, sanitizeLoadout, defaultLoadout, sanitizeStats } from "../data/content.js";
 import { sanitizeAppearance } from "../data/appearance.js";
 import { ROLE_SCORE } from "../manager/ai.js";
@@ -34,6 +35,7 @@ export class ArenaRoom extends BaseRoom {
     this.touchBy = new Array(10).fill(null); this.lastSeen = -1;
     this.teams = [{ name: "Labo Alpha", color: "#00F0FF" }, { name: "Labo Oméga", color: "#FF00E5" }];
     this.sim = null; this.brain = null; this.evSent = 0; this.inputs = {}; this.startAt = null;
+    this.drillState = null; this.drillN = 0; // entraînement : situation en cours (fenêtre scriptée) et compteur
     this.paused = false;
     this.inputClock = () => Date.now(); // horloge des entrées (remplaçable dans les tests)
   }
@@ -192,13 +194,16 @@ export class ArenaRoom extends BaseRoom {
     }
   }
 
-  // entraînement guidé : rejouer une situation — coup franc ou penalty pour soi, penalty contre soi (gardien)
+  // entraînement guidé : rejouer une situation — coup franc ou penalty pour soi, penalty contre soi (gardien) ;
+  // mises en situation (W-050) : ballon au pied face à un défenseur (dribble), le long d'une paroi (wall), attaquant
+  // adverse face à soi (defend). Garde de phase (B4) : jamais pendant un but, la mi-temps ou après la fin.
   drill(clientId, s, msg) {
-    const kind = msg.kind === "penalty" || msg.kind === "freekick" ? msg.kind : null;
-    if (!kind) return;
+    const kind = drillKind(msg.kind);
+    if (!kind || !drillAllowed(this.sim)) return;
     let me = this.sim.players[s.slot]; if (!me) return;
     const m = this.members.get(clientId);
-    if (msg.for === "against") {
+    this.drillState = null;
+    if ((kind === "penalty" || kind === "freekick") && msg.for === "against") {
       // penalty à arrêter : le joueur passe au poste de gardien de son équipe s'il est joueur de champ
       const gkSlot = me.team * 5;
       if (s.slot !== gkSlot) { if (m) m.lastSwitch = 0; if (this.switchTo(clientId, gkSlot)) me = this.sim.players[gkSlot]; }
@@ -210,6 +215,15 @@ export class ArenaRoom extends BaseRoom {
       const fieldSlot = me.team * 5 + 4;
       if (m) m.lastSwitch = 0;
       if (this.switchTo(clientId, fieldSlot)) me = this.sim.players[fieldSlot];
+    }
+    if (SITUATIONS.includes(kind)) {
+      const d = setupSituation(this.sim, kind, me, { far: msg.far === true, side: this.drillN % 2 ? -1 : 1 });
+      if (!d) return; // resté gardien (poste de champ tenu par un humain) : situation refusée
+      this.drillN++;
+      for (const slot of d.moved) this.brain?.forget(slot); // mémoire des bots déplacés remise à zéro
+      this.drillState = d;
+      this.sim.event("DRILL", me.slot, { kind, ...(d.opp >= 0 ? { opp: d.opp } : {}) });
+      return;
     }
     if (kind === "freekick") {
       // placer le coup franc à distance de tir face au but adverse (avec mur)
@@ -319,6 +333,11 @@ export class ArenaRoom extends BaseRoom {
       i.edge = 0;
     }
     this.brain.update();
+    // entraînement : fenêtre scriptée de la situation en cours (défenseur planté, attaquant qui provoque), bots seulement
+    if (this.drillState) {
+      const ov = drillInputs(sim, this.drillState);
+      if (!ov) this.drillState = null; else for (const [slot, inp] of ov) if (!sim.players[slot].human) sim.setInput(slot, inp);
+    }
     const running = sim.step();
     this.trackTouches();
     // diffusion ~20 Hz (2 ticks sur 3) + systématique lors d'un événement

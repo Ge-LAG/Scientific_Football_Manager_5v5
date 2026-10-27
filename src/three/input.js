@@ -2,7 +2,7 @@
 // caméra et visée, boutons 4/5 et molette affectables), manette (mapping « standard » seulement, zone morte radiale,
 // garde contre la dérive, manette la plus récemment active, vibrations dosées) et commandes tactiles.
 // État lu à chaque image par la vue 3D (read). Module sans dépendance au rendu : testé avec un DOM simulé.
-import { resolveBindings, EDGE_ACTIONS, PAD_BUTTONS, padPressed, isStandardPad, radialDeadzone, padDisplayName, ANALOG_SPRINT_ON, ANALOG_SPRINT_OFF } from "./controls.js";
+import { resolveBindings, EDGE_ACTIONS, KEY_ONLY_ACTIONS, PAD_BUTTONS, padPressed, isStandardPad, radialDeadzone, padDisplayName, ANALOG_SPRINT_ON, ANALOG_SPRINT_OFF } from "./controls.js";
 
 const EMOTE_KEYS = { Digit1: "emote1", Digit2: "emote2", Digit3: "emote3", Digit4: "emote4", Digit5: "emote5" };
 // touches dont le comportement par défaut gênerait le jeu (défilement, focus) — libérées dans les menus
@@ -75,9 +75,10 @@ export function createInput(canvas, { sensitivity = 1, invertY = false, controls
       if (EMOTE_KEYS[c] && !acts && !st.uiMode) st.edges.add(EMOTE_KEYS[c]);
     }
     down.add(c);
-    // seule une touche du jeu (déplacement, action) reprend la main à la manette : une émote, F1, F3 ou une touche
-    // libre ne coupe pas la course d'un joueur au stick ; Échap simulé par la navigation à la manette non plus
-    if (acts && !e.padNav) kbmActivity();
+    // seule une touche du jeu (déplacement, action) reprend la main à la manette : une émote, F1, F3, « couper le son »
+    // (action du clavier seulement, traitée par le moteur audio) ou une touche libre ne coupe pas la course d'un joueur au
+    // stick ; Échap simulé par la navigation à la manette non plus
+    if (acts && !e.padNav && acts.some(a => !KEY_ONLY_ACTIONS.includes(a))) kbmActivity();
   };
   const onKeyUp = e => { down.delete(e.code); suppressed.delete(e.code); if (uiHeld.delete(e.code)) e.preventDefault(); }; // jamais filtré (B9)
   const held = a => cfg.keys[a].some(c => down.has(c) && !suppressed.has(c)) || (st.locked && cfg.mouse[a].some(c => mouseDown.has(c) && !suppressed.has(c)));

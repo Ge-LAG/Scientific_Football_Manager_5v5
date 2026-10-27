@@ -4,7 +4,6 @@ import { useSession, useConnMessages } from "../../store/session.jsx";
 import { useGame } from "../../game/GameProvider.jsx";
 import { Card, Kicker, Crest, Avatar } from "../../ui/components.jsx";
 import { createPitchRenderer } from "../../render2d/pitch.js";
-import { createSfx } from "../../audio/sfx.js";
 import { getPlayer, getPowerUp, defaultLoadout, narrText, puText, STRATEGIES, STRATEGY_BY_ID, pText, attrName, TEAM_TALKS, TEAM_TALK_BY_ID } from "../../../shared/data/content.js";
 import { CamBar } from "../../ui/CamBar.jsx";
 import { TICKS_PER_MIN, TICKS_PER_SEC } from "../../../shared/manager/engine.js";
@@ -13,7 +12,13 @@ import { puSummary } from "../../../shared/manager/puInfo.js";
 import { useToast } from "../../ui/components.jsx";
 import { ReportView } from "./ReportView.jsx";
 import { reloadOnChunkError } from "../../net/reload.js";
-import { speak, stopSpeaking } from "../../audio/voice.js";
+// son du match, commentaire et sous-titres : modules LÉGERS (cette page est dans le paquet initial ; le moteur et le
+// canal vocal arrivent à la demande par audio/loader.js)
+import { createMatchAudio } from "../../audio/matchAudio.js";
+import { useMatchCommentary } from "../../audio/useCommentary.js";
+import { Subtitles } from "../../audio/Subtitles.jsx";
+import { loadAudio } from "../../audio/loader.js";
+import { managerAudioFrame, managerHud, managerSlots, pageAudioFeed, createAudioBackstop, TV_LISTENER } from "../../audio/managerFeed.js";
 import { SYNERGIES, PLURI } from "../../../shared/data/enrichment.js";
 
 // Pas de cartons (Vision §3) : fautes → coups francs et penaltys seulement.
@@ -48,7 +53,9 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
   const box3dRef = useRef(null); const v3Ref = useRef(null); const adapterRef = useRef(null);
   const snapAt = useRef(0); const snapGap = useRef(50); // intervalle réel moyen entre instantanés (interpolation 2D)
   const me = room.you.seat; const setup = init.setup;
-  const canvasRef = useRef(null); const rendRef = useRef(null); const sfxRef = useRef(null);
+  const canvasRef = useRef(null); const rendRef = useRef(null);
+  const audioRef = useRef(null); const slotsRef = useRef([]); const audioFrameRef = useRef(null);
+  const backstopRef = useRef(null); if (!backstopRef.current) backstopRef.current = createAudioBackstop(); // événements confiés à la vue 3D
   const [snap, setSnap] = useState(null);
   const [feed, setFeed] = useState(() => init.events.filter(e => SHOWN.has(e.type)));
   const [banner, setBanner] = useState(null);
@@ -61,6 +68,7 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
   const toggleFs = () => { if (document.fullscreenElement) document.exitFullscreen?.(); else wrapRef.current?.requestFullscreen?.().catch(() => {}); };
   const lastUi = useRef(0); const lastScore = useRef("0-0");
 
+  const tRef = useRef(t); tRef.current = t; // libellés du journal des répliques (terrain 2D) dans la langue courante
   const meta = useMemo(() => {
     const m = {};
     for (const side of ["home", "away"]) m[side] = { ...setup[side], ids: new Set([...setup[side].lineup, ...setup[side].bench]), keeper: setup[side].lineup[0] };
@@ -69,12 +77,48 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
 
   useEffect(() => {
     // salle déjà terminée (rechargement pendant le rapport) : pas de vue tactique à créer
-    if (canvasRef.current) { rendRef.current = createPitchRenderer(canvasRef.current); rendRef.current.setMeta(meta); }
-    sfxRef.current = createSfx(); sfxRef.current.setVolume(settings.volume); if (room.phase !== "ended") sfxRef.current.whistle("start");
-    const unlock = () => sfxRef.current?.unlock(); window.addEventListener("pointerdown", unlock, { once: true });
-    return () => { rendRef.current?.destroy(); sfxRef.current?.dispose(); window.removeEventListener("pointerdown", unlock); stopSpeaking(); };
+    if (canvasRef.current) { rendRef.current = createPitchRenderer(canvasRef.current, { bubbleLabel: () => tRef.current("comm.bubbles"), bubbleLine: (name, text) => tRef.current("comm.bubble", { name, text }) }); rendRef.current.setMeta(meta); }
+    return () => { rendRef.current?.destroy(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { rendRef.current?.setMeta(meta); }, [meta]);
+  // UN son de match pour tout le match vécu sur cette page (vues 2D et 3D : la vue 3D le reçoit, le nourrit et ne le
+  // libère pas, B1). Déclaré AVANT la vue 3D pour qu'elle le reçoive. Page montée sur le rapport (rechargement) : aucun.
+  useEffect(() => {
+    if (room.phase === "ended") return undefined;
+    const a = createMatchAudio({ teamOf: sl => (sl < 5 ? 0 : 1), cueDelayMs: 150 });
+    audioRef.current = a; audioFrameRef.current = null;
+    const unlock = () => a.unlock(); // idempotent : à chaque geste (contexte suspendu par le système, iOS)
+    window.addEventListener("pointerdown", unlock); window.addEventListener("keydown", unlock);
+    return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); a.dispose(); audioRef.current = null; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // écran de rapport (B5) : fin de la foule comme sous l'écran de fin de l'Arène — applaudissements, murmure, fondu, puis
+  // silence (lits arrêtés) ; la page garde le son du match (pas de boucle des menus sous le rapport) jusqu'à sa sortie
+  useEffect(() => { if (room.phase === "ended") audioRef.current?.end(); }, [room.phase === "ended"]); // eslint-disable-line react-hooks/exhaustive-deps
+  // pause (solo) : son étouffé, comme le menu pause de l'Arène
+  useEffect(() => { audioRef.current?.setMenu(!!room.paused && room.phase !== "ended"); }, [room.paused, room.phase === "ended"]); // eslint-disable-line react-hooks/exhaustive-deps
+  // commentaire en direct (W-041) et répliques des joueurs (W-059) : événements bruts du moteur, composition en direct
+  const comm = useMatchCommentary({
+    t, lang, paused: !!room.paused, getSlots: () => slotsRef.current,
+    teams: [{ name: setup.home.name }, { name: setup.away.name }],
+    // bulle de la réplique : au-dessus de l'avatar en vue 3D, du jeton du joueur en vue 2D (+ journal accessible) ;
+    // bouche de l'avatar synchronisée sur les mots dits (vue 3D)
+    onBubble: (slot, text, ms) => (v3Ref.current ? v3Ref.current.showBubble?.(slot, text, ms) : rendRef.current?.bubble?.(slotsRef.current[slot]?.charId, text, ms)),
+    onLip: (slot, w) => v3Ref.current?.lipPulse?.(slot, w),
+  });
+  // jingle de résultat (bus musique) au coup de sifflet final vécu sur cette page (pas au rechargement sur le rapport)
+  const liveAtMount = useRef(room.phase !== "ended");
+  useEffect(() => {
+    if (!report || !liveAtMount.current || me === "spec") return undefined;
+    const T = report.report.teams, gf = T[me].score, ga = T[me === "home" ? "away" : "home"].score;
+    const res = gf > ga ? "win" : gf < ga ? "lose" : "draw";
+    let h = null, dead = false;
+    loadAudio().then(m => {
+      if (dead) return;
+      m.engine.music.stinger(res);
+      if (report.progression?.[me]?.gradeUp) h = setTimeout(() => m.engine.music.stinger("levelup"), 1700);
+    }, () => { /* hors ligne : pas de jingle */ });
+    return () => { dead = true; clearTimeout(h); };
+  }, [!!report]); // eslint-disable-line react-hooks/exhaustive-deps
   // vue Stade 3D (chargée à la demande) : le match Manager rejoué dans l'arène vitrée
   useEffect(() => {
     if (!view3d || room.phase === "ended") return;
@@ -89,8 +133,11 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
       // instantanés réels de l'Arène (même moteur) : gestes, tacles, plongeons, célébrations et ralenti du but ;
       // l'animation suit la vitesse de lecture (timeScale), un peu plus de retard d'interpolation (≤ 20 instantanés/s)
       const adapter = adapterRef.current;
-      v3Ref.current = createArenaView(box3dRef.current, { slots, teams, mySlot: null, settings: { ...settings, sensitivity: 1, specCam: cam }, interactive: false, interpDelay: 0.15, timeScale: () => adapter.timeScale(), onInput: () => {} });
+      // son : le MÊME son de match que la vue 2D (un seul propriétaire, B1) ; la vue le nourrit tant qu'elle existe
+      v3Ref.current = createArenaView(box3dRef.current, { slots, teams, mySlot: null, settings: { ...settings, sensitivity: 1, specCam: cam }, interactive: false, interpDelay: 0.15, timeScale: () => adapter.timeScale(), onInput: () => {}, audio: audioRef.current || undefined });
       if (follow >= 0) v3Ref.current.setFollow(follow);
+      // banc de touche : remplaçants encore disponibles de chaque club (mis à jour à chaque remplacement)
+      v3Ref.current.setBench(0, setup.home.bench?.length ?? 0); v3Ref.current.setBench(1, setup.away.bench?.length ?? 0);
       if (room.paused) v3Ref.current.setPaused(true);
       game.send({ t: "m.view", d3: true }); // la salle rejoue la phase de but à ×1 pour ce spectateur
     });
@@ -98,7 +145,6 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
   }, [view3d, room.phase === "ended"]); // eslint-disable-line react-hooks/exhaustive-deps
   // pause (solo) : la vue 3D se fige aussi (B7)
   useEffect(() => { v3Ref.current?.setPaused(!!room.paused); }, [room.paused, view3d]);
-  useEffect(() => { sfxRef.current?.setVolume(settings.volume); }, [settings.volume]);
 
   useConnMessages(conn, m => {
     if (m.t !== "m.snap") return;
@@ -107,16 +153,33 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
     for (const side of ["home", "away"]) { meta[side].keeper = s.teams[side].lineup[0]; for (const id of s.teams[side].lineup) meta[side].ids.add(id); }
     const nowMs = performance.now(); if (snapAt.current) snapGap.current += (Math.min(250, nowMs - snapAt.current) - snapGap.current) * 0.2; snapAt.current = nowMs;
     rendRef.current?.push(s, snapGap.current);
-    if (v3Ref.current && adapterRef.current && s.arena) { const r = adapterRef.current.convert(s, m.aev); if (r.changed) { v3Ref.current.setSlots(r.slots); setSlots3d(r.slots); } v3Ref.current.pushSnapshot(r.snap, r.events); }
+    const toView = !!(v3Ref.current && adapterRef.current && s.arena); // la vue 3D reçoit cet instantané et ses événements
+    if (toView) {
+      const r = adapterRef.current.convert(s, m.aev);
+      // remplacement : seul l'avatar du poste concerné est reconstruit (même position), le banc se vide d'un remplaçant
+      if (r.changed) { v3Ref.current.setSlots(r.slots); setSlots3d(r.slots); r.bench.forEach((n, team) => v3Ref.current.setBench(team, n)); }
+      v3Ref.current.pushSnapshot(r.snap, r.events);
+    }
+    // son et commentaire : événements BRUTS du moteur (aev, envoyés dans les deux vues) ; les événements Manager (m.ev)
+    // en sont la traduction et ne sont pas rejoués (sauf SUB, sans jumeau dans la simulation)
+    const a = audioRef.current, A = s.arena;
+    slotsRef.current = managerSlots(s);
+    const F = A || managerAudioFrame(s, audioFrameRef.current, nowMs); // vue 2D : image reconstruite (sans instantané brut)
+    audioFrameRef.current = A ? null : F;
+    // la vue 3D nourrit le son (temps de rendu) des instantanés qu'elle reçoit, tant qu'elle rend ses images ; la page,
+    // tous les autres (vue 2D, vue 3D en chargement, en mise en route, au rendu figé ou pas encore servie en instantanés
+    // bruts). Le coup de sifflet final part toujours dès réception (dédoublonné par id:type) — managerFeed.js pageAudioFeed ;
+    // filet : ce que la vue n'a toujours pas joué 600 ms après réception (rendu figé juste après) est joué par la page
+    const feed = pageAudioFeed(m.aev, { toView, viewLive: !!(toView && v3Ref.current.audioLive) });
+    backstopRef.current.hold(feed.viewEvents, nowMs);
+    if (a) { if (feed.frame && F) a.frame(F, { listener: TV_LISTENER }); for (const ev of [...feed.events, ...backstopRef.current.due(nowMs)]) a.event(ev); }
+    for (const ev of m.aev || []) comm.event(ev);
+    const hud = managerHud(F, room.opts.speed || 1); if (hud) comm.hud(hud);
+    for (const ev of m.ev || []) if (ev.type === "SUB") a?.event(ev); // applaudissements de la tribune du club
     if (m.ev?.length) {
       for (const ev of m.ev) {
         rendRef.current?.fx(ev);
-        const sfx = sfxRef.current;
-        if (settings.voice !== false && (ev.type === "GOAL" || ((ev.type === "SAVE" || ev.type === "POWERUP") && ev.n && Math.random() < 0.5))) speak(eventText(ev, t, lang, setup), lang, true);
-        if (ev.type === "GOAL") { sfx?.goal(); setBanner({ side: ev.side, pid: ev.pid, at: Date.now() }); setTimeout(() => setBanner(null), 2600); }
-        else if (ev.type === "SAVE") sfx?.save(); else if (ev.type === "TACKLE") sfx?.tackle(); else if (ev.type === "POWERUP") sfx?.powerUp();
-        else if (ev.type === "FOUL") sfx?.whistle("foul"); else if (ev.type === "HALFTIME" || ev.type === "END") sfx?.whistle("end");
-        else if (ev.type === "MISS" || ev.type === "POST") sfx?.kick(0.8);
+        if (ev.type === "GOAL") { setBanner({ side: ev.side, pid: ev.pid, at: Date.now() }); setTimeout(() => setBanner(null), 2600); }
         // conseil tactique : l'adversaire change de stratégie → contre MESURÉ (matrice tactique), s'il est établi
         if (ev.type === "STRATEGY" && me !== "spec" && ev.side !== me && settings.hints !== false && STRATEGY_BY_ID[ev.strat]) {
           const opp = STRATEGY_BY_ID[ev.strat].nom[lang], c = counterOf(ev.strat);
@@ -128,7 +191,7 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
       if (shown.length) setFeed(f => [...f, ...shown].slice(-80));
     }
     const now = performance.now();
-    if (now - lastUi.current > 180 || s.phase !== snap?.phase) { lastUi.current = now; setSnap(s); sfxRef.current?.crowd(0.25 + Math.min(0.5, Math.abs(s.ball.x - 50) / 100)); }
+    if (now - lastUi.current > 180 || s.phase !== snap?.phase) { lastUi.current = now; setSnap(s); }
     lastScore.current = s.score.join("-");
   });
 
@@ -203,6 +266,7 @@ export function MatchView({ room, init, report, navigate, onLeave }) {
                 </div>
               )}
               {room.paused && <div className="overlay-center" style={{ background: "rgba(0,0,0,.45)" }}><div className="h1">⏸ {t("mr.paused")}</div></div>}
+              <Subtitles sub={comm.subtitle} label={t("comm.region")} placement="pitch" concealed={ended} />
             </div>
             {solo && me !== "spec" && !ended && (
               <div className="row mt8">

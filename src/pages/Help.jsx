@@ -6,14 +6,14 @@ import { TACTICS_MATRIX, matchupHint } from "../../shared/manager/tactics-matrix
 import { attrName, domainWord } from "../../shared/data/content.js";
 
 import { useBindings } from "../ui/bindings.js";
-import { padLabel } from "../three/controls.js";
+import { padLabel, HELP_ACTIONS } from "../three/controls.js";
 import { STAT_BUDGET, STAT_MIN, STAT_MAX } from "../../shared/data/stats.js";
 
 const SKILLS = ["cut", "feint", "roulette", "stepover", "nutmeg", "wallpass", "wallkick"];
 const STAT_ROWS = [["Finition", "finition"], ["Tacle", "tacle"], ["Dribble", "dribble"], ["Endurance", "endurance"], ["Force", "force"], ["Vitesse", "vitesse"], ["Vision", "vision"], ["Sang-froid", "sangfroid"], ["Réflexes", "reflexes"]];
 
 // actions présentées dans l'aide (libellés selon les réglages : disposition du clavier, réaffectations, manette)
-export const CONTROLS = ["sprint", "shoot", "pass", "lob", "skill", "tackle", "press", "switch", "call", "pu1", "pu2", "cam", "board", "menu"];
+export const CONTROLS = HELP_ACTIONS;
 
 export default function Help({ navigate }) {
   const { t, lang } = useI18n(); const keys = useBindings();

@@ -10,7 +10,7 @@ import { CamBar } from "../../ui/CamBar.jsx";
 import { useBindings } from "../../ui/bindings.js";
 import { ACHIEVEMENTS } from "../../../shared/progression.js";
 import { recordMatchResult } from "../../store/challenges.js";
-import { MODULES, newCtx, track, loadTraining, saveTraining } from "./training.js";
+import { MODULES, newCtx, track, loadTraining, saveTraining, drillFor, drillMenu } from "./training.js";
 import { useMatchCommentary } from "../../audio/useCommentary.js";
 import { Subtitles } from "../../audio/Subtitles.jsx";
 import { getAudioEngine } from "../../audio/engine.js";
@@ -42,7 +42,9 @@ export function ArenaGame({ room, init, end, onLeave }) {
   const muteKey = useMuteKey(); // raccourci « couper le son » d'après les commandes réelles
   // commentaire en direct (W-041) et répliques des joueurs (W-059) : file de priorités, sous-titres, bulles
   const slotsRef = useRef(slots); slotsRef.current = slots;
-  const comm = useMatchCommentary({ t, lang, paused: !!room.paused, getSlots: () => slotsRef.current, teams: init.teams, onBubble: (slot, text, ms) => viewRef.current?.showBubble?.(slot, text, ms) });
+  // bulles au-dessus des joueurs (+ journal accessible) et bouche synchronisée sur les mots dits (vue 3D, I2)
+  const comm = useMatchCommentary({ t, lang, paused: !!room.paused, getSlots: () => slotsRef.current, teams: init.teams,
+    onBubble: (slot, text, ms) => viewRef.current?.showBubble?.(slot, text, ms), onLip: (slot, w) => viewRef.current?.lipPulse?.(slot, w) });
   const [specCam, setSpecCam] = useState(settings.specCam || "auto"); const [follow, setFollow] = useState(-1);
   // aide des commandes : affichée 15 s au début (schéma clavier) ou tant que la souris n'est pas verrouillée ; F1 l'affiche / la masque
   const [helpOn, setHelpOn] = useState(true);
@@ -206,10 +208,19 @@ export function ArenaGame({ room, init, end, onLeave }) {
           <div className="hud-menu">
             {ended && end ? <EndScreen end={end} slots={slots} mySlot={mySlot} training={room.opts.training} roomCode={room.code} onLeave={onLeave} again={() => { const kind = game.joined?.kind; const o = room.opts; onLeave(); if (kind === "local") setTimeout(() => game.create("local", "arena", { botLevel: o.botLevel, halfSeconds: o.halfSeconds, training: o.training, module: o.module }), 50); }} rematch={game.joined?.kind === "online" ? room.rematch : null} onRematch={() => game.send({ t: "a.rematch" })} onJoinRematch={code => game.send({ t: "room.join", code })} />
               : ended ? <Card elevated><p>{t("common.loading")}</p></Card> : (
-              <Card elevated style={{ width: "min(440px, 92vw)" }}>
+              <Card elevated style={{ width: "min(440px, 92vw)", maxHeight: "calc(100% - 16px)", overflowY: "auto" }}>
                 <div className="h2">{room.canPause ? "⏸ " + t("arena.menu") : "☰ " + t("arena.menuLive")}</div>
                 <p className={"small mb8" + (room.paused ? "" : " muted")} role="status">{room.paused ? t("arena.pausedNote") : room.canPause ? t("arena.pausing") : t("arena.liveNote")}</p>
                 <button className="btn primary block mb8" autoFocus onClick={() => viewRef.current?.setMenu(false)}>▶ {t("arena.resume")}</button>
+                {/* entraînement : mises en situation au clavier / à la manette (le panneau d'objectifs est à la souris) */}
+                {room.opts.training && drillMenu(mod).length > 0 && (
+                  <div className="mt8" role="group" aria-label={t("training.title")}>
+                    <div className="label">🎓 {t("training.title")}</div>
+                    {drillMenu(mod).map(({ goal, drill, hint }) => (
+                      <button key={goal} className="btn small ghost block mt8" style={{ whiteSpace: "normal", textTransform: "none", textAlign: "left", lineHeight: 1.3 }} data-drill={drill.kind} onClick={() => { conn?.send({ t: "a.drill", ...drill }); viewRef.current?.setMenu(false); }}>
+                        ↻ {hint ? t("training.drill." + hint) : `${t("training.replay")} — ${t(`training.${mod}.${goal}`, { key: kbm("shoot") })}`}
+                      </button>))}
+                  </div>)}
                 <div className="label mt16">{t("settings.sensitivity")} — {settings.sensitivity.toFixed(1)}</div>
                 <input className="range" type="range" min="0.3" max="2.5" step="0.1" value={settings.sensitivity} onChange={e => setSettings({ sensitivity: +e.target.value })} />
                 <div className="label mt16">{t("settings.volume")}</div>
@@ -235,7 +246,6 @@ export function ArenaGame({ room, init, end, onLeave }) {
 
 // entraînement guidé : objectifs du module choisi (W-039) ; « bases » conserve ses clés d'origine
 const TRAINING_ACTION = { sprint: "sprint", skill: "skill", pass: "pass", shoot: "shoot", tackle: "tackle", power: "pu1", switch: "switch" };
-const DRILL_OF = { fk_frame: { kind: "freekick", for: "me" }, pen_score: { kind: "penalty", for: "me" }, pen_save: { kind: "penalty", for: "against" } };
 function Training({ module, goals, t, keys, pad, onDrill }) {
   const list = MODULES[module] || MODULES.bases;
   const n = list.filter(k => goals[k]).length;
@@ -243,13 +253,16 @@ function Training({ module, goals, t, keys, pad, onDrill }) {
   // tacle / pressing : touche dédiée, et touche de tir / passe quand un adversaire a le ballon (touches contextuelles)
   const keyOf = k => (k === "control" ? (pad ? t("controls.leftStick") : keys.moveKeys) : k === "tackle" && keys.controls.contextKeys ? `${one("tackle")} / ${one("shoot")}` : module === "defense" && k === "press" ? (keys.controls.contextKeys ? `${one("press")} / ${one("pass")}` : one("press")) : module === "skills" ? one("skill") : module === "setpieces" ? one("shoot") : module === "defense" && k === "tackle" ? one("tackle") : TRAINING_ACTION[k] ? one(TRAINING_ACTION[k]) : "");
   const label = k => (module === "bases" ? t("training." + k, { key: keyOf(k) }) : t(`training.${module}.${k}`, { key: keyOf(k) }));
+  // mise en situation proposée pour l'objectif (coups arrêtés, gestes, défense — W-050)
+  const drill = k => drillFor(module, k);
+  const drillHint = k => { const d = drill(k); return d.kind === "dribble" || d.kind === "wall" || d.kind === "defend" ? t("training.drill." + (d.far ? "space" : d.kind)) : t("training.replay"); };
   return (
     <div className="training">
       <div style={{ fontWeight: 800, color: "var(--lime)" }}>🎓 {t("training.title")} — {t("training.mod." + module)} {n}/{list.length}</div>
       {list.map(k => (
         <div key={k} className="row nowrap" style={{ opacity: goals[k] ? 0.55 : 1 }}>
           <span className="grow">{goals[k] ? "✅" : "⬜"} {label(k)}</span>
-          {DRILL_OF[k] && <button className="linkbtn" style={{ padding: "0 4px" }} onClick={() => onDrill?.(DRILL_OF[k])} title={t("training.replay")}>↻ {t("training.replay")}</button>}
+          {drill(k) && <button className="linkbtn" style={{ padding: "0 4px" }} onClick={() => onDrill?.(drill(k))} title={drillHint(k)} aria-label={`${drillHint(k)} — ${label(k)}`}>↻ {t(module === "setpieces" ? "training.replay" : "training.situation")}</button>}
         </div>))}
       {n === list.length && <div className="mt8" style={{ color: "var(--gold)", fontWeight: 800 }}>🏆 {t("training.done")}</div>}
     </div>

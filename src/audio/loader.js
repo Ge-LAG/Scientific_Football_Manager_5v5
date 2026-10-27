@@ -1,5 +1,5 @@
 // Chargeur unique de la pile audio (moteur, canal vocal), sans React : rien d'audio n'entre dans le paquet initial
-// de l'application. Les modules du premier écran (session, page Manager via sfx.js / voice.js) passent par ici ;
+// de l'application. Les modules du premier écran (session, page Manager via matchAudio.js / useCommentary.js) passent par ici ;
 // les pages chargées à la demande (Arène, réglages audio, vue 3D) importent directement engine.js et partagent le
 // même module (même instance du moteur).
 //   loadAudio() → Promise<{ engine, voice, commentator }>   un seul chargement (nouvel essai après un échec réseau)

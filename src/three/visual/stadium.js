@@ -13,6 +13,7 @@ import { JUMBO, drawJumbotron, jumboKey } from "./jumbotron.js";
 import { createEnvironment } from "./environment.js";
 import { buildWearMask, createScarField } from "./turf.js";
 import { FIELD, PEN_D } from "../../../shared/action/sim.js";
+import { brandOf, drawLedRibbon, drawGoalBanner, drawCentreDecal } from "./brandTextures.js";
 
 const HL = FIELD.HX, HW = FIELD.HZ;           // demi-longueur / demi-largeur du terrain (simulation)
 const GOAL_HW = FIELD.GOAL_HW, GOAL_H = FIELD.GOAL_H, GOAL_D = FIELD.GOAL_D;
@@ -41,8 +42,8 @@ const GLSL_NOISE = /* glsl */`
 export const PITCH_SPOTS = [0, -(HL - PEN_D), HL - PEN_D];
 const PEN_ARC = 2.4;
 
-// Lignes du terrain (texture de base : alpha = couverture ; texture émissive : halo)
-function drawMarkings(g, s, glow) {
+// Lignes du terrain (texture de base : alpha = couverture ; texture émissive : halo) et emblème du rond central
+function drawMarkings(g, s, glow, brand) {
   const X = x => (x + HL) * s, Z = z => (z + HW) * s;
   const shapes = () => {
     g.beginPath();
@@ -82,25 +83,28 @@ function drawMarkings(g, s, glow) {
   g.strokeStyle = "rgba(242,255,255,0.98)"; g.fillStyle = "rgba(242,255,255,0.98)";
   g.lineWidth = 0.1 * s;
   shapes();
-  // emblème atomique au centre
-  g.shadowBlur = 0.4 * s; g.shadowColor = NEON.cyan;
-  g.strokeStyle = glow ? "rgba(0,240,255,0.55)" : "rgba(0,240,255,0.4)";
-  g.lineWidth = 0.07 * s;
-  for (let k = 0; k < 3; k++) { g.beginPath(); g.ellipse(X(0), Z(0), 2.2 * s, 0.75 * s, (k * Math.PI) / 3, 0, Math.PI * 2); g.stroke(); }
-  g.fillStyle = glow ? "rgba(255,0,229,0.85)" : "rgba(255,60,235,0.7)"; g.shadowColor = NEON.magenta;
-  g.beginPath(); g.arc(X(0), Z(0), 0.34 * s, 0, Math.PI * 2); g.fill();
+  g.restore();
+  // emblème Pro Scientific Soccer peint dans le rond central (brandTextures.js), droit pour la caméra télé (z > 0)
+  g.save(); g.shadowBlur = 0;
+  drawCentreDecal(g, X(0), Z(0), CENTRE_MARK_M * s, { glow, brand });
   g.restore();
 }
+const CENTRE_MARK_M = 3.4; // côté de l'emblème du rond central (m) ; rond central : rayon 3 m
 
-function pitchTextures(q) {
+function pitchTextures(q, brand) {
   const W = q === "low" ? 1024 : 2048, H = Math.round(W * 0.6), s = W / (2 * HL);
   const base = makeCanvas(W, H), g = base.getContext("2d");
-  g.clearRect(0, 0, W, H);
-  drawMarkings(g, s, false);
   const emi = makeCanvas(W, H), e = emi.getContext("2d");
-  e.fillStyle = "#000"; e.fillRect(0, 0, W, H);
-  drawMarkings(e, s, true);
-  return { map: canvasTexture(base, { aniso: 8 }), emissiveMap: canvasTexture(emi, { aniso: 8 }) };
+  const paint = b => {
+    g.clearRect(0, 0, W, H);
+    drawMarkings(g, s, false, b);
+    e.fillStyle = "#000"; e.fillRect(0, 0, W, H);
+    drawMarkings(e, s, true, b);
+  };
+  paint(brand);
+  const map = canvasTexture(base, { aniso: 8 }), emissiveMap = canvasTexture(emi, { aniso: 8 });
+  // nouvelle marque injectée (setBrandDrawer) : terrain repeint, textures renvoyées au GPU
+  return { map, emissiveMap, repaint: b => { paint(b); map.needsUpdate = true; emissiveMap.needsUpdate = true; } };
 }
 
 function apronTexture() {
@@ -144,57 +148,24 @@ function glassTexture() {
   return t;
 }
 
-const FONT = `"Segoe UI", "Arial Black", Arial, sans-serif`;
-
-// Bandeau LED défilant
-function ledTexture() {
+// Bandeau LED défilant : marque Pro Scientific Soccer et formules dans la langue de l'interface (brandTextures.js) ;
+// redessiné sur place (changement de langue ou de marque), la texture est seulement renvoyée au GPU
+function ledTexture(labels, brand) {
   const W = 2048, H = 128, c = makeCanvas(W, H), g = c.getContext("2d");
-  const bg = g.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, "#06061a"); bg.addColorStop(0.5, "#030309"); bg.addColorStop(1, "#08041a");
-  g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  const items = [
-    ["LAB LEAGUE", NEON.cyan], ["L'ARÈNE DU LABO", NEON.magenta], ["E = mc²", NEON.lime],
-    ["SCIENTIFIC FOOTBALL 5v5", NEON.gold], ["∫ BUT · dt", NEON.coral], ["H₂O · NaCl · ADN", NEON.violet],
-  ];
-  let size = 66, widths, total;
-  const measure = () => { g.font = `900 italic ${size}px ${FONT}`; widths = items.map(([t]) => g.measureText(t).width); total = widths.reduce((a, b) => a + b, 0); };
-  measure();
-  while (total > W * 0.8 && size > 30) { size -= 2; measure(); }
-  const gap = (W - total) / items.length;
-  let x = gap / 2;
-  g.textBaseline = "middle";
-  items.forEach(([t, col], i) => {
-    g.shadowColor = col; g.shadowBlur = 16; g.fillStyle = col;
-    g.fillText(t, x, H / 2 + 4);
-    g.shadowBlur = 0; g.fillStyle = "rgba(255,255,255,0.75)";
-    const cx = x + widths[i] + gap / 2;
-    g.beginPath(); g.moveTo(cx - 7, H / 2); g.lineTo(cx, H / 2 - 7); g.lineTo(cx + 7, H / 2); g.lineTo(cx, H / 2 + 7); g.fill();
-    x += widths[i] + gap;
-  });
-  g.fillStyle = "rgba(0,240,255,0.5)"; g.fillRect(0, 2, W, 3); g.fillRect(0, H - 5, W, 3);
   const t = canvasTexture(c, { aniso: 8 });
   t.wrapS = THREE.RepeatWrapping;
+  t.userData.draw = (l, b) => { t.userData.info = drawLedRibbon(g, W, H, { labels: l, brand: b }); t.needsUpdate = true; };
+  t.userData.draw(labels, brand);
   return t;
 }
 
-// Message « BUT ! » blanc (teinté par le shader à la couleur de l'équipe)
-function goalLedTexture() {
+// Message « BUT ! » blanc (teinté par le shader à la couleur de l'équipe), dans la langue de l'interface
+function goalLedTexture(label) {
   const W = 1024, H = 128, c = makeCanvas(W, H), g = c.getContext("2d");
-  g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
-  g.textBaseline = "middle"; g.textAlign = "center";
-  g.font = `900 italic 92px ${FONT}`;
-  g.shadowColor = "#fff"; g.shadowBlur = 14; g.fillStyle = "#fff";
-  g.fillText("BUT !", W * 0.25, H / 2 + 5);
-  g.fillText("GOAL !", W * 0.75, H / 2 + 5);
-  g.shadowBlur = 0;
-  for (const cx of [0, W / 2]) for (let k = 0; k < 3; k++) {
-    const x0 = cx - 26 + k * 18;
-    g.globalAlpha = 0.5 + k * 0.2;
-    g.beginPath(); g.moveTo(x0, H / 2 - 22); g.lineTo(x0 + 14, H / 2); g.lineTo(x0, H / 2 + 22); g.lineTo(x0 + 6, H / 2); g.fill();
-  }
-  g.globalAlpha = 1;
   const t = canvasTexture(c, { aniso: 8 });
   t.wrapS = THREE.RepeatWrapping;
+  t.userData.draw = l => { t.userData.texts = drawGoalBanner(g, W, H, l); t.needsUpdate = true; };
+  t.userData.draw(label);
   return t;
 }
 
@@ -315,7 +286,10 @@ function ledMaterial(map, goalMap, { grid, bright, goalRepeat = 1 }) {
 
 // ───────────────────────── Stade ─────────────────────────
 
-export function createStadium(scene, { quality = "high", homeColor = NEON.coral, awayColor = NEON.cyan, renderer = null, labels = null } = {}) {
+// brand : dessinateurs de la marque (brandTextures.js brandOf : fonction = emblème seul, objet { mark, wordmark, lockup }) ;
+// par défaut le logo Pro Scientific Soccer (ruban LED, rond central, écran géant)
+export function createStadium(scene, { quality = "high", homeColor = NEON.coral, awayColor = NEON.cyan, renderer = null, labels = null, brand: brandIn = null } = {}) {
+  let brand = brandOf(brandIn);
   let q = normLevel(quality);
   const q0 = q; // niveau initial : décide des options fixes (jamais modifiées ensuite → aucune recompilation)
   const group = new THREE.Group();
@@ -338,7 +312,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   // Bandes de tonte à lustre anisotrope (les brins de deux bandes voisines sont couchés en sens opposés : clair et
   // sombre s'inversent selon l'angle de vue, comme une vraie pelouse), grain fin, masque d'usure (embouchures des buts,
   // points de penalty, rond central) et cicatrices dynamiques (tacles glissés, plongeons, dérapages) qui s'estompent.
-  const { map: pitchMap, emissiveMap: pitchEmi } = pitchTextures(q);
+  const { map: pitchMap, emissiveMap: pitchEmi, repaint: repaintPitch } = pitchTextures(q, brand);
   const wearTex = new THREE.DataTexture(buildWearMask(WEAR_SIZE), WEAR_SIZE, WEAR_SIZE, THREE.RedFormat, THREE.UnsignedByteType);
   const scars = createScarField({ size: q === "low" ? 256 : 512 });
   const scarTex = new THREE.DataTexture(scars.data, scars.size, scars.size, THREE.RedFormat, THREE.UnsignedByteType);
@@ -754,7 +728,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   const standMesh = new THREE.Mesh(mergeGeometries(standGeos), new THREE.MeshStandardMaterial({ color: 0x131626, roughness: 0.75, metalness: 0.3 }));
   standMesh.name = "stands";
   group.add(standMesh);
-  const ledTex = ledTexture(), goalLedTex = goalLedTexture();
+  const ledTex = ledTexture(labels, brand), goalLedTex = goalLedTexture(labels?.goal);
   extraTex.push(ledTex, goalLedTex);
   const ledMat = ledMaterial(ledTex, goalLedTex, { grid: [16 * 26, 26], bright: HDR.led, goalRepeat: 2 });
   for (const g of dress.led) ledGeos.push(g); // anneau LED sous les auvents (même matériau défilant, aucun appel en plus)
@@ -1070,22 +1044,43 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   }
 
   // ── Écran géant : état du match → canvas (redessiné seulement si le contenu change) ──
-  let jumboPrev = "", brandDrawer = null, brandRev = 0, jumboLabels = labels || null, labelsRev = 0, goalUntil = -1, goalTeam = 0;
+  let jumboPrev = "", brandRev = 0, jumboLabels = labels || null, labelsRev = 0, goalUntil = -1, goalTeam = 0;
+  // écran de repos (marque) jusqu'au premier jeu vu (coup d'envoi initial) ; une vue ouverte en cours de match
+  // (spectateur Manager) passe directement au tableau de score
+  let started = false;
   let board = { score: [0, 0], clock: NaN, half: 1, phase: "kickoff", teams: [{ name: "", color: homeColor }, { name: "", color: awayColor }], scorer: null, replay: false };
   function redrawJumbo(force) {
-    const st = { ...board, goalUntil, goalTeam, now: nowT, labels: jumboLabels, brandRev, labelsRev };
+    const st = { ...board, idle: !started, goalUntil, goalTeam, now: nowT, labels: jumboLabels, brandRev, labelsRev };
     const key = jumboKey(st);
     if (!force && key === jumboPrev) return false;
     jumboPrev = key;
-    drawJumbotron(jumboCtx, st, { brandDrawer });
+    drawJumbotron(jumboCtx, st, { brandDrawer: brand.mark, brandLockup: brand.lockup });
     jumboTex.needsUpdate = true;
     return true;
   }
   /** État affiché par l'écran géant : { score, clock, half, phase, teams:[{name,color}], scorer:{name,team,own}|null, replay }. */
-  function setScoreboard(s = {}) { board = { ...board, ...s }; return redrawJumbo(false); }
-  /** Injecte le dessin de la marque (vague 2 : logo) : fn(ctx2d, cx, cy, size). null rétablit la marque provisoire. */
-  function setBrandDrawer(fn) { brandDrawer = typeof fn === "function" ? fn : null; brandRev++; redrawJumbo(true); }
-  function setLabels(l) { jumboLabels = l || null; labelsRev++; redrawJumbo(true); }
+  function setScoreboard(s = {}) {
+    board = { ...board, ...s };
+    if (!started && ((board.phase && board.phase !== "kickoff") || board.half > 1 || (board.score || []).some(v => v > 0))) started = true;
+    return redrawJumbo(false);
+  }
+  /**
+   * Marque injectée : fn(ctx2d, cx, cy, size) remplace l'emblème, { mark, wordmark, lockup } ce qu'il fournit, null
+   * rétablit le logo Pro Scientific Soccer (brandTextures.js). Écran géant, ruban LED et rond central sont redessinés.
+   */
+  function setBrandDrawer(fn) {
+    brand = brandOf(fn); brandRev++;
+    redrawJumbo(true);
+    ledTex.userData.draw(jumboLabels, brand);
+    repaintPitch(brand);
+  }
+  /** Libellés de la langue courante : écran géant, formules du ruban LED, bandeau « BUT ! ». */
+  function setLabels(l) {
+    jumboLabels = l || null; labelsRev++;
+    redrawJumbo(true);
+    ledTex.userData.draw(jumboLabels, brand);
+    goalLedTex.userData.draw(jumboLabels?.goal);
+  }
   redrawJumbo(true);
 
   // ── Public : directeur de réactions (événements + contexte de jeu) ──
@@ -1107,7 +1102,7 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
    */
   function resetMatch() {
     director.reset?.();
-    goalUntil = -1; board = { ...board, score: [0, 0], scorer: null, replay: false, phase: "kickoff" };
+    goalUntil = -1; board = { ...board, score: [0, 0], scorer: null, replay: false, phase: "kickoff" }; started = false;
     redrawJumbo(true);
     scars.clear();
   }
@@ -1271,6 +1266,8 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
     get crowdLoudness() { return director.loudness; },
     get crowdDirector() { return director; },
     get environment() { return env?.texture || null; },
+    // marque (diagnostic, tests) : mode de l'écran géant, textes du ruban LED et du bandeau « BUT ! », marque injectée
+    get brand() { return { jumboMode: jumboPrev.split("§")[0], led: ledTex.userData.info?.texts || [], goalBanner: goalLedTex.userData.texts || [], custom: !!brand.custom, rev: brandRev }; },
   };
 }
 

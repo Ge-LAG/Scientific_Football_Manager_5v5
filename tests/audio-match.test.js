@@ -94,7 +94,38 @@ test("planEvent : faute → sifflet + huées des supporters de la victime ; pena
   assert.deepEqual(reacts(f), [["foul", 0]]);
   const p = planEvent({ type: "PENALTY", slot: 2, team: 0 });
   assert.deepEqual(p, [{ later: PENALTY_WHISTLE_MS, play: "whistle", o: { kind: "penalty" } }]);
-  assert.deepEqual(planEvent({ type: "FREEKICK", slot: 2, team: 0 }), []);
+  assert.deepEqual(planEvent({ type: "FREEKICK", t: 12.3, slot: 2, team: 0 }, { foulAt: 12.3 }), [], "sifflé par la faute du même pas");
+  // entraînement : coup franc mis en place sans faute (ArenaRoom.drill) → coup de sifflet, comme avant l'intégration
+  assert.deepEqual(planEvent({ type: "FREEKICK", t: 40.1, slot: 2, team: 0 }, { foulAt: 12.3 }), [{ play: "whistle", o: { kind: "foul" } }]);
+  assert.deepEqual(planEvent({ type: "FREEKICK", t: 3, slot: 2, team: 0 }), [{ play: "whistle", o: { kind: "foul" } }]);
+});
+
+test("son du match : coup franc d'un match sifflé une fois (par la faute) ; coup franc de l'entraînement (sans faute, vraie salle) sifflé", async () => {
+  const { ArenaRoom } = await import("../shared/rooms/arenaRoom.js");
+  const log = [];
+  const eng = { available: true, play: (id, o) => { log.push([id, o?.kind]); return true; }, crowd: { react() {}, update() {}, end() {}, claim() {}, release() {}, state: {} }, attachHotkey() {}, detachHotkey() {}, setMenuMuffle() {}, setReplay() {}, setListener() {}, unlock: () => true };
+  const a = createMatchAudio({ engine: eng });
+  const whistles = () => log.filter(([id, k]) => id === "whistle" && k === "foul").length;
+  a.event({ id: 10, t: 20.4, type: "FOUL", slot: 6, team: 1, victim: 2 });
+  a.event({ id: 11, t: 20.4, type: "FREEKICK", slot: 2, team: 0 });
+  assert.equal(whistles(), 1, "faute + coup franc du même pas : un coup de sifflet");
+  a.dispose();
+  // vraie salle d'entraînement : « ↻ Rejouer » le coup franc (W-039, a.drill comme le client) → FREEKICK sans FOUL
+  const room = new ArenaRoom({ code: "TRFK", opts: { training: true, module: "setpieces" } });
+  try {
+    room.join({ id: "p1", pseudo: "p1", guestId: "gp1000000", send() {} }); room.handle("p1", { t: "a.start" });
+    assert.equal(room.phase, "playing");
+    room.sim.phase = "play";
+    const n0 = room.sim.events.length;
+    room.handle("p1", { t: "a.drill", kind: "freekick", for: "me" });
+    const evs = room.sim.events.slice(n0);
+    assert.ok(evs.some(e => e.type === "FREEKICK") && !evs.some(e => e.type === "FOUL"), "coup franc de l'entraînement, sans faute");
+    log.length = 0;
+    const b = createMatchAudio({ engine: eng });
+    for (const e of evs) b.event(e);
+    assert.equal(whistles(), 1, "coup franc de l'entraînement sifflé");
+    b.dispose();
+  } finally { room.close(); }
 });
 
 test("planEvent : mi-temps 2 coups, fin 3 coups + fin de la foule, seconde période sans sifflet (le coup d'envoi siffle)", () => {

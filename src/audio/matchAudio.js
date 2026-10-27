@@ -38,6 +38,7 @@ export const PASS_MIN_SPEED = 4;               // m/s : en dessous, le ballon es
 export const PENALTY_WHISTLE_MS = 900;         // long coup de sifflet après le geste vers le point de penalty
 export const SEEN_MAX = 4000;
 export const MAX_CUE_DELAY_MS = 500;
+export const FOUL_PAIR_S = 0.25;               // FOUL et le FREEKICK qu'elle donne : même pas de simulation
 const OLE_MOVES = new Set(["roulette", "nutmeg", "stepover", "cut"]);
 const STRIKES = new Set(["SHOT", "SAVE", "TACKLE", "INTERCEPT", "POST", "GOAL", "BLOCK", "FIREWALL", "SKILL", "BOUNCE"]);
 export const REPLAY_IDS = new Set(["kick", "pass", "trap", "bounce", "glass", "post", "net", "save", "tackle", "skill", "powerUp"]);
@@ -50,7 +51,7 @@ export const defaultTeamOf = s => (Number.isInteger(s) && s >= 0 && s < 10 ? (s 
 export const goalXOf = team => (team === 0 ? HX : team === 1 ? -HX : 0);
 
 // ── Événement → actions (pur) ─────────────────────────────────────────────────────────────────────────────
-// ctx : { posOf(slot) → {x, z} | null, ball: {x, z} | null, teamOf(slot) }
+// ctx : { posOf(slot) → {x, z} | null, ball: {x, z} | null, teamOf(slot), foulAt: temps de la dernière FOUL jouée | null }
 // actions : { play: id, o } | { react: kind, o } | { later: ms, play: id, o } | { end: true } | { missIfPending: o }
 export function planEvent(ev, ctx = {}) {
   if (!ev || typeof ev !== "object" || ev.local || typeof ev.type !== "string") return [];
@@ -97,7 +98,9 @@ export function planEvent(ev, ctx = {}) {
       break;
     }
     case "PENALTY": out.push({ later: PENALTY_WHISTLE_MS, play: "whistle", o: { kind: "penalty" } }); break; // FOUL a déjà sifflé
-    case "FREEKICK": break; // sifflé par FOUL (même pas de simulation)
+    // sifflé par FOUL (même pas de simulation, juste avant) ; sans faute (mise en situation de l'entraînement,
+    // ArenaRoom.drill → startSetPiece) : coup de sifflet de la faute, comme avant l'intégration
+    case "FREEKICK": if (!(fin(ev.t) && fin(ctx.foulAt) && Math.abs(ev.t - ctx.foulAt) <= FOUL_PAIR_S)) play("whistle", { kind: "foul" }); break;
     case "POST": play("post", { bar: !!ev.bar, ...(ballAt || at(ev.slot)) }); react("post", { team }); break;
     case "BOUNCE": play("glass", { k: clamp01((fin(ev.v) ? ev.v : 3) / 10), ...(ballAt || {}) }); break; // parois vitrées de la cage
     case "POWERUP": play("powerUp", { effect: typeof ev.effect === "string" ? ev.effect : undefined, ...at(ev.slot) }); react("applause", { team, strength: 0.2 }); break;
@@ -166,6 +169,37 @@ export function touchCues(prev, snap, { guard = false } = {}) {
   return out;
 }
 
+// ── Événement joué par une vue au temps de rendu → voie du son (pur) ─────────────────────────────────────
+// replay : ralenti (sons du ballon seulement) ; late : l'image le joue en retard (> 1 s : onglet masqué, rendu lent,
+// à-coup) et n'en montre que l'état. Le son reste joué jusqu'à AUDIO_STALE_S de retard si la page est restée visible
+// pendant TOUT ce retard (visibleFor, en s : rendu logiciel à 1-2 images/s, à-coup d'une seconde — le klaxon d'un but
+// n'est pas perdu) ; sinon muet — pas de salve de sons accumulés au retour sur l'onglet — sauf END (fin de la foule).
+export const AUDIO_STALE_S = 4;
+export const LATE_S = 1;                       // render/eventTimeline.js staleAfter : au-delà, l'événement est « en retard »
+export function eventAudioRoute(ev, { replay = false, late = false, lag = 0, hidden = false, visibleFor = Infinity } = {}) {
+  if (!ev || typeof ev !== "object") return null;
+  if (replay) return "replay";
+  if (!late || ev.type === "END") return "live";
+  const shown = typeof visibleFor === "number" && !Number.isNaN(visibleFor) ? visibleFor : Infinity;
+  return !hidden && fin(lag) && lag <= AUDIO_STALE_S && shown >= lag ? "live" : null;
+}
+
+// Vue qui ne possède pas le son (Manager 3D) fermée en plein match : les événements qu'elle a reçus mais pas encore
+// joués à l'image (≈ 150 ms d'interpolation, davantage sous rendu lent) reviennent au son du match, qui les joue tout
+// de suite — sinon le klaxon d'un but reçu juste avant le retour à la vue 2D est perdu. Même voie que s'ils étaient
+// joués à l'image maintenant (eventAudioRoute) ; doublons écartés ensuite par le son du match (id:type).
+// items : [{ ev, t }] (render/eventTimeline.js due()) ; rt : horloge de rendu de la vue → événements à livrer
+export function handoffEvents(items, { rt = 0, hidden = false, visibleFor = Infinity } = {}) {
+  const out = [];
+  for (const it of Array.isArray(items) ? items : []) {
+    const ev = it && it.ev;
+    if (!ev || typeof ev !== "object") continue;
+    const lag = fin(rt) && fin(it.t) ? Math.max(0, rt - it.t) : 0;
+    if (eventAudioRoute(ev, { late: lag > LATE_S, lag, hidden, visibleFor }) === "live") out.push(ev);
+  }
+  return out;
+}
+
 // ── Exécution (navigateur) ────────────────────────────────────────────────────────────────────────────────
 export const DEFERRED_EVENTS_MAX = 32;
 export const DEFERRED_EVENT_MS = 1500;   // un événement plus ancien au chargement du moteur n'est plus sonorisé
@@ -227,7 +261,7 @@ function liveMatchAudio(eng, o) {
   let held = [];                     // sons déduits en attente { at, a } (cueDelay > 0)
   const owner = { match: true };
   const seen = new Set(), timers = new Set();
-  let snap = null, prevSnap = null, lastK = null, phase = null, attack = -1, lastStrike = -Infinity, disposed = false, menu = false, replay = false;
+  let snap = null, prevSnap = null, lastK = null, phase = null, attack = -1, lastStrike = -Infinity, foulAt = null, disposed = false, menu = false, replay = false;
   const stats = { events: 0, dup: 0, plays: 0, reacts: 0, whistles: [], derived: 0, cancelled: 0 };
   if (!eng || eng.available === false) return inert();
   try { eng.attachHotkey(owner); eng.crowd.claim(owner); } catch { /* moteur sans foule : sons seuls */ }
@@ -247,7 +281,7 @@ function liveMatchAudio(eng, o) {
       else if (a.end) { try { eng.crowd.end(); } catch { /* rien */ } }
     }
   }
-  function reset() { seen.clear(); prevSnap = null; snap = null; phase = null; lastStrike = -Infinity; held = []; }
+  function reset() { seen.clear(); prevSnap = null; snap = null; phase = null; lastStrike = -Infinity; foulAt = null; held = []; }
   // sons déduits arrivés à échéance (look-ahead : une frappe survenue entre-temps les a retirés)
   function flushHeld(now) {
     if (!held.length) return;
@@ -274,7 +308,8 @@ function liveMatchAudio(eng, o) {
         held = held.filter(h => h.a.play === "bounce");
         stats.cancelled += before - held.length;
       }
-      run(planEvent(ev, { posOf, ball: ballOf(), teamOf }));
+      if (ev.type === "FOUL" && fin(ev.t)) foulAt = ev.t;
+      run(planEvent(ev, { posOf, ball: ballOf(), teamOf, foulAt }));
     },
     frame(s, view = {}) {
       if (disposed || !s || typeof s !== "object") return;

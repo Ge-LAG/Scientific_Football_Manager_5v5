@@ -5,12 +5,14 @@
 //   libéré après une minute dans les menus (annulé par un nouveau match) ;
 // - pré-calcul au repos des tampons restants dès qu'un match commence (pas d'à-coup pendant le jeu) ;
 // - écrêteur doux après le limiteur (aucune crête au-delà de -0,2 dBFS, identité sous -1 dBFS) ;
-// - façade createSfx (vague 1) : la foule reçoit la phase « en jeu » → chants / claps / tambour spontanés (L5) ;
-// - vue figée (écran de rapport du Manager) : la foule se tait au lieu de garder un souffle permanent (B5).
+// - son du match (createMatchAudio) : la foule reçoit la phase « en jeu » → chants / claps / tambour spontanés (L5) ;
+// - vue figée (plus aucune image) : la foule se tait au lieu de garder un souffle permanent (B5) ;
+// - son du match en attente du moteur (page Manager du premier écran) : rejoué une fois la pile chargée.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createAudioEngine, MAX_VOICES, MAX_CROWD_VOICES, MENU_EVICT_MS, SOFT_CLIP, softClip, softClipCurve, TICK_MS } from "../src/audio/engine.js";
-import { createSfx } from "../src/audio/sfx.js";
+import { createMatchAudio } from "../src/audio/matchAudio.js";
+import { matchFeed, playFrame } from "./match-feed.js";
 import { GENERATED, GENERATED_NAMES, renderGenerated } from "../src/audio/noise.js";
 import { SAMPLES, SAMPLE_IDS, CROWD_DECODE_RATE, tierIds } from "../src/audio/manifest.js";
 import { TIMING } from "../src/audio/crowdLogic.js";
@@ -99,8 +101,8 @@ test("mémoire : sons de foule décodés à 24 kHz par un contexte hors ligne, a
 
 test("mémoire : repli procédural libéré quand l'échantillon arrive ; menus depuis 1 min → tout ce qui sert aux matchs est libéré ; un nouveau match annule", async () => {
   const s = await unlocked({ samples: true });
-  const sfx = createSfx(s.eng);
-  sfx.crowd(0.4);
+  const sfx = matchFeed(s.eng);
+  sfx.play(0.4);
   s.eng.play("crowd.applause"); // avant le palier 2 : repli procédural
   assert.ok(s.eng.debug().buffers.includes("applause"));
   await settle(60);
@@ -167,15 +169,15 @@ test("écrêteur doux après le limiteur : identité sous -1 dBFS, monotone, jam
   assert.equal(g.clip.oversample, "none");
 });
 
-test("façade createSfx (vague 1) : la foule passe « en jeu » → chants, claps ou tambour spontanés (L5) ; jamais en audio réduit", async () => {
+test("son du match : la foule passe « en jeu » → chants, claps ou tambour spontanés (L5) ; jamais en audio réduit", async () => {
   for (const reduced of [false, true]) {
     const { eng, timers, clock } = await unlocked();
     eng.setReduced(reduced);
-    const sfx = createSfx(eng);
-    sfx.crowd(0.5);
+    const sfx = matchFeed(eng);
+    sfx.play(0.5);
     assert.equal(eng.crowd.state.phase, "play");
     const t0 = eng.crowd.state.nextChant;
-    for (let i = 0; i < (TIMING.chantMax + 5) * 4; i++) { clock.advance(TICK_MS); sfx.crowd(0.5); timers.fire(); }
+    for (let i = 0; i < (TIMING.chantMax + 5) * 4; i++) { clock.advance(TICK_MS); sfx.play(0.5); timers.fire(); }
     // aucun tir ni réaction dans ce scénario : toute source de foule ponctuelle vient de la couche L5
     const l5 = eng.debug().liveCrowd;
     if (reduced) { assert.equal(l5, 0, "audio réduit : pas de chants aléatoires"); assert.equal(eng.crowd.state.nextChant, t0); }
@@ -184,15 +186,15 @@ test("façade createSfx (vague 1) : la foule passe « en jeu » → chants, clap
   }
 });
 
-test("vue figée (écran de rapport du Manager, vague 1) : après 12 s sans mise à jour, la foule se tait et ses sources s'arrêtent ; reprise à la mise à jour suivante", async () => {
+test("vue figée (pause prolongée, vue qui ne reçoit plus d'instantanés) : après 12 s sans mise à jour, la foule se tait et ses sources s'arrêtent ; reprise à la mise à jour suivante", async () => {
   const { eng, timers, clock } = await unlocked();
-  const sfx = createSfx(eng);
-  for (let i = 0; i < 8; i++) { clock.advance(TICK_MS); sfx.crowd(0.5); timers.fire(); }
+  const sfx = matchFeed(eng);
+  for (let i = 0; i < 8; i++) { clock.advance(TICK_MS); sfx.play(0.5); timers.fire(); }
   assert.equal(eng.debug().beds, true);
   for (let i = 0; i < (TIMING.idleAfter + 1) * 4; i++) { clock.advance(TICK_MS); timers.fire(); }
   assert.equal(eng.debug().beds, false, "plus de souffle permanent");
   assert.equal(eng.debug().owners, 1, "la vue tient toujours la foule");
-  sfx.crowd(0.5); clock.advance(TICK_MS); timers.fire();
+  sfx.play(0.5); clock.advance(TICK_MS); timers.fire();
   assert.equal(eng.debug().beds, true, "le match reprend : la foule aussi");
   sfx.dispose();
 });
@@ -207,31 +209,31 @@ test("rendu des tampons générés : bornés, finis, durées attendues", () => {
   }
 });
 
-test("façade createSfx en attente du moteur (page Manager du premier écran, pile audio chargée à la demande) : appels rejoués dans l'ordre, foule fusionnée, rien après dispose", async () => {
-  const { deferredSfx, NOOP_NAMES, DEFERRED_MAX } = await import("../src/audio/sfx.js");
+test("son du match en attente du moteur (page Manager du premier écran, pile audio chargée à la demande) sur le vrai moteur : faute sifflée et dernière image rejouées, foule réclamée une fois, rien après dispose", async () => {
   const s = await unlocked();
   let release;
   const gate = new Promise(r => { release = r; });
-  const sfx = deferredSfx(() => gate.then(() => ({ engine: s.eng })));
-  assert.deepEqual(Object.keys(sfx).filter(k => k !== "available").sort(), [...NOOP_NAMES].sort());
-  sfx.whistle("start"); sfx.crowd(0.3); sfx.crowd(0.6); sfx.kick(0.9);
+  const a = createMatchAudio({ load: () => gate.then(() => ({ engine: s.eng })) });
+  a.frame(playFrame(1, 0.3)); a.frame(playFrame(2, 0.6));
+  a.event({ id: 7, type: "FOUL", slot: 6, victim: 1 });
   assert.equal(s.eng.debug().owners, 0, "rien avant le chargement");
   release(); await settle();
   assert.equal(s.eng.debug().owners, 1, "foule réclamée une fois chargé");
-  assert.ok(s.eng.crowd.state.target > 0.5, "dernière mise à jour de foule rejouée (0,6)");
-  assert.ok(s.ctx().nodes.some(n => n.kind === "osc" && n.frequency.events.some(e => e[1] > 2500)), "coup de sifflet rejoué (≈ 2,9 kHz)");
-  sfx.dispose();
+  assert.ok(s.eng.crowd.state.target > 0.5, "dernière image rejouée (tension 0,6)");
+  assert.ok(s.ctx().nodes.some(n => n.kind === "osc" && n.frequency.events.some(e => e[1] > 2500)), "coup de sifflet de la faute rejoué (≈ 2,9 kHz)");
+  assert.deepEqual(a.debug().whistles, ["foul"]);
+  a.dispose();
   assert.equal(s.eng.debug().owners, 0);
-  // vue fermée avant la fin du chargement : rien n'est rejoué ; échec du chargement : façade muette
+  // vue fermée avant la fin du chargement : rien n'est rejoué ; échec du chargement : silencieux
   const t = await unlocked();
   let rel2; const g2 = new Promise(r => { rel2 = r; });
-  const early = deferredSfx(() => g2.then(() => ({ engine: t.eng })));
-  for (let i = 0; i < DEFERRED_MAX + 10; i++) early.kick(0.5);
-  early.crowd(0.5); early.dispose(); rel2(); await settle();
+  const early = createMatchAudio({ load: () => g2.then(() => ({ engine: t.eng })) });
+  for (let i = 0; i < 50; i++) early.event({ id: i, type: "SHOT", slot: 0, power: 20 });
+  early.frame(playFrame(1, 0.5)); early.dispose(); rel2(); await settle();
   assert.equal(t.eng.debug().owners, 0);
-  const failed = deferredSfx(() => Promise.reject(new Error("hors ligne")));
-  failed.crowd(0.5); await settle();
-  assert.doesNotThrow(() => { for (const n of NOOP_NAMES) failed[n](0.5); });
+  const failed = createMatchAudio({ load: () => Promise.reject(new Error("hors ligne")) });
+  failed.frame(playFrame(1, 0.5)); await settle();
+  assert.doesNotThrow(() => { for (const n of ["event", "frame", "setMenu", "setReplay", "replayEvent", "unlock", "end", "reset", "debug", "dispose"]) failed[n]({ id: 1, type: "GOAL", team: 0 }); });
 });
 
 // Étape 6 (revue) : les bruits des lits (rose ≈ 40 ms, brun ≈ 20 ms de calcul ici, 3 à 5 fois plus sur un téléphone)

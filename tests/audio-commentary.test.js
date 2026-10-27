@@ -1,11 +1,10 @@
 // W-041 A2 : file de priorités du commentaire (pure) et lignes tirées des événements de match.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createCommentaryQueue, PRIO, subtitleMs, keyOf, normVoiceSettings, VOICE_DEFAULTS, MIN_GAP_MS, REST_GAP_MS } from "../src/audio/commentary.js";
-import { lineForEvent, varyKey, isGoalLine } from "../src/audio/commentaryLines.js";
+import { createCommentaryQueue, PRIO, subtitleMs, keyOf, normVoiceSettings, VOICE_DEFAULTS, MIN_GAP_MS, REST_GAP_MS, HOLD_PRIO, MAX_HOLD_MS, HALFTIME_GRACE_MS } from "../src/audio/commentary.js";
+import { lineForEvent, varyKey } from "../src/audio/commentaryLines.js";
 import { narrText } from "../shared/data/content.js";
 import { NARRATION_DOMAINE_FR, NARRATION_DEFAULT_FR } from "../shared/data/narration.fr.js";
-import { NARRATION_DOMAINE_EN, NARRATION_DEFAULT_EN } from "../shared/data/narration.en.js";
 import fr from "../src/i18n/fr.js";
 import en from "../src/i18n/en.js";
 import { tOf } from "./fake-speech.js";
@@ -76,6 +75,60 @@ test("durée de vie : une ligne trop vieille est abandonnée (but 8 s, arrêt 4 
   assert.equal(q3.next(7000).text, "fin");
   // durée de vie par défaut (le canal vocal l'allonge pour une ligne qui attend la fin d'une réplique de joueur)
   assert.deepEqual([PRIO.GOAL, PRIO.SAVE, PRIO.POWERUP, PRIO.TACKLE, undefined, -5, 1e9].map(q3.ttlFor), [8000, 4000, 2500, 2500, 2500, 2500, 8000]);
+});
+
+test("lignes majeures (but, mi-temps, fin) : elles ne vieillissent pas derrière l'annonce d'un but qu'elles ne peuvent pas couper (Manager ×4) ; borne TTL + MAX_HOLD_MS ; une ligne mineure vieillit", () => {
+  const q = createCommentaryQueue();
+  q.push(L(PRIO.GOAL, "premier but"), { now: 0 }); q.started(q.next(0), 0);
+  q.push(L(PRIO.GOAL, "second but"), { now: 1000 });
+  q.push(L(PRIO.END, "fin", { ttl: 8000 }), { now: 1500 });
+  q.push(L(PRIO.SAVE, "arrêt"), { now: 1500 });
+  assert.equal(q.next(9000, { speaking: true }), null, "un but ne coupe pas un autre but");
+  q.ended(9500);                                              // annonce longue : 9,5 s
+  const g2 = q.next(9900);
+  assert.equal(g2?.text, "second but", "but marqué 8,9 s plus tôt : annoncé quand même");
+  assert.deepEqual(q.items().map(i => i.text), ["fin"], "l'arrêt (4 s, ligne mineure) a vieilli et saute");
+  q.started(g2, 9900);
+  assert.equal(q.next(17000, { speaking: true }), null);
+  q.ended(18000);
+  assert.equal(q.next(18400)?.text, "fin", "coup de sifflet final dit après les deux annonces de but (16,9 s après)");
+  // borne : au-delà de TTL + MAX_HOLD_MS après l'événement, même une ligne majeure est abandonnée
+  const q2 = createCommentaryQueue();
+  q2.push(L(PRIO.GOAL, "a"), { now: 0 }); q2.started(q2.next(0), 0);
+  q2.push(L(PRIO.GOAL, "b"), { now: 100 });
+  q2.ended(100 + 8000 + MAX_HOLD_MS);
+  assert.equal(q2.next(100 + 8000 + MAX_HOLD_MS + 400), null);
+  assert.equal(q2.size, 0);
+  // sans ligne en cours, le TTL compte normalement
+  const q3 = createCommentaryQueue();
+  q3.push(L(PRIO.HALFTIME, "mi-temps", { ttl: 8000 }), { now: 0 });
+  assert.equal(q3.next(8001), null);
+  assert.ok(HOLD_PRIO === PRIO.HALFTIME && PRIO.END >= HOLD_PRIO && PRIO.PENALTY < HOLD_PRIO);
+});
+
+test("score de la mi-temps (revue) : encore en attente derrière l'annonce d'un but quand la seconde période est relancée → plus annoncé passé HALFTIME_GRACE_MS (il le serait en plein jeu)", () => {
+  const q = createCommentaryQueue();
+  q.push(L(PRIO.GOAL, "but juste avant la pause"), { now: 0 }); q.started(q.next(0), 0);
+  q.push(L(PRIO.HALFTIME, "mi-temps 2-0", { ttl: 8000, kind: "HALFTIME" }), { now: 500 });
+  q.push(L(PRIO.SAVE, "arrêt", { kind: "SAVE" }), { now: 600 });
+  assert.equal(q.expire("HALFTIME", 4000 + HALFTIME_GRACE_MS), 1, "reprise à 4 s : échéance posée sur la ligne en attente");
+  assert.equal(q.next(5000, { speaking: true }), null);
+  q.ended(4000 + HALFTIME_GRACE_MS + 100);                 // l'annonce du but finit après l'échéance
+  assert.equal(q.next(4000 + HALFTIME_GRACE_MS + 600), null, "mi-temps abandonnée (l'arrêt a vieilli lui aussi)");
+  assert.equal(q.size, 0);
+  // annonce du but finie avant l'échéance : le score de la mi-temps est dit au coup d'envoi
+  const q2 = createCommentaryQueue();
+  q2.push(L(PRIO.GOAL, "but"), { now: 0 }); q2.started(q2.next(0), 0);
+  q2.push(L(PRIO.HALFTIME, "mi-temps 1-0", { ttl: 8000, kind: "HALFTIME" }), { now: 500 });
+  q2.expire("HALFTIME", 4000 + HALFTIME_GRACE_MS);
+  q2.ended(4200);
+  assert.equal(q2.next(4700)?.text, "mi-temps 1-0");
+  // rien en attente : sans effet ; une échéance ne recule jamais
+  const q3 = createCommentaryQueue();
+  assert.equal(q3.expire("HALFTIME", 10), 0);
+  q3.push(L(PRIO.HALFTIME, "mi-temps", { ttl: 8000, kind: "HALFTIME" }), { now: 0 });
+  q3.expire("HALFTIME", 1000); q3.expire("HALFTIME", 9000);
+  assert.equal(q3.next(1200), null, "échéance la plus proche gardée");
 });
 
 test("pas de répétition immédiate : même clé de narration ou même texte prononcé", () => {
@@ -181,15 +234,3 @@ test("B10 : les arrêts nomment le gardien (capté / repoussé, en alternance) ;
   assert.match(lineForEvent({ id: 13, type: "TACKLE", pid: "theo", n: { c: "tacle_reussi", d: null, i: 0 } }, ctxFor("fr")).text, /Théo/);
 });
 
-test("façade historique : une ligne de but (FR / EN, avec ou sans passe décisive) est reconnue, pas les autres", () => {
-  for (const [dom, def] of [[NARRATION_DOMAINE_FR, NARRATION_DEFAULT_FR], [NARRATION_DOMAINE_EN, NARRATION_DEFAULT_EN]]) {
-    const goals = [...Object.values(dom).flatMap(d => d.but_marque), ...def.but_marque];
-    for (const l of goals) {
-      assert.ok(isGoalLine(l.replaceAll("{joueur}", "Yacine")), l);
-      assert.ok(isGoalLine(l.replaceAll("{joueur}", "Yacine") + " (passe décisive de Loïc)"), l);
-    }
-    for (const l of [...def.arret, ...def.power_up, ...def.tacle_reussi]) assert.equal(isGoalLine(l.replaceAll("{joueur}", "Yacine").replaceAll("{pu}", "X")), false, l);
-  }
-  assert.equal(isGoalLine(""), false);
-  assert.equal(isGoalLine(null), false);
-});

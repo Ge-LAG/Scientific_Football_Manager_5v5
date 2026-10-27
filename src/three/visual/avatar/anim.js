@@ -68,6 +68,8 @@ function groundY(p) {
   return ext + HIP_DROP * Math.cos(hx) * Math.cos(hz) - PELVIS;
 }
 const ease = t => t * t * (3 - 2 * t);
+// synchronisation labiale : durée d'une impulsion (s) et seuils de l'enveloppe (ouverture « O », puis lèvres « S »)
+export const TALK_S = 0.24, TALK_O = 0.5, TALK_S_MIN = 0.12;
 
 export function createAnimator({ bones, rest, keeper = false, height = 1.8, root }) {
   const out = new Float32Array(NCH), from = new Float32Array(NCH), live = new Float32Array(NCH), base = new Float32Array(NCH);
@@ -77,7 +79,7 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
     phase: 0, speed: 0, sprintW: 0, keeperW: keeper ? 1 : 0, keeper, dribW: 0, brakeW: 0,
     act: { t0: 0, ext: false, lastT: 0, u: 0 }, variant: 0, celebN: Math.floor(Math.random() * 4),
     diveDir: 1, side: 1, look: { yaw: 0, pitch: 0, tYaw: 0, tPitch: 0, timer: 2, sacc: 0, saccT: 1, px: 0, py: 0 },
-    blink: { next: 2 + Math.random() * 3, t: -1 }, target: null,
+    blink: { next: 2 + Math.random() * 3, t: -1 }, target: null, talk: 0, talkAmp: 1, talkN: 0, talkFresh: false,
     vel: new THREE.Vector3(), prevPos: null, prevYaw: 0, yawRate: 0, accF: 0, prevVF: 0, prevPY: 0, vY: 0, aY: 0,
   };
   const springs = {};
@@ -801,6 +803,11 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
     let blink = 1;
     if (b.t >= 0) { b.t += dt; blink = 1 - Math.sin(Math.PI * clamp(b.t / 0.15, 0, 1)); if (b.t > 0.15) b.t = -1; }
     st.eyeY = Math.max(0.06, (1 - 0.45 * out[SQUINT]) * blink);
+    // parole (synchronisation labiale, intégration vague 2 : I2) : chaque impulsion (frontière de mot de la synthèse
+    // vocale) ouvre la bouche puis l'étire avant de la refermer, en TALK_S secondes ; une impulsion neuve est toujours
+    // montrée au moins une image (rendu lent : un pas de 0,25 s l'aurait sinon effacée avant tout affichage)
+    if (st.talkFresh) st.talkFresh = false;
+    else if (st.talk > 0) st.talk = Math.max(0, st.talk - dt / TALK_S);
   }
 
   // Ressort amorti 2 axes (sous-pas pour la stabilité)
@@ -857,7 +864,12 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
       b.position.set(r.x, r.y + 0.009 * bu - 0.004 * fu, r.z);
       b.rotation.set(0, 0, s * (0.32 * fu - 0.12 * bu));
     }
-    const sm = out[SMILE], op = out[OPEN], tiny = 1e-4;
+    let sm = out[SMILE], op = out[OPEN];
+    const tiny = 1e-4;
+    // parole : « O » (bouche ouverte, plus ou moins selon la syllabe) puis « S » (lèvres étirées) puis neutre
+    const tk = st.talk || 0;
+    if (tk > TALK_O) op = Math.max(op, 0.45 + 0.55 * st.talkAmp * ((tk - TALK_O) / (1 - TALK_O)));
+    else if (tk > TALK_S_MIN) sm = Math.max(sm, 0.5);
     const showO = op >= 0.45, showS = !showO && sm >= 0.5;
     bones[B.mouthN].scale.setScalar(showO || showS ? tiny : 1);
     bones[B.mouthS].scale.setScalar(showS ? 1 : tiny);
@@ -877,6 +889,15 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
   return {
     update,
     setKeeper(v) { st.keeper = !!v; },
+    /**
+     * Impulsion de parole (frontière de mot de la synthèse vocale) : la bouche s'ouvre (« O », amplitude selon strength
+     * 0..1, une syllabe sur deux plus petite) puis s'étire (« S ») et se referme ; appliquée à la prochaine mise à jour.
+     */
+    talk(strength = 1) {
+      const s = Number.isFinite(strength) ? clamp(strength, 0.2, 1) : 1;
+      st.talkN++; st.talk = 1; st.talkFresh = true; st.talkAmp = s * (st.talkN % 2 ? 1 : 0.7);
+    },
+    get talking() { return st.talk > 0; },
     setTarget(v) { st.target = v ? (st.target || new THREE.Vector3()).copy(v) : null; },
     get state() { return st.sid; },
     get variant() { return st.variant; },

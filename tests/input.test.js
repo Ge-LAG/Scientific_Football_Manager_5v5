@@ -132,7 +132,11 @@ test("préréglages : plus de Ctrl (B2), déplacement et menu toujours affectés
   assert.deepEqual(C.modifierKeysIn(b.keys), ["ControlLeft"]);
   assert.ok(C.conflicts(C.resolveBindings({ keys: { cam: ["F1"] } }).keys).has("F1"), "F1 (aide) réservé");
   assert.ok(C.conflicts(C.resolveBindings({ keys: { cam: ["Semicolon"] } }).keys, ["Semicolon"]).has("Semicolon"), "raccourci fixe ajouté (touche « couper le son » de l'audio, AZERTY)");
-  assert.ok(!C.conflicts(C.resolveBindings({ keys: { cam: ["Semicolon"] } }).keys).has("Semicolon"));
+  // sans raccourci fixe ajouté : seule une vraie double affectation compte. « Couper le son » est une action (mute) dont
+  // la touche par défaut suit la disposition : Semicolon (lettre M) en AZERTY, KeyM en QWERTY (intégration vague 2)
+  assert.ok(!C.conflicts(C.resolveBindings({ layout: "qwerty", keys: { cam: ["Semicolon"] } }).keys).has("Semicolon"), "QWERTY : Semicolon libre");
+  assert.ok(C.conflicts(C.resolveBindings({ layout: "azerty", keys: { cam: ["Semicolon"] } }).keys).has("Semicolon"), "AZERTY : Semicolon = « couper le son », double affectation signalée");
+  assert.ok(C.conflicts(C.resolveBindings({ layout: "qwerty", keys: { cam: ["KeyM"] } }).keys).has("KeyM"), "QWERTY : KeyM = « couper le son », double affectation signalée");
 });
 
 test("libellés : AZERTY / QWERTZ complets (B21), souris FR / EN, « ß » intact", () => {
@@ -287,6 +291,10 @@ test("manette : émote au clavier, F1 ou effleurement de la souris ne coupent pa
   assert.ok(r.edges.has("emote1"), "émote envoyée"); assert.ok(close(r.fwd, 1), "la course continue"); assert.equal(inp.state.usingPad, true);
   press("F1"); release("F1"); press("KeyP"); release("KeyP"); // aide, touche libre
   r = inp.read(1 / 60); assert.ok(close(r.fwd, 1)); assert.equal(inp.state.usingPad, true);
+  // « couper le son » (action du clavier seulement, traitée par le moteur audio) : pas une touche du jeu (intégration vague 2)
+  const muteCode = C.resolveBindings({ preset: "wasd" }).keys.mute[0]; assert.ok(muteCode, "touche « couper le son » affectée");
+  press(muteCode); release(muteCode);
+  r = inp.read(1 / 60); assert.ok(close(r.fwd, 1), "couper le son : la course continue"); assert.equal(inp.state.usingPad, true, "couper le son : la manette garde la main");
   for (let k = 0; k < 8; k++) { t += 120; env.doc.fire("mousemove", { movementX: 2, movementY: 1 }); } // souris effleurée sur le bureau
   r = inp.read(1 / 60); assert.ok(close(r.fwd, 1), "effleurement : la manette garde la main"); assert.equal(inp.state.usingPad, true);
   t += 16; env.doc.fire("mousemove", { movementX: 40, movementY: 0 }); // vrai geste de la souris

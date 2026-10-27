@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getAudioEngine, crowdSession } from "./engine.js";
 import { getVoiceChannel } from "./commentator.js";
-import { muteKeyInfo } from "./hotkey.js";
+import { muteKeyInfo, muteBinding } from "./hotkey.js";
 import { useBindings } from "../ui/bindings.js";
 import { useI18n } from "../i18n/index.jsx";
 import { codeLabel } from "../three/controls.js";
@@ -37,13 +37,13 @@ export function useSpeechVoices() {
   return { available: speech.available, voices: list };
 }
 
-// Raccourci « couper le son » d'après les commandes réelles (useBindings) : libellé de la touche qui produit « m »
-// dans la disposition affichée, et inactif si le joueur l'a affectée à une action → texte i18n adapté.
+// Raccourci « couper le son » d'après les commandes réelles (useBindings) : action « mute » (M par défaut, réaffectable),
+// libellé dans la disposition affichée ; inactif si sa touche sert aussi une action du jeu ; aucun si le joueur l'a retirée.
 export function useMuteKey() {
-  const { bindings, controls } = useBindings();
+  const { controls } = useBindings();
   const { t, lang } = useI18n();
   return useMemo(() => {
-    const k = muteKeyInfo(new Set(bindings.keyToActions.keys()), c => codeLabel(c, controls.layout, lang));
-    return { ...k, text: t(k.active ? "settings.muteKey" : "settings.muteKeyOff", { key: k.label }) };
-  }, [bindings, controls.layout, lang, t]);
+    const k = muteKeyInfo(muteBinding(controls), c => codeLabel(c, controls.layout, lang));
+    return { ...k, text: !k.bound ? t("settings.muteKeyNone") : t(k.active ? "settings.muteKey" : "settings.muteKeyOff", { key: k.label }) };
+  }, [controls, lang, t]);
 }

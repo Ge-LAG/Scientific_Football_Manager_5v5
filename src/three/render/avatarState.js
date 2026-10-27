@@ -76,17 +76,20 @@ export function createActionTracker({ keep = 10 } = {}) {
 
   /**
    * Action en cours au temps de rendu rt (ou imminente pour les gestes à élan).
+   * @param {number} [scale]  temps de jeu par seconde de l'horloge rt (Manager accéléré ×2/×4 ; 1 dans l'Arène) :
+   *   tau et l'anticipation restent en temps de JEU, sinon à ×4 un geste n'était joué qu'au quart (I5)
    * @returns {{action:string, tau:number, held:boolean}|null}  action visuelle (press → poke, passe du gardien → throw)
    */
-  function activeAt(i, rt) {
+  function activeAt(i, rt, scale = 1) {
     const list = runs[i]; if (!list) return null;
+    const s = scale > 0 ? scale : 1;
     for (let k = list.length - 1; k >= 0; k--) {
       const r = list[k];
       const vis = r.held && r.action === "pass" ? "throw" : sim2visual(r.action);
-      const lead = leadOf(vis);
+      const lead = leadOf(vis) / s;
       if (r.t0 - lead > rt) continue;   // plus tard que l'anticipation possible
       if (rt >= r.t1) return null;        // déjà terminée (et les précédentes aussi)
-      return { action: vis, tau: rt - r.t0, held: r.held };
+      return { action: vis, tau: (rt - r.t0) * s, held: r.held };
     }
     return null;
   }

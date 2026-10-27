@@ -7,10 +7,10 @@ import { useSession } from "../store/session.jsx";
 import { reducedFxOn } from "./reducedFx.js";
 import { registerPadOwner } from "./padNav.js";
 import { Seg } from "./components.jsx";
-import { ACTIONS, MOVE_ACTIONS, ESSENTIAL_ACTIONS, KEY_PRESETS, PAD_BUTTONS, DEADZONE_RANGE, controlsOf, resolveBindings, codeLabel, padLabel, padPressed, isStandardPad, padDisplayName, mouseBindable, conflicts, bindingConflicts, modifierKeysIn, detectLayout } from "../three/controls.js";
+import { ACTIONS, MOVE_ACTIONS, KEY_ONLY_ACTIONS, ESSENTIAL_ACTIONS, KEY_PRESETS, PAD_BUTTONS, DEADZONE_RANGE, controlsOf, resolveBindings, codeLabel, padLabel, padPressed, isStandardPad, padDisplayName, mouseBindable, conflicts, bindingConflicts, modifierKeysIn, detectLayout, keysWith } from "../three/controls.js";
 
-export const ACTION_ICONS = { up: "⬆️", down: "⬇️", left: "⬅️", right: "➡️", sprint: "🏃", shoot: "🎯", pass: "👟", lob: "🌈", skill: "🌀", tackle: "🦶", press: "🧲", switch: "🔄", call: "🙋", pu1: "⚡", pu2: "⚡", cam: "🎥", board: "📋", menu: "⏸️" };
-const GROUP = { up: "move", down: "move", left: "move", right: "move", sprint: "move", shoot: "ball", pass: "ball", lob: "ball", skill: "ball", tackle: "def", press: "def", switch: "meta", call: "meta", pu1: "pu", pu2: "pu", cam: "sys", board: "sys", menu: "sys" };
+export const ACTION_ICONS = { up: "⬆️", down: "⬇️", left: "⬅️", right: "➡️", sprint: "🏃", shoot: "🎯", pass: "👟", lob: "🌈", skill: "🌀", tackle: "🦶", press: "🧲", switch: "🔄", call: "🙋", pu1: "⚡", pu2: "⚡", cam: "🎥", board: "📋", menu: "⏸️", mute: "🔇" };
+const GROUP = { up: "move", down: "move", left: "move", right: "move", sprint: "move", shoot: "ball", pass: "ball", lob: "ball", skill: "ball", tackle: "def", press: "def", switch: "meta", call: "meta", pu1: "pu", pu2: "pu", cam: "sys", board: "sys", menu: "sys", mute: "sys" };
 const GROUP_COLOR = { move: "#B8FF00", ball: "#00F0FF", def: "#8B5CF6", meta: "#FFD700", pu: "#FF00E5", sys: "#8a93a8" };
 const CAPTURE_MS = 8000; // une capture sans réponse s'annule (B16)
 
@@ -71,7 +71,8 @@ export function ControlsPanel() {
     const on = (target, type, fn, opts) => { target.addEventListener(type, fn, opts); offs.push(() => target.removeEventListener(type, fn, opts)); };
     const timer = setTimeout(done, CAPTURE_MS);
     on(window, "blur", done);
-    const setList = (field, list) => set({ [field]: { ...b[field], [action]: list } });
+    // clavier : « couper le son » non réaffecté reste lié à la lettre M de la disposition (controls.js keysWith)
+    const setList = (field, list) => set({ [field]: field === "keys" ? keysWith(c, b.keys, action, list) : { ...b[field], [action]: list } });
     if (kind === "key") {
       on(window, "keydown", e => {
         e.preventDefault(); e.stopPropagation();
@@ -185,8 +186,8 @@ export function ControlsPanel() {
             <tr key={a}>
               <td className="small"><span className="dot" style={{ background: GROUP_COLOR[GROUP[a]] }} /> {ACTION_ICONS[a]} {t("controls." + a)}</td>
               <td><div className="row" style={{ gap: 4 }}>{[0, 1].map(i => (i < b.keys[a].length + 1 ? keyChip(a, i) : null))}</div></td>
-              <td>{MOVE_ACTIONS.includes(a) ? <span className="tiny muted">—</span> : <div className="row" style={{ gap: 4, opacity: b.mouseCamera ? 1 : 0.55 }}>{[0, 1].map(i => (i < (b.mouse[a]?.length || 0) + 1 ? mouseChip(a, i) : null))}</div>}</td>
-              <td>{MOVE_ACTIONS.includes(a) ? <span className="tiny muted">{t("controls.leftStick")}</span> : <div className="row" style={{ gap: 4 }}>{[0, 1].map(i => (i < (b.pad[a]?.length || 0) + 1 ? padChip(a, i) : null))}</div>}</td>
+              <td>{MOVE_ACTIONS.includes(a) || KEY_ONLY_ACTIONS.includes(a) ? <span className="tiny muted">—</span> : <div className="row" style={{ gap: 4, opacity: b.mouseCamera ? 1 : 0.55 }}>{[0, 1].map(i => (i < (b.mouse[a]?.length || 0) + 1 ? mouseChip(a, i) : null))}</div>}</td>
+              <td>{MOVE_ACTIONS.includes(a) ? <span className="tiny muted">{t("controls.leftStick")}</span> : KEY_ONLY_ACTIONS.includes(a) ? <span className="tiny muted">—</span> : <div className="row" style={{ gap: 4 }}>{[0, 1].map(i => (i < (b.pad[a]?.length || 0) + 1 ? padChip(a, i) : null))}</div>}</td>
             </tr>))}</tbody>
         </table>
       </div>

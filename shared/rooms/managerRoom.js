@@ -267,11 +267,13 @@ export class ManagerRoom extends BaseRoom {
 
   any3d() { if (this.views3d.size) for (const m of this.members.values()) if (this.views3d.has(BaseRoom.identity(m.client))) return true; return false; }
 
-  // instantané diffusé ; l'instantané brut de l'Arène et ses événements (aev) seulement si quelqu'un regarde la vue 3D
+  // instantané diffusé ; l'instantané brut de l'Arène seulement si quelqu'un regarde la vue 3D (bande passante), ses
+  // événements bruts (aev) toujours : le son du match et le commentaire en direct les consomment aussi en vue 2D
+  // (≈ 1,5 % du trafic des instantanés de la vue 2D, mesuré : tests/manager-room.test.js)
   broadcastSnap() {
     const e = this.engine, d3 = this.any3d();
     const ev = e.events.slice(this.evSent); this.evSent = e.events.length;
-    const aev = d3 ? e.sim.events.slice(this.aevSent).map((x, j) => { const c = this.evClock[this.aevSent + j]; return c ? { ...x, pt: c[0], ts: c[1] } : x; }) : [];
+    const aev = e.sim.events.slice(this.aevSent).map((x, j) => { const c = this.evClock[this.aevSent + j]; return c ? { ...x, pt: c[0], ts: c[1] } : x; });
     this.aevSent = e.sim.events.length;
     this.broadcast({ t: "m.snap", s: e.snapshot({ ts: this.ts, pt: this.pc, arena: d3 }), ev, aev });
   }

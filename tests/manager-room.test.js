@@ -48,14 +48,36 @@ test("diffusion : au plus 20 instantanés par seconde, avec l'instantané brut d
   assert.ok(got.flatMap(x => x.aev).some(ev => ev.type === "KICKOFF") || room.engine.sim.events.length > 0);
   assert.equal(Object.keys(m.s.p).length, 10);
   assert.ok(JSON.stringify(m.s).length < 2600, "taille de l'instantané : " + JSON.stringify(m.s).length);
-  // personne ne regarde la vue 3D : ni instantané brut ni événements bruts de l'Arène (bande passante)
+  // personne ne regarde la vue 3D : pas d'instantané brut de l'Arène (bande passante) ; ses événements bruts restent
+  // envoyés, chacun une fois et dans l'ordre (son du match et commentaire en direct de la vue 2D, intégration W-058/W-041)
   room.handle("solo", { t: "m.view", d3: false });
-  const n1 = snaps().length;
-  for (let i = 0; i < 30; i++) pump();
+  const n1 = snaps().length, a0 = room.aevSent;
+  for (let i = 0; i < 90; i++) pump();
   const got2 = snaps().slice(n1);
-  assert.ok(got2.length >= 18 && got2.every(x => !x.s.arena && x.aev.length === 0), "vue 2D seule : sans données 3D");
-  assert.ok(JSON.stringify(got2.at(-1).s).length < JSON.stringify(m.s).length - 400, "instantané 2D plus léger");
+  assert.ok(got2.length >= 54 && got2.every(x => !x.s.arena && Array.isArray(x.aev)), "vue 2D seule : sans instantané brut");
+  const ids = got2.flatMap(x => x.aev.map(e => e.id));
+  assert.ok(ids.length > 0, "événements bruts en vue 2D");
+  assert.deepEqual(ids, Array.from({ length: room.aevSent - a0 }, (_, i) => a0 + i), "chaque événement une fois, dans l'ordre");
+  assert.ok(got2.flatMap(x => x.aev).every(e => Number.isFinite(e.pt) && e.ts > 0), "horloge de présentation jointe");
+  // même instantané avec / sans l'instantané brut (le contenu grossit au fil du match : power-ups, recharges)
+  const s2 = got2.at(-1).s, with3d = JSON.stringify({ ...s2, arena: room.engine.sim.snapshot() }).length;
+  assert.ok(JSON.stringify(s2).length < with3d - 400, `instantané 2D plus léger : ${JSON.stringify(s2).length} / ${with3d}`);
   room.close();
+});
+
+test("bande passante sur un match complet (messages réels, événements bruts compris) : la vue 2D reste nettement plus légère que la vue 3D ; les événements bruts envoyés en 2D pèsent peu", () => {
+  const traffic = view => {
+    const { room, pump, snaps } = prep({ speed: 4, view });
+    let guard = 0; while (room.phase !== "ended" && guard++ < 40000) pump();
+    const msgs = snaps(); room.close();
+    const bytes = msgs.reduce((s, m) => s + JSON.stringify(m).length, 0), aev = msgs.reduce((s, m) => s + JSON.stringify(m.aev).length, 0);
+    return { n: msgs.length, avg: bytes / msgs.length, aevShare: aev / bytes, events: msgs.reduce((s, m) => s + m.aev.length, 0), arena: msgs.every(m => !!m.s.arena) };
+  };
+  const d2 = traffic(false), d3 = traffic(true);
+  assert.equal(d3.arena, true); assert.ok(d2.n > 300 && d3.n > 300);
+  assert.ok(d2.events > 20, "événements bruts envoyés en 2D : " + d2.events);
+  assert.ok(d2.avg < 0.8 * d3.avg, `message moyen 2D ${Math.round(d2.avg)} o / 3D ${Math.round(d3.avg)} o`);
+  assert.ok(d2.aevShare < 0.03, `événements bruts : ${(100 * d2.aevShare).toFixed(2)} % du trafic 2D`);
 });
 
 test("vue 3D retenue par identité : après une reconnexion (nouveau client, même invité), le but reste joué à ×1", () => {

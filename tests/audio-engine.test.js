@@ -1,12 +1,14 @@
-// W-058 A1/A2/A6 : moteur audio unique (faux WebAudio) et façade createSfx() rétrocompatible.
-// Un seul AudioContext pour toutes les vues, déverrouillage idempotent (B6), sourdine + touche M, suspension en
-// onglet masqué, étouffement du menu, curseurs en dB, réverbération générée, panoramique, coup d'envoi sifflé
-// même demandé avant le déverrouillage (B2), doublons des deux chemins Manager 3D absorbés (B1), contexte fermé si le
-// graphe échoue (B15), foule qui s'éteint en quittant le match (B5), toutes les voix procédurales valides.
+// W-058 A1/A2/A6 : moteur audio unique (faux WebAudio) et son de match (createMatchAudio) — la façade createSfx() de la
+// vague 1 est supprimée depuis l'intégration (B11). Un seul AudioContext pour toutes les vues, déverrouillage
+// idempotent (B6), sourdine + action « couper le son » des commandes (M par défaut, réaffectable, I6), suspension en
+// onglet masqué, étouffement du menu, curseurs en dB, réverbération générée, panoramique, coup d'envoi sifflé même
+// avant le déverrouillage (B2), un seul son pour le Manager 3D (B1), contexte fermé si le graphe échoue (B15), foule
+// qui s'éteint en quittant le match (B5), toutes les voix procédurales valides.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createAudioEngine, crowdSession, MAX_VOICES, UI_KINDS } from "../src/audio/engine.js";
-import { createSfx, NOOP_NAMES, intensityToTension } from "../src/audio/sfx.js";
+import { createMatchAudio } from "../src/audio/matchAudio.js";
+import { matchFeed, playFrame } from "./match-feed.js";
 import { SYNTH_IDS, VOICE_META, PU_FAMILY, PU_FAMILIES, puFamily, SKILL_MOVES, TACKLE_KINDS, SAVE_KINDS, WHISTLES, createSynth } from "../src/audio/synth.js";
 import { masterGain, sliderToGain } from "../src/audio/mix.js";
 import { ALL_POWER_UPS } from "../shared/data/content.js";
@@ -27,27 +29,27 @@ async function unlocked(opts) {
   return s;
 }
 
-test("façade sans WebAudio (Node, vieux navigateurs) : exactement NOOP_NAMES, muette, sans exception", () => {
-  const sfx = createSfx();
-  assert.equal(sfx.available, false);
-  assert.deepEqual(Object.keys(sfx).filter(k => k !== "available").sort(), [...NOOP_NAMES].sort());
-  for (const n of NOOP_NAMES) assert.doesNotThrow(() => sfx[n](0.5));
-});
-
-test("façade réelle : mêmes noms que NOOP_NAMES (synchronisés), aucune exception même avec des arguments hostiles", async () => {
+test("son de match : même API vivant, en attente du moteur et inerte (sans WebAudio : Node, vieux navigateurs) ; aucune exception, même avec des arguments hostiles", async () => {
   const { eng } = await unlocked();
-  const sfx = createSfx(eng);
-  assert.equal(sfx.available, true);
-  assert.deepEqual(Object.keys(sfx).filter(k => k !== "available").sort(), [...NOOP_NAMES].sort());
-  for (const n of NOOP_NAMES.filter(n => n !== "dispose")) for (const arg of [undefined, null, NaN, "x", { kind: "slide", x: "a" }, 99, -1]) assert.doesNotThrow(() => sfx[n](arg, { team: 9, x: Infinity }));
-  sfx.dispose();
-  assert.doesNotThrow(() => sfx.goal()); // après dispose : silencieux
+  const inert = createMatchAudio();                                   // Node : ni moteur, ni WebAudio
+  const live = createMatchAudio({ engine: eng });
+  const later = createMatchAudio({ load: () => new Promise(() => {}) }); // pile audio pas encore chargée
+  assert.equal(inert.available, false); assert.equal(live.available, true);
+  const api = o => Object.keys(o).filter(k => k !== "available").sort();
+  assert.deepEqual(api(inert), api(live)); assert.deepEqual(api(later), api(live));
+  for (const a of [inert, live, later]) {
+    for (const n of api(a).filter(n => n !== "dispose")) for (const arg of [undefined, null, NaN, "x", { type: "GOAL", team: 9, slot: "a" }, { type: 7 }, { k: "z", b: "x", p: null }, 99, -1]) assert.doesNotThrow(() => a[n](arg, { listener: { x: Infinity } }), n);
+    a.dispose();
+    assert.doesNotThrow(() => a.event({ id: 1, type: "GOAL", team: 0 })); // après dispose : silencieux
+  }
+  assert.equal(eng.debug().owners, 0, "foule rendue");
 });
 
 test("un seul AudioContext pour les menus et toutes les vues de match ; dispose d'une vue ne le ferme pas", async () => {
   const { eng, ctx } = await unlocked();
-  const arena = createSfx(eng), match = createSfx(eng);
-  arena.kick(0.8); match.whistle("start");
+  const arena = matchFeed(eng), match = matchFeed(eng);
+  arena.audio.event({ id: 1, type: "SHOT", slot: 0, power: 24 }); match.play(0.2, "kickoff"); match.play(0.2); // coup d'envoi sifflé
+  assert.deepEqual(match.audio.debug().whistles, ["kickoff"]);
   arena.dispose();
   assert.equal(FakeAudioContext.instances.length, 1);
   assert.equal(ctx().closed, false);
@@ -75,26 +77,26 @@ test("contexte suspendu par le système (iOS) : les gestes sont réarmés et le 
   assert.equal(ctx().state, "running");
 });
 
-test("curseurs en dB appliqués aux bus ; setVolume de la façade = volume général", async () => {
+test("curseurs en dB appliqués aux bus ; volume général", async () => {
   const { eng } = await unlocked();
   const G = eng.debug;
   eng.applySettings({ volume: 0.5, audio: { music: 0.2, sfx: 1, crowd: 0.4, ui: 0, voice: 0.9 } });
   const t = G().targets;
   assert.ok(near(t.master, masterGain(0.5)) && near(t.sfx, 1) && near(t.crowd, sliderToGain(0.4)) && t.ui === 0 && near(t.music, sliderToGain(0.2)));
-  createSfx(eng).setVolume(0.9);
+  eng.setMix({ master: 0.9 });
   assert.ok(near(G().targets.master, masterGain(0.9)));
   assert.ok(near(G().graph.master.gain.last, masterGain(0.9)), "gain du nœud général programmé");
   eng.setMix({ crowd: 1, sfx: "fort" });
   assert.ok(near(G().targets.crowd, 1) && near(G().targets.sfx, 1), "valeur invalide ignorée");
 });
 
-test("sourdine globale + touche M en match (toutes dispositions), persistée via onMuteChange ; ignorée dans un champ, en répétition, avec Ctrl ou si la touche est réaffectée", async () => {
+test("sourdine globale + action « couper le son » en match (M par défaut, toutes dispositions), persistée via onMuteChange ; ignorée dans un champ, en répétition, avec Ctrl, si sa touche sert une action du jeu ; réaffectable (I6)", async () => {
   const { eng, win } = await unlocked();
   const seen = [];
   eng.onMuteChange(m => seen.push(m));
   win.dispatch("keydown", { key: "m", code: "KeyM" });
   assert.equal(eng.muted, false, "hors match : pas de raccourci");
-  const sfx = createSfx(eng);
+  const view = matchFeed(eng);
   const e = win.dispatch("keydown", { key: "m", code: "KeyM" });
   assert.equal(eng.muted, true); assert.equal(e.defaultPrevented, true);
   assert.equal(eng.debug().targets.master, 0);
@@ -107,15 +109,28 @@ test("sourdine globale + touche M en match (toutes dispositions), persistée via
   win.dispatch("keydown", { key: "m", code: "KeyM", target: { tagName: "INPUT" } });
   win.dispatch("keydown", { key: ",", code: "KeyM" }); // AZERTY : KeyM produit « , »
   assert.equal(eng.muted, false);
-  eng.applySettings({ controls: { keys: { pass: ["KeyM"] } } });
+  eng.applySettings({ controls: { layout: "qwerty", keys: { pass: ["KeyM"] } } });
   win.dispatch("keydown", { key: "m", code: "KeyM" });
   assert.equal(eng.muted, false, "touche réaffectée à une action : l'action garde la priorité");
   assert.deepEqual(seen, [true, false]);
+  // action réaffectée par le joueur : la position physique choisie, plus la lettre M
+  eng.applySettings({ controls: { layout: "qwerty", keys: { mute: ["KeyK"] } } });
+  assert.deepEqual(eng.debug().muteKey, { custom: true, codes: ["KeyK"] });
+  win.dispatch("keydown", { key: "m", code: "KeyM" });
+  assert.equal(eng.muted, false, "M ne coupe plus le son");
+  win.dispatch("keydown", { key: "k", code: "KeyK" });
+  assert.equal(eng.muted, true, "la touche affectée le coupe");
+  win.dispatch("keydown", { key: "x", code: "KeyK" }); // même position, autre disposition : la position compte
+  assert.equal(eng.muted, false);
+  eng.applySettings({ controls: { keys: { mute: [] } } });
+  win.dispatch("keydown", { key: "m", code: "KeyM" }); win.dispatch("keydown", { key: "k", code: "KeyK" });
+  assert.equal(eng.muted, false, "action sans touche : aucun raccourci");
+  assert.deepEqual(seen, [true, false, true, false]);
   // réglage persistant appliqué sans renvoyer d'événement (pas de boucle avec la session)
   eng.applySettings({ muted: true });
-  assert.equal(eng.muted, true); assert.deepEqual(seen, [true, false]);
+  assert.equal(eng.muted, true); assert.deepEqual(seen, [true, false, true, false]);
   eng.applySettings({});
-  sfx.dispose();
+  view.dispose();
   win.dispatch("keydown", { key: "m", code: "KeyM" });
   assert.equal(eng.muted, false, "raccourci retiré quand la dernière vue de match disparaît");
 });
@@ -204,35 +219,42 @@ test("panoramique stéréo depuis la position (x, z) et la pose de l'auditeur", 
 
 test("B2 : un coup de sifflet demandé avant le déverrouillage joue au premier geste (sauf s'il est trop ancien)", async () => {
   const { eng, win, clock, ctx } = setup();
-  const sfx = createSfx(eng);
-  sfx.whistle("start");
+  const kickoff = a => { a.frame(playFrame(1, 0.1, "kickoff")); a.frame(playFrame(2, 0.1)); }; // kickoff → play (B2)
+  kickoff(createMatchAudio({ engine: eng }));
   assert.equal(FakeAudioContext.instances.length, 0, "aucun contexte avant un geste");
   win.dispatch("pointerdown");
   await flush();
   const whistles = () => ctx().nodes.filter(n => n.kind === "osc" && n.frequency.value > 2800 && n.frequency.value < 3100).length;
   assert.equal(whistles(), 1, "le sifflet du coup d'envoi a joué");
-  const s2 = setup(); const sfx2 = createSfx(s2.eng);
-  sfx2.whistle("start"); s2.clock.advance(3000);
+  const s2 = setup();
+  kickoff(createMatchAudio({ engine: s2.eng })); s2.clock.advance(3000);
   s2.win.dispatch("keydown", { key: "a", code: "KeyA" }); await flush();
   assert.equal(s2.ctx().nodes.filter(n => n.kind === "osc" && n.frequency.value > 2800 && n.frequency.value < 3100).length, 0);
   void clock;
 });
 
-test("B1 (atténué dès la vague 1) : la vue 3D et la vue Manager déclenchent le même but → un seul klaxon, une seule clameur", async () => {
-  const { eng, ctx } = await unlocked();
-  const view3d = createSfx(eng), matchView = createSfx(eng);
-  view3d.crowd(0.4); matchView.crowd(0.4);
+test("B1 : un seul son pour le Manager 3D — la page et la vue 3D livrent le même but au MÊME son de match → un klaxon, une foule ; et même deux chaînes restent bornées par le moteur", async () => {
+  const { eng, ctx, clock } = await unlocked();
+  const page = matchFeed(eng);                      // MatchView : crée le son du match ; la vue 3D le reçoit (options.audio)
+  page.play(0.4);
   const saws = () => ctx().count("osc", n => n.type === "sawtooth");
   const before = saws();
-  view3d.goal(); matchView.goal();
-  assert.equal(saws() - before, 8, "2 klaxons × 4 oscillateurs, pas 16");
-  assert.equal(eng.debug().owners, 2);
-  view3d.save(); matchView.save();
-  view3d.tackle(); matchView.tackle();
+  const goal = { id: 40, type: "GOAL", slot: 2, team: 0 };
+  page.audio.event(goal); page.audio.event({ ...goal, t: 12.3, ts: 2 }); // brut (vue 2D) + copie retimée (adaptateur 3D)
+  assert.equal(saws() - before, 8, "un klaxon (2 coups × 4 oscillateurs), pas 16");
+  assert.equal(eng.debug().owners, 1, "un seul propriétaire de la foule");
+  assert.equal(page.audio.debug().dup, 1);
+  // deux chaînes (comme en vague 1 : son de la page + son de la vue) : la limitation du moteur absorbe encore le doublon
+  const other = matchFeed(eng);
+  clock.advance(5000);
+  const b2 = saws();
+  page.audio.event({ id: 41, type: "GOAL", slot: 7, team: 1 }); other.audio.event({ id: 41, type: "GOAL", slot: 7, team: 1 });
+  assert.equal(saws() - b2, 8, "un seul klaxon");
   const sines = () => ctx().count("osc", n => n.type === "sine");
   const sBefore = sines();
-  view3d.kick(0.9); matchView.kick(0.9);
+  page.audio.event({ id: 42, type: "SHOT", slot: 2, power: 27 }); other.audio.event({ id: 42, type: "SHOT", slot: 2, power: 27 });
   assert.equal(sines() - sBefore, 1, "un seul tir (un seul corps de frappe)");
+  other.dispose(); page.dispose();
 });
 
 test("B15 : si le graphe échoue après la création du contexte, celui-ci est fermé (pas de fuite) et un geste suivant réessaie", async () => {
@@ -301,8 +323,8 @@ test("métadonnées des voix : chaque id a une voix et inversement ; familles de
 
 test("foule : la première vue de match la réveille (lits de bruit rose/brun 8 s), la fin la ramène à un murmure (B5), quitter le match l'éteint", async () => {
   const { eng, timers, clock, ctx } = await unlocked();
-  const sfx = createSfx(eng);
-  sfx.crowd(0.3);
+  const sfx = matchFeed(eng);
+  sfx.play(0.3);
   assert.equal(timers.active, 1, "directeur cadencé");
   assert.equal(eng.debug().beds, true);
   const bufs = eng.debug().buffers;
@@ -310,11 +332,11 @@ test("foule : la première vue de match la réveille (lits de bruit rose/brun 8 
   const loops = ctx().nodes.filter(n => n.kind === "src" && n.loop && n.buffer?.duration === 8);
   assert.equal(loops.length, 3, "deux lectures de bruit rose + une de bruit brun");
   assert.ok(new Set(loops.map(n => n.playbackRate.value)).size >= 2, "vitesses différentes : pas de périodicité commune");
-  for (let i = 0; i < 20; i++) { clock.advance(250); sfx.crowd(0.8); timers.fire(); }
+  for (let i = 0; i < 20; i++) { clock.advance(250); sfx.play(0.8); timers.fire(); }
   const bedGain = eng.debug().graph && ctx().nodes.find(n => n.kind === "gain" && n.outputs.includes(eng.debug().graph.bus.crowd) && n.gain.events.some(e => e[0] === "target"));
   assert.ok(bedGain, "niveau des lits piloté");
   eng.crowd.end();
-  for (let i = 0; i < 8; i++) { clock.advance(250); sfx.crowd(0.8); timers.fire(); }
+  for (let i = 0; i < 8; i++) { clock.advance(250); sfx.play(0.8); timers.fire(); }
   assert.equal(eng.crowd.state.ended, true, "les mises à jour de l'écran de fin sont ignorées");
   sfx.dispose();
   assert.equal(eng.debug().owners, 0);
@@ -322,23 +344,24 @@ test("foule : la première vue de match la réveille (lits de bruit rose/brun 8 
   assert.equal(eng.debug().beds, false);
   assert.ok(loops.every(n => n.stoppedAt != null), "sources des lits arrêtées après le fondu");
   // nouveau match : la foule repart
-  const next = createSfx(eng);
-  next.crowd(0.3);
+  const next = matchFeed(eng);
+  next.play(0.3);
   assert.equal(eng.crowd.state.ended, false);
   assert.equal(eng.debug().beds, true);
-  assert.equal(intensityToTension(0.3), (0.3 - 0.28) / 0.5);
+  assert.ok(Math.abs(eng.crowd.state.target - 0.3) < 1e-9, "tension tirée de l'image (distance au but attaqué)");
+  next.dispose();
 });
 
-test("réactions de la foule par la façade : tir dangereux → montée ; but → clameur ; faute → huées", async () => {
+test("réactions de la foule par le son du match : tir dangereux → montée ; but → clameur ; faute → huées", async () => {
   const { eng, ctx, clock } = await unlocked();
-  const sfx = createSfx(eng);
-  sfx.crowd(0.5);
+  const sfx = matchFeed(eng);
+  sfx.play(0.5);
   const pinkNoise = () => ctx().nodes.filter(n => n.kind === "src" && n.buffer === ctx().nodes.find(m => m.kind === "src" && m.buffer?.numberOfChannels === 2 && m.buffer?.duration === 8)?.buffer).length;
   const before = pinkNoise();
-  sfx.kick(0.9);
+  sfx.audio.event({ id: 1, type: "SHOT", slot: 0, power: 27, onTarget: true });
   assert.ok(pinkNoise() > before, "montée d'anticipation (bruit rose formanté)");
   clock.advance(5000);
-  sfx.goal({ team: 1 });
+  sfx.audio.event({ id: 2, type: "GOAL", slot: 6, team: 1 });
   assert.equal(eng.crowd.state.pendingShot, false);
   clock.advance(5000);
   const r = eng.crowd.react("foul", { team: 0 });
@@ -351,20 +374,20 @@ test("réactions de la foule par la façade : tir dangereux → montée ; but �
 // lits au niveau du jeu, chants / claps / tambour toutes les 40-90 s sous l'écran de fin.
 test("B5 : page de match montée sur l'écran de fin — la vue qui réclame ensuite la foule ne relance PAS le match ; murmure puis silence ; revanche → la foule repart", async () => {
   const { eng, timers, clock } = await unlocked();
-  const sfx = createSfx(eng);              // createArenaView : façade (réclame la foule à sa 1re image)
+  const sfx = matchFeed(eng);              // createArenaView : son du match (réclame la foule à sa création)
   const page = crowdSession(eng);          // useMatchCrowd au montage de la page
   page.setEnded(true);                     // room.phase === "ended" dès le montage
   assert.equal(eng.crowd.state.ended, true);
   const recent = () => eng.debug().recentCrowd.map(x => x[0]);
   const n0 = recent().length;
-  for (let i = 0; i < 40; i++) { clock.advance(250); sfx.crowd(0.7); timers.fire(); } // 10 s d'écran de fin
-  assert.equal(eng.crowd.state.ended, true, "la façade ne relance pas le match");
+  for (let i = 0; i < 40; i++) { clock.advance(250); sfx.play(0.7); timers.fire(); } // 10 s d'écran de fin
+  assert.equal(eng.crowd.state.ended, true, "la vue ne relance pas le match");
   assert.equal(eng.debug().beds, true, "murmure pendant la traîne");
   // vue 3D ouverte au rapport (Manager) ou deuxième vue : nouvelle réclamation, toujours fini
-  const other = createSfx(eng);
-  other.crowd(0.8);
+  const other = matchFeed(eng);
+  other.play(0.8);
   assert.equal(eng.crowd.state.ended, true, "un nouveau propriétaire ne relance pas non plus");
-  for (let i = 0; i < 400; i++) { clock.advance(250); sfx.crowd(0.7); other.crowd(0.7); timers.fire(); } // 100 s de plus
+  for (let i = 0; i < 400; i++) { clock.advance(250); sfx.play(0.7); other.play(0.7); timers.fire(); } // 100 s de plus
   const d = eng.debug();
   assert.equal(d.crowd.ended, true);
   assert.equal(d.beds, false, "après la traîne et le fondu : lits arrêtés (silence sous l'écran de fin)");
@@ -374,7 +397,7 @@ test("B5 : page de match montée sur l'écran de fin — la vue qui réclame ens
   // revanche dans la même page : la foule repart
   page.setEnded(false);
   assert.equal(eng.crowd.state.ended, false);
-  for (let i = 0; i < 8; i++) { clock.advance(250); sfx.crowd(0.7); timers.fire(); }
+  for (let i = 0; i < 8; i++) { clock.advance(250); sfx.play(0.7); timers.fire(); }
   assert.equal(eng.debug().beds, true);
   assert.equal(eng.crowd.state.phase, "play");
   // page quittée : plus aucun propriétaire, foule éteinte ; le match suivant repart normalement
@@ -391,14 +414,14 @@ test("B5 : fin de match normale (vue déjà là) — applaudissements, murmure ~
   const { eng, timers, clock, ctx } = await unlocked();
   const page = crowdSession(eng);
   page.setEnded(false);
-  const sfx = createSfx(eng);
-  for (let i = 0; i < 20; i++) { clock.advance(250); sfx.crowd(0.6); timers.fire(); }
+  const sfx = matchFeed(eng);
+  for (let i = 0; i < 20; i++) { clock.advance(250); sfx.play(0.6); timers.fire(); }
   const loops = ctx().nodes.filter(n => n.kind === "src" && n.loop && n.buffer?.duration === 8);
   assert.equal(loops.length, 3);
   page.setEnded(true);
-  for (let i = 0; i < 40; i++) { clock.advance(250); sfx.crowd(0.6); timers.fire(); }
+  for (let i = 0; i < 40; i++) { clock.advance(250); sfx.play(0.6); timers.fire(); }
   assert.equal(eng.debug().beds, true, "murmure pendant la traîne (10 s)");
-  for (let i = 0; i < 40; i++) { clock.advance(250); sfx.crowd(0.6); timers.fire(); }
+  for (let i = 0; i < 40; i++) { clock.advance(250); sfx.play(0.6); timers.fire(); }
   assert.equal(eng.debug().beds, false, "20 s après : lits arrêtés");
   assert.ok(loops.every(n => n.stoppedAt != null), "sources des lits arrêtées");
   assert.equal(eng.debug().owners, 2, "la page reste ouverte (écran de fin)");

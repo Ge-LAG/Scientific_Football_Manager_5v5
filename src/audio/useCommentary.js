@@ -1,8 +1,9 @@
 // Commentaire d'un match côté React (W-041 A4 / W-059) : branche les événements et l'état du HUD d'une vue de
-// match sur le canal vocal unique, et expose le sous-titre courant. Utilisé par l'Arène (ArenaGame.jsx) ; le
-// Manager l'utilisera en vague 2 avec la même forme (événements du moteur unique).
+// match sur le canal vocal unique, et expose le sous-titre courant. Utilisé par l'Arène (ArenaGame.jsx) et le
+// Manager (MatchView.jsx) avec la même forme (événements du moteur unique). onBubble(slot, text, ms) : bulle de la
+// réplique (vue 3D : showBubble) ; onLip(slot, strength) : impulsion de parole par mot (vue 3D : lipPulse).
 //
-//   const comm = useMatchCommentary({ t, lang, paused, getSlots: () => slots, teams, onBubble });
+//   const comm = useMatchCommentary({ t, lang, paused, getSlots: () => slots, teams, onBubble, onLip });
 //   comm.event(ev) ; comm.hud(h) ; <Subtitles sub={comm.subtitle} label={t("comm.region")} />
 //
 // Module LÉGER : aucun import statique du canal vocal ni du moteur (MatchView.jsx est dans le paquet initial) ; la
@@ -14,10 +15,10 @@ import { getPlayer } from "../../shared/data/content.js";
 
 export const PENDING_MAX = 16;
 
-// Liaison sans React (testée sous Node). live() → { t, lang, getSlots, teams, onBubble }, relu à chaque appel.
+// Liaison sans React (testée sous Node). live() → { t, lang, getSlots, teams, onBubble, onLip }, relu à chaque appel.
 // env : { load, loaded } (loader.js par défaut), onSubtitle(sub)
 export function bindMatchCommentary(live, { load = loadAudio, loaded = audioLoaded, onSubtitle } = {}) {
-  let m = null, dead = false, paused = false, lastHud = null, offS = null, offB = null;
+  let m = null, dead = false, paused = false, lastHud = null, offS = null, offB = null, offL = null;
   let q = [];
   const L = () => (typeof live === "function" ? live() || {} : {});
   const slotOf = s => (typeof L().getSlots === "function" ? L().getSlots()?.[s] : null);
@@ -35,6 +36,7 @@ export function bindMatchCommentary(live, { load = loadAudio, loaded = audioLoad
     m.setPaused(paused);
     offS = ch.onSubtitle(s => { try { onSubtitle?.(s); } catch { /* rien */ } });
     offB = ch.onBubble((slot, text, ms) => { try { L().onBubble?.(slot, text, ms); } catch { /* rien */ } });
+    offL = typeof ch.onLip === "function" ? ch.onLip((slot, w) => { try { L().onLip?.(slot, w); } catch { /* rien */ } }) : null;
     if (lastHud) m.hud(lastHud);
     for (const ev of q.splice(0)) m.event(ev);
     lastHud = null;
@@ -51,17 +53,17 @@ export function bindMatchCommentary(live, { load = loadAudio, loaded = audioLoad
     dispose() {
       if (dead) return;
       dead = true; q = []; lastHud = null;
-      try { offS?.(); offB?.(); } catch { /* rien */ }
+      try { offS?.(); offB?.(); offL?.(); } catch { /* rien */ }
       if (m) m.dispose();
       m = null;
     },
   };
 }
 
-export function useMatchCommentary({ t, lang, paused = false, getSlots, teams, onBubble }) {
+export function useMatchCommentary({ t, lang, paused = false, getSlots, teams, onBubble, onLip }) {
   const [subtitle, setSubtitle] = useState(null);
   const live = useRef({});
-  live.current = { t, lang, getSlots, teams, onBubble };
+  live.current = { t, lang, getSlots, teams, onBubble, onLip };
   const bindRef = useRef(null);
   useEffect(() => {
     const b = bindMatchCommentary(() => live.current, { onSubtitle: setSubtitle });

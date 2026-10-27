@@ -9,6 +9,7 @@ import { ManagerEngine, TICKS_PER_SEC } from "../shared/manager/engine.js";
 import { evaluate, applyMatch, dailyFor } from "../shared/challenges.js";
 import { getPowerUp } from "../shared/data/content.js";
 import { ManagerRoom, STEP_MS } from "../shared/rooms/managerRoom.js";
+import { REPLAY, goalReplay } from "../src/three/render/matchMoments.js";
 
 const A = { name: "Alpha", colors: ["#00F0FF", "#0A0A12"], lineup: ["djilani", "lucien", "thibault", "joffrey", "loic"], bench: ["mederic"], formation: "2-2", strategy: "equilibre", looks: { loic: { outfit: "rockstar" } }, loadouts: { loic: ["pu_physique_meca_vecteur", "pu_physique_meca_newton"] } };
 const B = { name: "Beta", colors: ["#FF00E5", "#0A0A12"], lineup: ["patrice", "roland", "theo", "aurelien", "yacine"], bench: [], formation: "2-2", strategy: "equilibre", bot: "nobel" };
@@ -33,15 +34,17 @@ test("adaptateur 3D : horloge de présentation = temps de jeu / vitesse ; évén
   }
 });
 
-// Ralenti d'un but dans la vue 3D d'un match Manager regardé (étape 6) : la vue (arenaView.js, REPLAY) rejoue
-// [t − 2,8/ts ; t + 0,3/ts] du temps de PRÉSENTATION à 0,65/ts, ts étant porté par l'événement converti. Sans ce
-// ts, à ×4 le « ralenti » montrait 11,2 s de jeu en accéléré (×2,4). Le temps de présentation est l'horloge de
-// lecture de la salle (une tranche = 1/30 s), exacte même quand un intervalle de rattrapage (machine lente,
-// partie locale) mêle des tranches à ×4 et à ×1 : sans elle, le ralenti ne montrait que la dernière demi-seconde.
+// Ralenti d'un but dans la vue 3D d'un match Manager regardé : la vue (arenaView.js → matchMoments.goalReplay, la
+// MÊME fonction qu'ici) rejoue [t − before/ts ; t + after/ts] du temps de PRÉSENTATION à speed/ts, ts étant porté par
+// l'événement converti. Sans ce ts, à ×4 le « ralenti » montrait 4 fois plus de jeu en accéléré. Le temps de
+// présentation est l'horloge de lecture de la salle (une tranche = 1/30 s), exacte même quand un intervalle de
+// rattrapage (machine lente, partie locale) mêle des tranches à ×4 et à ×1 : sans elle, le ralenti ne montrait que la
+// dernière demi-seconde. L'animation du ralenti (jambes, ballon) suit le rythme de la tranche AFFICHÉE (snap.ts de
+// l'adaptateur × rate) : REPLAY.speed s de jeu par seconde réelle à toutes les vitesses (I5 ; avant, rate × échelle
+// courante = ×1 pendant la phase de but : 4 fois trop lent à ×4).
 // Chaîne réelle : salle à graine fixe (managers virtuels retirés : même déroulé à toutes les vitesses) → m.snap
 // → adaptateur ; intervalles de 33 ms (gap 1) ou retard de 9 intervalles à chaque appel (gap 9 : 6 tranches).
-test("ralenti d'un but : 2,8 s de jeu avant le but rejouées à 0,65 × le temps réel, à ×1, ×2 et ×4, même en rattrapage", () => {
-  const REPLAY = { before: 2.8, after: 0.3, speed: 0.65 };
+test("ralenti d'un but : même durée de jeu avant le but, même rythme (jeu et animation), à ×1, ×2 et ×4, même en rattrapage", () => {
   const H = { ...A, bench: ["mederic", "guillaume", "henry"], strategy: "attack" }, W = { ...B, bench: ["romain", "franck", "david"], strategy: "attack", bot: null };
   let goalGameT = null;
   for (const gap of [1, 9]) for (const speed of [1, 2, 4]) {
@@ -58,7 +61,7 @@ test("ralenti d'un but : 2,8 s de jeu avant le but rejouées à 0,65 × le temps
     for (let i = 0; i < 20000 && room.phase === "playing"; i++) {
       clk.now += STEP_MS * gap; room.pump();
       for (const m of snaps.splice(0)) {
-        const r = ad.convert(m.s, m.aev); conv.push([r.snap.t, m.s.arena.t, m.s.arena.ph, m.s.ts, !!goal]);
+        const r = ad.convert(m.s, m.aev); conv.push([r.snap.t, m.s.arena.t, m.s.arena.ph, m.s.ts, !!goal, r.snap.ts]);
         const g = r.events.find(e => e.type === "GOAL"); if (g && !goal) goal = { ev: g, t: m.aev.find(e => e.type === "GOAL").t };
       }
       if (goal && conv.at(-1)[2] !== "goal") break;
@@ -70,13 +73,17 @@ test("ralenti d'un but : 2,8 s de jeu avant le but rejouées à 0,65 × le temps
     const after = conv.filter(c => c[4] && c[2] === "goal");
     assert.ok(after.length >= 3 && after.every(c => c[3] === 1), tag + " : phase de but à ×1");
     // règle de la vue, puis retour au temps de jeu (interpolation linéaire entre instantanés)
-    const k = goal.ev.ts > 1 ? goal.ev.ts : 1;
-    const start = goal.ev.t - REPLAY.before / k, end = goal.ev.t + REPLAY.after / k, rate = REPLAY.speed / k;
+    const { start, end, rate, k, gameRate } = goalReplay(goal.ev, goal.ev.t, 0);
+    assert.equal(k, speed); assert.equal(gameRate, REPLAY.speed);
     const game = pt => { for (let i = 1; i < conv.length; i++) if (conv[i][0] >= pt) { const [p0, g0] = conv[i - 1], [p1, g1] = conv[i]; return p1 > p0 ? g0 + (pt - p0) / (p1 - p0) * (g1 - g0) : g1; } return conv.at(-1)[1]; };
     const before = goal.t - game(start), real = (end - start) / rate, toGoal = (goal.ev.t - start) / rate;
-    assert.ok(Math.abs(before - 2.8) < 0.15, `${tag} : ${before.toFixed(2)} s de jeu avant le but`);
-    assert.ok(Math.abs(real - 4.77) < 0.05, `${tag} : durée réelle ${real.toFixed(2)} s`);
-    assert.ok(Math.abs(before / toGoal - 0.65) < 0.04, `${tag} : ${(before / toGoal).toFixed(2)} s de jeu par seconde réelle (ralenti)`);
+    assert.ok(Math.abs(before - REPLAY.before) < 0.15, `${tag} : ${before.toFixed(2)} s de jeu avant le but`);
+    assert.ok(Math.abs(real - (REPLAY.before + REPLAY.after) / REPLAY.speed) < 0.05, `${tag} : durée réelle ${real.toFixed(2)} s`);
+    assert.ok(Math.abs(before / toGoal - REPLAY.speed) < 0.04, `${tag} : ${(before / toGoal).toFixed(2)} s de jeu par seconde réelle (ralenti)`);
+    // rythme de l'animation au ralenti : tranches affichées pendant la fenêtre (avant le but) lues à `speed` par l'adaptateur
+    const shown = conv.filter(c => c[0] > start + 0.02 && c[0] <= goal.ev.t && !c[4]);
+    assert.ok(shown.length >= 1, tag + " : instantanés dans la fenêtre du ralenti");
+    for (const c of shown) assert.ok(Math.abs(rate * c[5] - REPLAY.speed) < 0.02, `${tag} : animation ${(rate * c[5]).toFixed(2)} s de jeu par seconde réelle`);
     room.close();
   }
 });

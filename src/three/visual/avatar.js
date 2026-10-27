@@ -380,6 +380,8 @@ export function createAvatar(player, {
     for (const m of aura.mats) m.color.set(col);
   }
   function setLabelVisible(v) { if (label) label.visible = !!v; }
+  // synchronisation labiale (I2) : impulsion de parole sur les os de la bouche (mouthO / mouthS), voir anim.talk
+  function mouthPulse(strength = 1) { anim.talk(strength); }
   // préchauffage (B6) : aura de power-up et étoiles d'étourdissement construites d'avance, masquées (leurs programmes
   // de shaders sont alors compilés au chargement, pas au premier power-up ni au premier joueur étourdi)
   function warmExtras() {
@@ -410,7 +412,10 @@ export function createAvatar(player, {
   return {
     group: root, player, height,
     setState, setKeeper, setHighlight, setPowerUp, setLabelVisible, dispose,
-    setAppearance, setLookAt, setTeamColors, setQuality, warmExtras,
+    setAppearance, setLookAt, setTeamColors, setQuality, warmExtras, mouthPulse,
+    /** bouche affichée : « O » ouverte, « S » étirée, « N » neutre (diagnostic de la synchronisation labiale) */
+    get mouth() { return bones[B.mouthO].scale.y > 0.01 ? "O" : bones[B.mouthS].scale.y > 0.01 ? "S" : "N"; },
+    get talking() { return anim.talking; },
     get quality() { return curQ; },
     /** phase de la foulée et poids de la conduite de balle (synchronisation du ballon chorégraphié) */
     get gaitPhase() { return anim.gaitPhase; },

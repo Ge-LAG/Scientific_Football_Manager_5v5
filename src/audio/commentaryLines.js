@@ -12,7 +12,6 @@
 
 import { narrText, narrKey, getPlayer } from "../../shared/data/content.js";
 import { NARRATION_DOMAINE_FR, NARRATION_DEFAULT_FR } from "../../shared/data/narration.fr.js";
-import { NARRATION_DOMAINE_EN, NARRATION_DEFAULT_EN } from "../../shared/data/narration.en.js";
 import { PRIO, keyOf } from "./commentary.js";
 
 export const LATE_GOAL_S = 15;   // but dans les 15 dernières secondes de la seconde période
@@ -96,19 +95,4 @@ function goalContext(ev, ctx, name) {
   if (me === them) return t("comm.ctx.equalizer", { score: fmtScore(me, them) });
   if (me === them + 1) return t("comm.ctx.lead", { team: nm(ctx.teamName?.(ev.team)), score: fmtScore(me, them) });
   return "";
-}
-
-// ── Façade historique (voice.js → speak) : reconnaître une ligne de but pour lui donner la priorité ──
-let goalRes = null;
-const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-export function isGoalLine(text) {
-  if (typeof text !== "string" || !text) return false;
-  if (!goalRes) {
-    goalRes = [];
-    for (const [dom, def] of [[NARRATION_DOMAINE_FR, NARRATION_DEFAULT_FR], [NARRATION_DOMAINE_EN, NARRATION_DEFAULT_EN]]) {
-      const lines = [...Object.values(dom).flatMap(d => d.but_marque || []), ...(def.but_marque || [])];
-      for (const l of lines) goalRes.push(new RegExp("^" + esc(l).replace(/\\\{joueur\\\}|\{joueur\}/g, ".*?")));
-    }
-  }
-  return goalRes.some(re => re.test(text));
 }

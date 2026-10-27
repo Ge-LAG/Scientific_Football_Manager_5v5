@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createAudioEngine, UI_KINDS, MUSIC_START_DELAY_MS } from "../src/audio/engine.js";
-import { createSfx } from "../src/audio/sfx.js";
+import { matchFeed } from "./match-feed.js";
 import { SAMPLES, STINGERS } from "../src/audio/manifest.js";
 import { LOOP_FILE, PAD_PERIOD_MS, PAUSE_AFTER_MS, DUCK_LEVEL, DUCK_MS } from "../src/audio/music.js";
 import { dbToGain, REDUCED_DB } from "../src/audio/mix.js";
@@ -45,8 +45,8 @@ test("menus : après le 1er geste, la boucle est diffusée (preload none, en bou
 test("une vue de match fait taire la boucle (fondu puis pause) ; la quitter la relance", async () => {
   const s = await unlocked();
   const el = s.loopEl();
-  const sfx = createSfx(s.eng);
-  sfx.crowd(0.3);
+  const sfx = matchFeed(s.eng);
+  sfx.play(0.3);
   assert.equal(s.eng.music.state.scene, "match");
   assert.equal(lastTarget(el), 0, "fondu sortant");
   assert.equal(el.paused, false, "pas de coupure sèche");

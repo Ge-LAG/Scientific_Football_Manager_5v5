@@ -10,8 +10,10 @@
 // mémoire résidente ≤ 25 Mo, chant + frappe simultanés, sous-titres (aria-live, fil d'actions annoncé, jamais sur la mini-carte à
 // 1024 et 760 px), menu pause (étouffement, touche M persistée + 🔇), crête au volume général maximal (écrêteur doux),
 // onglet masqué (contexte suspendu), fin de match (un seul applaudissement, jingle, murmure puis silence), sortie (foule
-// libérée) ; échantillons retenus (St. Pauli) absents du build et jamais téléchargés ; pages HTML (ETag du corps, pas de plage) ; Manager :
-// façade différée, foule « en jeu », silence de la foule sur l'écran de rapport. Aucune erreur de console.
+// libérée) ; échantillons retenus (St. Pauli) absents du build et jamais téléchargés ; pages HTML (ETag du corps, pas de plage) ; Manager
+// (intégration vague 2) : vue 3D ouverte, UN son de match (owners === 1, la vue joue celui de la page), un klaxon par
+// but, coups d'envoi / mi-temps / fin sifflés, sous-titres dans le cadre du terrain, foule finie puis silencieuse sur
+// le rapport, tout rendu en quittant. Aucune erreur de console.
 // Sortie : <dossier>/smoke-audio.txt et captures JPEG (< 200 Ko).
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, rmSync } from "node:fs";
@@ -76,7 +78,9 @@ await step("server: mp3 MIME + ranges (206, suffix, 416) + 304 + If-Range (weak 
   const spa = await fetch(`${BASE}/arena`); const spaBody = await spa.text();
   const bad = await fetch(`${BASE}/%E0%A4%A`); await bad.text();
   const html = await fetch(`${BASE}/`, { headers: { Range: "bytes=0-9" } }); const htmlBody = Buffer.from(await html.arrayBuffer());
-  const html304 = await fetch(`${BASE}/arena`, { headers: { "If-None-Match": html.headers.get("etag") } }); await html304.arrayBuffer();
+  // HTML compressé à la volée (W-064) : chaque codage a son ETag (« -gzip », « -br ») ; la page reçue ci-dessus est la
+  // variante non compressée (plage demandée) — revalidée en demandant cette même variante
+  const html304 = await fetch(`${BASE}/arena`, { headers: { "If-None-Match": html.headers.get("etag"), "Accept-Encoding": "identity" } }); await html304.arrayBuffer();
   const o = { type: full.headers.get("content-type"), ranges: full.headers.get("accept-ranges"), cache: full.headers.get("cache-control"), r206: r206.status, range: r206.headers.get("content-range"), suffix: suf.status, r416: r416.status, r304: r304.status, ifRangeWeak: irWeak.status, ifRangeDate: [irDate.status, bDate.length], missing: [miss.status, miss.headers.get("content-type")], spa: [spa.status, /<div id="root">/.test(spaBody)], badUri: bad.status, html: [html.status, html.headers.get("accept-ranges"), Number(html.headers.get("content-length")) === htmlBody.length, /^"/.test(html.headers.get("etag") || ""), html304.status] };
   const ok = full.status === 200 && o.type === "audio/mpeg" && o.ranges === "bytes" && /immutable/.test(o.cache) && o.r206 === 206 && o.range === `bytes 0-1023/${buf.length}` && b206.equals(buf.subarray(0, 1024))
     && o.suffix === 206 && o.r416 === 416 && o.r304 === 304 && o.ifRangeWeak === 200 && o.ifRangeDate[0] === 206 && o.ifRangeDate[1] === 10 && o.missing[0] === 404 && /^text\/plain/.test(o.missing[1]) && o.spa[0] === 200 && o.spa[1] && o.badUri === 400
@@ -285,14 +289,20 @@ await step("end of match (forced through window.__llLocal): ONE applause (final 
   // ses propres applaudissements différés, 3,2 s après la clameur — run du 20/10 : roar puis 2 applaudissements)
   const t0 = await evaluate(`(() => { const s = (${localRoom}).sim; Object.assign(s.ball, { owner: -1, x: 0, z: 0, y: 0.11, vx: 0, vy: 0, vz: 0 }); s.half = 2; s.playClock = s.halfSeconds * 2 - 0.5; return Math.round(performance.now()); })()`);
   await waitFor(`!!document.querySelector(".hud-menu") && ${has("rejouer", "revanche", "retour au menu")}`, 60000);
-  await sleep(3500);
+  // murmure relevé 3,5 s RÉELLES après l'écran de fin et avant la capture : la foule murmure 12 s en temps réel après le
+  // coup de sifflet (crowdLogic TIMING.endTail), quelle que soit la vitesse de rendu ; ni SMOKE_SLOW (×2 → 7 s) ni une
+  // capture lente sous rendu logiciel chargé (jusqu'à 5 s, run du 20/10 : murmure manqué) ne doivent décaler le relevé
+  await tick(3500);
+  const murmur = await evaluate(`window.__llAudio.debug().beds`);
   const r = await evaluate(`({ crowd: window.__llAudio.debug().recentCrowd.filter(([, t]) => t >= ${t0}), ended: window.__llAudio.crowd.state.ended, stingers: window.__stingers })`);
   const applause = r.crowd.filter(([k]) => k === "applause").length;
   const kb = await shot("s6-arena-end");
-  const murmur = await evaluate(`window.__llAudio.debug().beds`);
   await waitFor(`!window.__llAudio.debug().beds`, 60000);
   const silentAfterS = Math.round((await evaluate(`performance.now()`) - t0) / 100) / 10;
-  const later = await evaluate(`window.__llAudio.debug().recentCrowd.filter(([, t]) => t >= ${t0}).map(([k]) => k)`);
+  // sous l'écran de fin = après le coup de sifflet final (applaudissements de crowd.end) ; avant, c'est encore du jeu (la
+  // foule connaît l'équipe qui attaque depuis l'intégration : un tambour de pression peut tomber dans la dernière demi-seconde)
+  const tEnd = (r.crowd.find(([k]) => k === "applause") || [null, t0])[1];
+  const later = await evaluate(`window.__llAudio.debug().recentCrowd.filter(([, t]) => t >= ${tEnd}).map(([k]) => k)`);
   const chants = later.filter(k => ["chant", "claps", "drum"].includes(k));
   if (applause !== 1 || !r.ended || !murmur || silentAfterS < 12 || chants.length || !["win", "lose", "draw"].includes(r.stingers[0]) || kb >= 200) throw new Error(JSON.stringify({ ...r, applause, murmur, silentAfterS, later, kb }));
   return JSON.stringify({ applause, crowdAfterEnd: later, murmurAt3s: murmur, bedsStoppedAfterS: silentAfterS, stingers: r.stingers, captureKB: kb });
@@ -306,20 +316,59 @@ await step("leave the match: crowd released, beds stopped, hotkey removed, evict
   return JSON.stringify(d);
 });
 
-await step("Manager (wave-1 call sites unchanged): createSfx façade claims the crowd in phase « play »; on the report screen the crowd falls silent (no permanent hiss)", async () => {
-  await evaluate(`location.hash = "#/manager"`); await waitFor(`!!document.querySelector("button")`, 20000); await sleep(300);
+await step("Manager (wave-2 integration, ONE match audio — B1): 3D view open → owners === 1 and the view plays the page's audio; one horn per goal; kickoff, half-time and final whistles; subtitles in the pitch frame (aria-live); report screen: crowd ended then silent, page keeps the match audio until it is left", async () => {
+  await evaluate(`location.hash = "#/manager"`); await waitFor(`!!document.querySelector("button")`); await sleep(300);
+  // compteur des sons demandés au moteur (klaxon, sifflets) et des sous-titres affichés dans le cadre du terrain
+  await evaluate(`(() => {
+    const a = window.__llAudio; window.__plays = [];
+    if (!a.__counted) { const o = a.play; a.play = (id, op) => { window.__plays.push([id, (op && op.kind) || null, Math.round(performance.now())]); return o(id, op); }; a.__counted = true; }
+    window.__subsSeen = [];
+    const mo = new MutationObserver(() => { const l = document.querySelector(".mv-pitch .ll-subs.in-pitch .ll-subs-line"); const t = l && l.textContent; if (t && window.__subsSeen.at(-1) !== t) window.__subsSeen.push(t); });
+    mo.observe(document.body, { subtree: true, childList: true, characterData: true });
+    // buts joués par la vue 3D (diagnostic : en retard ? au ralenti ?)
+    window.__goalFired = []; clearInterval(window.__goalPoll);
+    window.__goalPoll = setInterval(() => { for (const e of window.__ll3d?.events?.fired || []) if (e.type === "GOAL" && !e.replay && !window.__goalFired.some(x => x.t === e.t)) window.__goalFired.push({ t: e.t, rt: e.rt, late: e.late }); }, 300);
+  })()`);
   await click("×4"); await click("Courte"); await click("Lancer");
   await waitFor(has("Draft automatique"), 30000); await click("Draft automatique");
   await waitFor(has("Prêt, coup d'envoi"), 30000); await sleep(300); await click("Prêt, coup d'envoi");
-  await waitFor(has("Fil du match"), 30000); await sleep(4000);
-  const during = await evaluate(`(() => { const d = window.__llAudio.debug(); return { acs: window.__acs.length, owners: d.owners, beds: d.beds, phase: d.crowd.phase, hotkeys: d.hotkeys }; })()`);
+  await waitFor(has("Fil du match"), 30000);
+  // vue 2D d'abord (vue par défaut, sans instantané brut) : le son du match est déjà là — foule « en jeu », coup d'envoi sifflé
+  await waitFor(`window.__llAudio.debug().crowd.phase === "play" && window.__plays.some(p => p[0] === "whistle" && p[1] === "kickoff")`, 60000);
+  const view2d = await evaluate(`(() => { const d = window.__llAudio.debug(); return { owners: d.owners, beds: d.beds, phase: d.crowd.phase, attackTeam: d.crowd.attackTeam, listener: d.listener, kickoffs: window.__plays.filter(p => p[0] === "whistle" && p[1] === "kickoff").length, canvas3d: !!window.__ll3d }; })()`);
+  if (view2d.owners !== 1 || !view2d.beds || view2d.canvas3d) throw new Error("2D: " + JSON.stringify(view2d));
+  await click("Vue Stade 3D");
+  await waitFor(`!!window.__ll3d?.latest && !!window.__ll3d.audio`, 90000); await sleep(3000);
+  // deux buts marqués par la simulation de la salle locale (un par équipe), vue 3D ouverte : le compte « un klaxon par
+  // but » ne repose pas sur le hasard d'un match court (0-0 possible)
+  const mgr = `[...window.__llLocal.rooms.values()].find(r => r.mode === "manager")`;
+  const forced = [];
+  for (const team of [0, 1]) {
+    await waitFor(`(${mgr})?.engine?.sim.phase === "play" && !(${mgr}).paused`, 120000);
+    forced.push(await evaluate(`(() => { const s = (${mgr}).engine.sim; s.goal(${team}); return s.score.join("-"); })()`));
+    await waitFor(`(${mgr}).engine.sim.phase !== "goal"`, 90000);
+  }
+  const during = await evaluate(`(() => { const d = window.__llAudio.debug(), v = window.__ll3d.audio, s = document.querySelector(".ll-subs.in-pitch"); return { acs: window.__acs.length, owners: d.owners, hotkeys: d.hotkeys, beds: d.beds, phase: d.crowd.phase, viewOwnsAudio: v.owned, viewEvents: v.events, viewDup: v.dup, listener: d.listener, subsRegion: s ? { inPitchFrame: !!s.closest(".mv-pitch"), live: s.getAttribute("aria-live") } : null }; })()`);
+  // une ligne de commentaire (×4 : lignes majeures — but, arrêt, mi-temps…) affichée dans le cadre du terrain
+  await waitFor(`!!document.querySelector(".mv-pitch .ll-subs-line")`, 240000);
+  await evaluate(`document.querySelector(".mv-pitch").scrollIntoView({ block: "end" })`); await tick(250);
+  const subBox = await evaluate(`(() => { const l = document.querySelector(".mv-pitch .ll-subs-line"), f = document.querySelector(".mv-pitch"); if (!l) return null; const a = l.getBoundingClientRect(), b = f.getBoundingClientRect(); return { insidePitch: a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom, text: l.textContent }; })()`);
+  const kbSub = await shot("s7-manager-3d-subtitle");
   await waitFor(has("Score final", "Homme du match"), 400000);
   const t0 = Date.now();
   await waitFor(`!window.__llAudio.debug().beds`, 40000);
-  const report = await evaluate(`(() => { const d = window.__llAudio.debug(); return { owners: d.owners, beds: d.beds, ended: d.crowd.ended, music: d.music && d.music.scene }; })()`);
-  const kb = await shot("s6-manager-report");
-  if (during.acs !== 1 || during.owners < 1 || !during.beds || during.phase !== "play" || report.beds || kb >= 200) throw new Error(JSON.stringify({ during, report, kb }));
-  return JSON.stringify({ during, report: { ...report, silentAfterMs: Date.now() - t0 }, captureKB: kb });
+  const report = await evaluate(`(() => { const d = window.__llAudio.debug(); return { owners: d.owners, beds: d.beds, ended: d.crowd.ended, music: d.music && d.music.scene, score: [...document.querySelectorAll(".scoreboard .score")].map(e => +e.textContent), plays: window.__plays, subs: window.__subsSeen.slice(0, 6), goalFired: window.__goalFired }; })()`);
+  const kb = await shot("s7-manager-report");
+  const n = (id, kind) => report.plays.filter(p => p[0] === id && (kind === undefined || p[1] === kind)).length;
+  const goals = report.score.reduce((x, y) => x + y, 0);
+  const counts = { goals, goalFired3d: report.goalFired, horns: n("goal"), kickoffs: n("whistle", "kickoff"), halftime: n("whistle", "halftime"), end: n("whistle", "end"), fouls: n("whistle", "foul") };
+  await click("Accueil"); await sleep(1500);
+  const left = await evaluate(`(() => { const d = window.__llAudio.debug(); return { owners: d.owners, hotkeys: d.hotkeys, music: d.music && d.music.scene }; })()`);
+  const bad = during.acs !== 1 || during.owners !== 1 || during.viewOwnsAudio !== false || during.hotkeys !== 1 || !during.beds || !during.subsRegion?.inPitchFrame || during.subsRegion.live !== "polite" || (subBox && !subBox.insidePitch)
+    || goals < 2 || counts.horns !== goals || counts.kickoffs < 2 || counts.kickoffs > 2 + goals || counts.halftime !== 1 || counts.end !== 1
+    || report.owners !== 1 || report.beds || !report.ended || left.owners !== 0 || left.hotkeys !== 0 || kb >= 200 || kbSub >= 200;
+  if (bad) throw new Error(JSON.stringify({ subBox, forced, during, counts, report: { ...report, plays: undefined }, left, kb, kbSub }));
+  return JSON.stringify({ view2d, forced, during, subBox, counts, subtitles: report.subs, report: { owners: report.owners, ended: report.ended, beds: report.beds, music: report.music, silentAfterMs: Date.now() - t0 }, left, captureKB: [kbSub, kb] });
 });
 
 const errs = logs.filter(l => !/favicon|DevTools|GPU stall|swiftshader|WebGL|Automatic fallback/i.test(l));

@@ -3,8 +3,11 @@
 // Envoie les entrées du joueur via onInput et les demandes de changement de joueur via onSwitch.
 import * as THREE from "three";
 import { createStadium, createAvatar, createBall, createEffects } from "./visual/index.js";
-import { createAvatarOverlays } from "./visual/overlays.js";
-import { createSfx } from "../audio/sfx.js";
+import { createAvatarOverlays, createSpeechBubbles } from "./visual/overlays.js";
+import { PSS_BRAND } from "./visual/brandTextures.js";
+import { createBubbleMirror } from "../audio/bubbleMirror.js";
+import { brandTagline } from "../../shared/brand.js";
+import { createMatchAudio, eventAudioRoute, handoffEvents } from "../audio/matchAudio.js";
 import { createInput, composeAim } from "./input.js";
 import { controlsOf } from "./controls.js";
 import { createPuVisuals } from "./puVisuals.js";
@@ -19,7 +22,7 @@ import { choreoLocal, dribbleLocal, blendBall } from "./render/ballChoreo.js";
 import { goalReaction, joinRun, stoppageIdle, endReaction } from "./visual/avatar/celebrations.js";
 import { TRAIL_STYLES, classifyShot, classifyPass, shotContext } from "./render/trailStyle.js";
 import { createTurfMarks } from "./visual/turf.js";
-import { REPLAY, replayPlan, createFeedbackGate, createTouchTracker } from "./render/matchMoments.js";
+import { goalReplay, createFeedbackGate, createTouchTracker } from "./render/matchMoments.js";
 import { getPlayer, getPowerUp, defaultLoadout, withStats } from "../../shared/data/content.js";
 import { FIELD, GOAL_PAUSE, statOf, stepMovement } from "../../shared/action/sim.js";
 import { reducedFxOn } from "../ui/reducedFx.js";
@@ -29,11 +32,19 @@ import { createInputLink, inputBits, routeFrameEdges, inputDue } from "./inputLi
 import fr from "../i18n/fr.js";
 import en from "../i18n/en.js";
 
-// libellés de l'écran géant (langue de l'interface, français par défaut)
+// libellés de l'écran géant et du ruban LED (langue de l'interface, français par défaut) : écran de repos (slogan),
+// formules du ruban, bandeau « BUT ! » des LED
 function jumboLabels(lang) {
   const c = lang === "en" ? en : fr;
   const t = k => c[k] ?? fr[k] ?? k;
-  return { goal: t("arena.jumbo.goal"), replay: t("arena.replay"), halftime: t("mr.halftime").toUpperCase(), fullTime: t("mr.fullTime").toUpperCase(), live: t("arena.jumbo.live"), half: [t("arena.jumbo.half1"), t("arena.jumbo.half2")], ownGoal: t("arena.jumbo.ownGoal") };
+  return { goal: t("arena.jumbo.goal"), replay: t("arena.replay"), halftime: t("mr.halftime").toUpperCase(), fullTime: t("mr.fullTime").toUpperCase(), live: t("arena.jumbo.live"), half: [t("arena.jumbo.half1"), t("arena.jumbo.half2")], ownGoal: t("arena.jumbo.ownGoal"),
+    tagline: brandTagline(lang === "en" ? "en" : "fr"), led: [t("arena.led.goalDt"), t("arena.led.chem")] };
+}
+// répliques des joueurs (bulles) : libellé du journal accessible et ligne « Nom : « texte » » dans la langue
+export function bubbleTexts(lang) {
+  const c = lang === "en" ? en : fr;
+  const tpl = c["comm.bubble"] ?? fr["comm.bubble"];
+  return { label: c["comm.bubbles"] ?? fr["comm.bubbles"], line: (name, text) => tpl.split("{name}").join(name).split("{text}").join(text) };
 }
 // langue de l'interface : attribut lang du document (tenu à jour par le fournisseur i18n), sinon choix mémorisé
 const uiLang = () => {
@@ -67,16 +78,34 @@ export function createArenaView(container, options) {
   const pipeline = createPipeline(renderer, scene, camera, { quality });
   const overlay = createPerfOverlay(container);
   let jumboLang = (options.lang || settings.lang || uiLang()) === "en" ? "en" : "fr";
-  const stadium = createStadium(scene, { quality, homeColor: teams[0].color, awayColor: teams[1].color, renderer, labels: jumboLabels(jumboLang) });
+  // marque (I3) : logo Pro Scientific Soccer (src/ui/brandCanvas.js) sur l'écran géant, le ruban LED et le rond central ;
+  // remplaçable à chaud par setBrandDrawer
+  const stadium = createStadium(scene, { quality, homeColor: teams[0].color, awayColor: teams[1].color, renderer, labels: jumboLabels(jumboLang), brand: options.brand || PSS_BRAND });
   // libellés de l'écran géant : suivent un changement de langue en cours de session (le fournisseur i18n tient à jour
   // l'attribut lang du document ; setLang reste disponible pour un branchement explicite)
-  function setLang(l) { l = l === "en" ? "en" : "fr"; if (l === jumboLang) return; jumboLang = l; stadium.setLabels?.(jumboLabels(l)); }
+  function setLang(l) { l = l === "en" ? "en" : "fr"; if (l === jumboLang) return; jumboLang = l; stadium.setLabels?.(jumboLabels(l)); mirror?.setLabel(bubbleTexts(l).label); }
   const langObs = typeof MutationObserver !== "undefined" ? new MutationObserver(() => setLang(uiLang())) : null;
   langObs?.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   const effects = createEffects(scene, { quality });
   const ball = createBall({ quality }); scene.add(ball.mesh); scene.add(ball.trail);
   ball.setEnvMap?.(stadium.environment);
-  const sfx = createSfx(); sfx.setVolume(settings.volume ?? 0.7);
+  // son du match (W-058, intégration) : UN propriétaire par match — l'Arène crée le sien ; le Manager passe le sien
+  // (options.audio), qui reste à lui (B1 : une seule chaîne de sons). Événements joués au temps de rendu : les sons
+  // déduits des instantanés (passe, contrôle) attendent le délai d'interpolation et cèdent à une frappe arrivée entre-temps.
+  const ownsAudio = !options.audio;
+  const audio = options.audio || createMatchAudio({ teamOf: s => slots[s]?.team, cueDelayMs: interpDelay * 1000 });
+  let audioReplay = false;
+  // visibilité de la page : un événement joué en retard n'est encore entendu que si la page est restée visible pendant
+  // tout son retard (retour sur l'onglet : pas de salve des sons accumulés, matchAudio.js eventAudioRoute)
+  const pageHidden = () => typeof document !== "undefined" && document.hidden;
+  let shownAt = pageHidden() ? performance.now() : -Infinity;
+  const onVisibility = () => { if (!pageHidden()) shownAt = performance.now(); };
+  if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisibility);
+  const visibleFor = () => (pageHidden() ? 0 : (performance.now() - shownAt) / 1000);
+  // images réellement rendues : mise en route (compilation des shaders) et à-coups du rendu (rendu logiciel : le processus
+  // GPU peut retenir les images plusieurs secondes pendant que la page continue de recevoir les instantanés)
+  let framesDone = 0, lastFrameAt = -Infinity;
+  const AUDIO_STALL_MS = 400; // sans image depuis plus longtemps, la vue ne joue plus le son « à l'heure » (audioLive)
   const puVisuals = createPuVisuals(scene, effects);
   // qualité adaptative sur le temps de travail des images (B10) : on baisse vite, on remonte prudemment (jamais
   // au-dessus du choix du joueur) ; les avatars suivent (contour, ombre portée / ombre douce : B5)
@@ -141,6 +170,12 @@ export function createArenaView(container, options) {
   // de tous les joueurs dans un calque instancié partagé (2 appels de dessin au lieu de 2 par joueur, budget A6)
   const overlays = createAvatarOverlays({ max: Math.max(10, slots.length), blob: normLevel(quality) !== "high" && normLevel(quality) !== "ultra" });
   scene.add(overlays.group);
+  // répliques des joueurs (W-059 A3, I2) : bulle au-dessus de la tête (calque instancié : 1 appel de dessin quand une
+  // bulle est visible, aucun sinon) + journal accessible (lecteurs d'écran) dans le conteneur de la vue
+  const bubbles = createSpeechBubbles({ rows: 4 });
+  scene.add(bubbles.mesh);
+  const mirror = createBubbleMirror(container, { label: bubbleTexts(jumboLang).label });
+  const bubbleLog = []; // diagnostic : dernières bulles { slot, text, ms, w }
   // niveau courant appliqué aux avatars : contour masqué en « low », ombre portée en high / ultra, sinon ombre douce
   function applyAvatarQuality(level) {
     let blob = !avatars.length;
@@ -159,10 +194,16 @@ export function createArenaView(container, options) {
     return a;
   }
   function disposeAvatar(a) { scene.remove(a.group); dropTag(a); a.dispose(); }
+  const swapLog = []; // diagnostic : avatars reconstruits lors d'un remplacement (durée de la reconstruction)
+  const benchN = [4, 4]; // remplaçants assis sur chaque banc (setBench ; 4 par défaut)
   function syncAvatars(sl) {
     for (let i = 0; i < sl.length; i++) {
       const s = sl[i]; let a = avatars[i];
-      if (a && a.charId !== s.charId) { const pos = a.group.position.clone(), rot = a.group.rotation.y; disposeAvatar(a); a = avatars[i] = makeAvatar(s, i); a.group.position.copy(pos); a.group.rotation.y = rot; }
+      if (a && a.charId !== s.charId) { // remplacement (Manager) : seul ce poste est reconstruit, à la même place
+        const t0 = performance.now(), from = a.charId, pos = a.group.position.clone(), rot = a.group.rotation.y;
+        disposeAvatar(a); a = avatars[i] = makeAvatar(s, i); a.group.position.copy(pos); a.group.rotation.y = rot;
+        swapLog.push({ slot: i, from, to: s.charId, ms: +(performance.now() - t0).toFixed(1) }); if (swapLog.length > 12) swapLog.shift();
+      }
       else if (!a) a = avatars[i] = makeAvatar(s, i);
       else if (a.lookKey !== lookKey(s)) { a.lookKey = lookKey(s); a.lblVis = undefined; if (a.setAppearance) a.setAppearance(s.look || undefined); }
       refreshTag(a, s);
@@ -217,15 +258,26 @@ export function createArenaView(container, options) {
     for (const [ev, slot] of touches.observe(events, snap)) ownAuthor.set(ev, slot);
     if (snap.c > 0) clockSeen = true;
     latest = snap; lastRecvLocal = performance.now() / 1000; lastSnapT = snap.t;
+    // son du match : CHAQUE instantané reçu (phases brèves comme le coup d'envoi jamais sautées sous rendu lent, sons de
+    // contact déduits à la cadence du serveur) ; la pose d'écoute suit la caméra à chaque image (frame())
+    audio.frame(snap);
     // la page (bandeau, fil du match, défis, commentaire) est prévenue dès réception ; effets et sons au rendu, sauf
     // le son et la vibration des actions du joueur local, donnés tout de suite
-    for (const ev of events || []) if (timeline.push(ev, snap.t)) { onEvent?.(ev); ownFeedbackNow(ev); } // recharge des gestes notée via onEvent (W-060)
+    // recharge des gestes (tous les joueurs) notée via onEvent (W-060)
+    for (const ev of events || []) if (timeline.push(ev, snap.t)) {
+      if (ev.type === "DRILL" && ev.slot === mySlot && mySlot != null) pred.ok = false; // mise en situation : son joueur replacé
+      onEvent?.(ev); ownFeedbackNow(ev);
+    }
+    // onglet masqué : plus d'images (requestAnimationFrame suspendu) → les événements échus sont joués ici, à la
+    // réception. L'image n'en garde que l'état (pas de salve d'effets au retour) ; le son part en direct (entendu si
+    // « couper le son quand l'onglet est masqué » est désactivé, sinon le moteur est suspendu) — rien ne s'accumule
+    if (pageHidden()) for (const e of timeline.due(renderClock())) handleEvent(e.ev, { late: true, soundLate: e.late, t: e.t });
     timeline.trim(snap.t); tracker.trim(snap.t);
   }
   function ownFeedbackNow(ev) {
     if (!interactive || mySlot == null || !alive || (typeof document !== "undefined" && document.hidden)) return;
     const fb = feedback.receipt(ev, mySlot); if (!fb) return;
-    if (fb.sound) sfx[fb.sound[0]]?.(...fb.sound.slice(1));
+    if (fb.sound) audio.event(ev); // son complet de l'événement tout de suite ; au rendu, le même id:type est ignoré
     if (fb.rumble) input.rumble?.(...fb.rumble);
     feedbackLog.push({ type: ev.type, t: ev.t, rt: renderClock(), sound: fb.sound?.[0] || null, rumble: !!fb.rumble, w: Math.round(performance.now()) }); if (feedbackLog.length > 20) feedbackLog.shift();
   }
@@ -236,23 +288,27 @@ export function createArenaView(container, options) {
   // opts.replay : rejoué pendant le ralenti (impacts seulement) ; opts.late : très en retard (onglet masqué…) :
   // seulement les changements d'état, sans salve d'effets ni de sons accumulés
   const firedLog = []; // diagnostic : derniers événements joués { type, t, rt, latest, replay, late }
-  function handleEvent(ev, { replay: inReplay = false, late = false, t: evT = ev.t } = {}) {
+  function handleEvent(ev, { replay: inReplay = false, late = false, soundLate = late, t: evT = ev.t } = {}) {
     firedLog.push({ type: ev.type, slot: ev.slot, t: evT, rt: inReplay ? null : renderClock(), latest: latest?.t ?? null, replay: inReplay, late, w: Math.round(performance.now()) }); if (firedLog.length > 40) firedLog.shift();
+    // son : ralenti → sons du ballon seulement ; en retard → encore joué jusqu'à 4 s si la page est restée visible
+    // (rendu lent : le klaxon d'un but n'est pas perdu), sinon muet comme les effets, sauf END (matchAudio.js eventAudioRoute)
+    const route = eventAudioRoute(ev, { replay: inReplay, late: soundLate, lag: soundLate ? renderClock() - evT : 0, hidden: pageHidden(), visibleFor: visibleFor() });
+    if (route === "replay") audio.replayEvent(ev); else if (route === "live") audio.event(ev);
     const pos = posOf(ev.slot) || new THREE.Vector3(ballPos.x, 0.2, ballPos.z);
     const color = ev.slot >= 0 ? getPlayer(slots[ev.slot]?.charId)?.color || "#fff" : "#fff";
     const mine = ev.slot === mySlot && mySlot != null && !inReplay;
     const fx = !late, live = !inReplay;
-    // son et vibration déjà donnés à la réception (actions du joueur local) : pas une deuxième fois au rendu
+    // vibration déjà donnée à la réception (actions du joueur local) : pas une deuxième fois au rendu
     const given = live ? feedback.given(ev) : null;
-    const snd = !given?.sound, rmb = !given?.rumble;
+    const rmb = !given?.rumble;
     const ballV = () => new THREE.Vector3(ballPos.x, ballPos.y, ballPos.z);
     switch (ev.type) {
       case "GOAL": {
         const gx = ev.team === 0 ? FIELD.HX : -FIELD.HX;
-        if (inReplay) { effects.kickSpark(ballV(), "#ffffff"); sfx.bounce(0.8); break; } // le filet tremble seul (stadium.trackBall)
+        if (inReplay) { effects.kickSpark(ballV(), "#ffffff"); break; } // le filet tremble seul (stadium.trackBall) ; replayEvent joue le filet
         // célébration du stade toujours jouée (B8) ; éclair de scène et flash plein écran retirés en effets réduits
         if (fx) { rig.shake(0.35); effects.goalExplosion(new THREE.Vector3(gx, 1.1, 0), teams[ev.team].color); }
-        stadium.goal({ team: ev.team, color: teams[ev.team].color, side: gx > 0 ? 1 : -1, reduced: reducedFx || late }); if (!reducedFx && fx) pipeline.flash?.(teams[ev.team].color, 0.2); if (fx) sfx.goal();
+        stadium.goal({ team: ev.team, color: teams[ev.team].color, side: gx > 0 ? 1 : -1, reduced: reducedFx || late }); if (!reducedFx && fx) pipeline.flash?.(teams[ev.team].color, 0.2);
         // buteur affiché : contre son camp (slot −1), l'auteur suivi au fil des touches, sinon « CSC » seul
         const author = ev.slot >= 0 ? ev.slot : ownAuthor.get(ev) ?? -1;
         lastScorer = author >= 0 ? { name: getPlayer(slots[author]?.charId)?.nom || "", team: slots[author]?.team ?? ev.team, own: !!ev.own }
@@ -262,8 +318,8 @@ export function createArenaView(container, options) {
         // célébrations déterministes : identifiant du but de la simulation (identique sur tous les écrans, B3)
         goalNow = { key: Number.isFinite(ev.id) ? ev.id : Math.round((evT || 0) * 10), team: ev.team, scorer: ev.slot ?? -1, t: evT };
         // ev.ts : échelle de présentation du Manager accéléré (×2/×4) ; absente dans l'Arène (1) : la fenêtre et la vitesse
-        // du ralenti restent exprimées en temps de JEU
-        if (options.replays !== false && fx) { const k = ev.ts > 1 ? ev.ts : 1; const p = replayPlan(evT, performance.now() / 1000, { ...REPLAY, before: REPLAY.before / k, after: REPLAY.after / k }); replay = { ...p, rate: REPLAY.speed / k, team: ev.team, gx }; }
+        // du ralenti restent exprimées en temps de JEU (goalReplay)
+        if (options.replays !== false && fx) replay = { ...goalReplay(ev, evT, performance.now() / 1000), team: ev.team, gx };
         rig.onGoal(ev.slot, ev.team);
         break;
       }
@@ -274,33 +330,31 @@ export function createArenaView(container, options) {
         firedLog[firedLog.length - 1].style = kind; // diagnostic : style de traînée choisi
         const tint = kind === "plain" ? "#ffffff" : TRAIL_STYLES[kind].color;
         if (fx) {
-          effects.kickSpark(pos, tint); if (snd) sfx.kick(Math.min(1, (ev.power || 20) / 30));
+          effects.kickSpark(pos, tint);
           if (kind === "power") { effects.ring(new THREE.Vector3(ballPos.x, 0.05, ballPos.z), tint, { radius: 1.8, duration: 0.35, bright: 2.2 }); effects.sparks?.(ballV(), tint, { count: 18, speed: 7 }); }
         }
         if (ev.power > 24 && fx && live) rig.shake(0.12); if (mine && fx && rmb) input.rumble?.(0.35, 0.5, 110); if (live) rig.onShot(ev.slot);
         break;
       }
-      case "SAVE": if (fx) { effects.ring(pos, "#00F0FF", { radius: 2, duration: 0.6 }); sfx.save(); } break;
-      case "TACKLE": if (fx) { effects.burst(pos, "#8B5CF6", { count: 18, speed: 3 }); effects.dust?.(pos); effects.sparks?.(pos.clone().setY(0.6), "#FFFFFF", { count: 10 }); if (snd) sfx.tackle(); } if (fx && live && rmb) { if (ev.victim === mySlot) input.rumble?.(0.9, 0.4, 220); else if (mine) input.rumble?.(0.4, 0.3, 120); } break;
+      case "SAVE": if (fx) effects.ring(pos, "#00F0FF", { radius: 2, duration: 0.6 }); break;
+      case "TACKLE": if (fx) { effects.burst(pos, "#8B5CF6", { count: 18, speed: 3 }); effects.dust?.(pos); effects.sparks?.(pos.clone().setY(0.6), "#FFFFFF", { count: 10 }); } if (fx && live && rmb) { if (ev.victim === mySlot) input.rumble?.(0.9, 0.4, 220); else if (mine) input.rumble?.(0.4, 0.3, 120); } break;
       case "POWERUP": {
         if (!fx) break;
-        effects.ring(pos, color, { radius: 4, duration: 0.9 }); effects.burst(pos, color, { count: 40, speed: 5, up: 3 }); if (snd) sfx.powerUp(); if (mine && rmb) input.rumble?.(0.3, 0.7, 180);
+        effects.ring(pos, color, { radius: 4, duration: 0.9 }); effects.burst(pos, color, { count: 40, speed: 5, up: 3 }); if (mine && rmb) input.rumble?.(0.3, 0.7, 180);
         if (ev.effect === "shockwave") { (effects.shockwave || effects.ring)(pos, "#FFFFFF", { radius: 4.5, duration: 0.5 }); effects.dust?.(pos); if (live) rig.shake(0.18); for (const h of ev.hit || []) { const q = posOf(h); if (q) effects.burst(q, color, { count: 12, speed: 3, up: 1.5 }); } }
         if (ev.effect === "freezeNearest" && ev.victim >= 0) { const q = posOf(ev.victim); if (q) { effects.burst(q.setY(1), "#BFEFFF", { count: 36, speed: 2.2, up: 1.2, size: 1.2, gravity: -1 }); effects.ring(q.setY(0.1), "#9FE8FF", { radius: 1.3, duration: 1.4 }); } if (live && rmb && ev.victim === mySlot) input.rumble?.(0.6, 0.6, 300); }
         if (ev.effect === "dash") { effects.burst(pos, color, { count: 24, speed: 4, up: 0.4, drag: 2 }); effects.dust?.(pos); }
         break;
       }
-      case "FIREWALL": if (fx) { effects.ring(pos, "#39FF14", { radius: 3.2, duration: 0.7 }); sfx.tackle(); } break;
-      case "POST": if (fx) { sfx.bounce(1); effects.kickSpark(ballV(), "#ffffff"); if (live) rig.shake(0.1); } break;
-      case "BOUNCE": if (fx) { sfx.bounce(Math.min(1, (ev.v || 3) / 10)); stadium.glassImpact?.({ x: ballPos.x, y: ballPos.y, z: ballPos.z }, (ev.v || 3) / 8); } break;
-      case "FOUL": if (fx) sfx.whistle("foul"); break;
-      case "HALFTIME": case "END": if (fx) sfx.whistle("end"); break;
-      case "SECOND_HALF": if (fx) sfx.whistle("start"); goalNow = null; break;
+      case "FIREWALL": if (fx) effects.ring(pos, "#39FF14", { radius: 3.2, duration: 0.7 }); break;
+      case "POST": if (fx) { effects.kickSpark(ballV(), "#ffffff"); if (live) rig.shake(0.1); } break;
+      case "BOUNCE": if (fx) { stadium.glassImpact?.({ x: ballPos.x, y: ballPos.y, z: ballPos.z }, (ev.v || 3) / 8); } break;
+      case "SECOND_HALF": goalNow = null; break;
       case "KICKOFF": goalNow = null; break;
-      case "INTERCEPT": case "BLOCK": if (fx && snd) sfx.pass(); break;
       case "CALL": if (fx) effects.ring(pos, "#FFD700", { radius: 1.4, duration: 0.5 }); break;
-      case "SKILL": if (fx) { effects.burst(pos, color, { count: ev.move === "roulette" ? 22 : 14, speed: 2.5, up: 0.5 }); if (ev.move === "wallkick" || ev.move === "wallpass") effects.dust?.(pos); if (snd) sfx.pass(); } break;
-      case "FREEKICK": case "PENALTY": if (fx) { sfx.whistle("foul"); effects.ring(new THREE.Vector3(ev.x ?? pos.x, 0.05, ev.z ?? pos.z), ev.type === "PENALTY" ? "#FF3366" : "#FFD700", { radius: 1.2, duration: 1.2 }); } break;
+      case "SKILL": if (fx) { effects.burst(pos, color, { count: ev.move === "roulette" ? 22 : 14, speed: 2.5, up: 0.5 }); if (ev.move === "wallkick" || ev.move === "wallpass") effects.dust?.(pos); } break;
+      case "FREEKICK": case "PENALTY": if (fx) { effects.ring(new THREE.Vector3(ev.x ?? pos.x, 0.05, ev.z ?? pos.z), ev.type === "PENALTY" ? "#FF3366" : "#FFD700", { radius: 1.2, duration: 1.2 }); } break;
+      case "DRILL": if (fx && pos) effects.ring(pos.setY(0.05), "#39FF14", { radius: 1.6, duration: 0.8 }); break; // entraînement : mise en situation (W-050)
     }
     // réactions du public par équipe (anticipation, joie, consternation, sifflets, applaudissements…)
     if (live) stadium.crowdEvent?.(ev, { teamOf: s => slots[s]?.team ?? -1, x: pos.x });
@@ -356,6 +410,26 @@ export function createArenaView(container, options) {
     for (const p of placedScars) if (p.hidden && p.m.t <= rt) { p.tok = placeScar(p.m); p.hidden = false; }
   }
   function restoreScars() { for (const p of placedScars) if (p.hidden) { p.tok = placeScar(p.m); p.hidden = false; } }
+
+  // ── Répliques des joueurs (I2) ──────────────────────────
+  const lipLog = []; // diagnostic : dernières impulsions { slot, s, w }
+  function showBubble(slot, text, ms = 1500) {
+    if (!alive || !Number.isInteger(slot) || !slots[slot] || typeof text !== "string") return false;
+    const txt = text.replace(/\s+/g, " ").trim().slice(0, 90);
+    if (!txt) return false;
+    const s = slots[slot], dur = Math.max(400, Math.min(6000, Number(ms) || 1500));
+    bubbles.show(slot, txt, dur, performance.now() / 1000, { color: teams[s.team]?.color || "#00F0FF" });
+    mirror.show(bubbleTexts(jumboLang).line(getPlayer(s.charId)?.nom || "", txt));
+    bubbleLog.push({ slot, text: txt, ms: dur, w: Math.round(performance.now()) }); if (bubbleLog.length > 20) bubbleLog.shift();
+    return true;
+  }
+  function lipPulse(slot, strength = 1) {
+    const av = Number.isInteger(slot) ? avatars[slot] : null;
+    if (!alive || !av?.mouthPulse) return false;
+    av.mouthPulse(strength);
+    lipLog.push({ slot, s: +(+strength || 0).toFixed(2), w: Math.round(performance.now()) }); if (lipLog.length > 30) lipLog.shift();
+    return true;
+  }
 
   // ── Boucle ──────────────────────────────────────────────
   let ctxPress = false, predPauseUntil = 0, replayPrevRt = null, wasReplay = false, cometAcc = 0;
@@ -425,13 +499,18 @@ export function createArenaView(container, options) {
     // ouvert avant ou après cette image, ou après la fin (B10) : inputLink.routeFrameEdges
     const gate = routeFrameEdges(inp.edges, { replaying: replayRt != null, menuOpen, ended, menuReady: performance.now() >= ignoreMenuUntil });
     if (gate.skipReplay) { replay = null; replayRt = null; }
+    // filtre « télé » du son pendant le ralenti (passer le ralenti le retire à cette image)
+    if ((replayRt != null) !== audioReplay) { audioReplay = replayRt != null; audio.setReplay(audioReplay); }
     if (gate.cycleCam) rig.cycle();
     if (gate.toggleMenu) setMenuOpen(!menuOpen);
     const uiBlocked = gate.uiBlocked;
     boardOpen = inp.board && !uiBlocked;
     // pas d'animation : temps réel borné à 0,25 s (foulée et vitesse du ballon fidèles sous rendu lent, B11), au rythme
     // du ralenti, et accéléré pour le spectateur Manager ×2/×4 (timeScale)
-    const ts = timeScale ? timeScale() : 1;
+    // rythme de la tranche AFFICHÉE (temps de jeu par seconde de présentation, porté par l'instantané converti du
+    // Manager) : au ralenti d'un passage joué à ×4, c'est ×4 et non l'échelle courante (phase de but lue à ×1), sinon
+    // jambes et ballon tournaient 4 fois trop lentement pendant le ralenti (I5)
+    const ts = S?.b?.ts > 0 ? S.b.ts : timeScale ? timeScale() : 1;
     const animDt = Math.min(0.25, realDt) * (replayRt != null ? replay.rate : 1) * ts;
     const yaw = input.state.yaw;
     const dx = Math.cos(yaw), dz = Math.sin(yaw);
@@ -480,7 +559,7 @@ export function createArenaView(container, options) {
         const yawT = Math.atan2(Math.cos(face), Math.sin(face));
         av.group.rotation.y = jump ? yawT : smoothYaw(av.group.rotation.y, yawT, animDt);
         // geste suivi au temps de rendu (début exact, anticipation de l'élan) puis priorité des états
-        const run = tracker.activeAt(i, S.rt);
+        const run = tracker.activeAt(i, S.rt, ts); // gestes chorégraphiés en temps de jeu (complets à ×2/×4)
         const ctl = av.ctl = resolveAction({ run, flags, speed, charge: pb[7], owner: b.b[6] === i, override: override?.action ? override : null });
         // passe parfaite (power-up actif au départ du ballon) : traînée cyan
         if (run && (run.action === "pass" || run.action === "throw") && run.tau >= 0 && run.tau < 0.35) {
@@ -575,6 +654,8 @@ export function createArenaView(container, options) {
       const vis = p.distanceTo(camera.position) > 6.5 && !(interactive && av.slot === mySlot);
       overlays.place(i, p.x, p.z, av.labelHeight, vis, true);
     }
+    // bulles de parole au-dessus de l'étiquette du joueur (positions affichées, ralenti compris)
+    bubbles.update(nowS, s => { const av = avatars[s]; return av ? { x: av.group.position.x, y: av.labelHeight, z: av.group.position.z } : null; }, reducedFx, camera.position);
     stadium.update(dt, nowS, ballPos, camera.position);
     // vue très plongeante (caméra haute près d'un but, tribune) : les lignes néon remplissent l'image et le bloom
     // voile le jeu ; on l'atténue progressivement (angles de caméra habituels inchangés)
@@ -591,13 +672,16 @@ export function createArenaView(container, options) {
       // bien leurs quelques secondes)
       const own = latest.b[6], crowdDt = Math.min(1, realDt);
       stadium.crowdTick?.(crowdDt, { ballX: ballPos.x, ownerTeam: own >= 0 ? slots[own]?.team ?? -1 : -1, phase: latest.ph });
-      sfx.crowd(stadium.crowdLoudness ?? 0.4);
+      // son du match : écoute = caméra (position au sol + direction du regard) pour le panoramique, sons déduits arrivés
+      // à échéance ; l'instantané lui-même (phase, foule, contacts) a été donné à la réception (pushSnapshot)
+      audio.frame(latest, { listener: { x: camera.position.x, z: camera.position.z, fx: _camDir.x, fz: _camDir.z } });
       jumboAcc += crowdDt;
       if (jumboAcc >= 0.25) { jumboAcc = 0; stadium.setScoreboard?.({ score: latest.s, clock: clockSeen ? latest.c : null, half: latest.h, phase: latest.ph, replay: replayRt != null, teams: teams.map(t => ({ name: t.name || "", color: t.color })), scorer: lastScorer }); }
     }
     gpuTimer.begin();
     pipeline.render(dt);
     gpuTimer.end();
+    framesDone++; lastFrameAt = performance.now();
     if (overlay.visible) overlay.update(renderer, realDt, { level: qm.level, scale: qm.scale, stats: qm.stats });
     // qualité adaptative : temps de travail de cette image (CPU, + GPU si mesurable), pas les images/s (B10) ;
     // mesures à partir du premier jeu (mise en route : écran d'avant-match, coup d'envoi, envois de textures), puis
@@ -745,12 +829,24 @@ export function createArenaView(container, options) {
     get scars() { return scarLog.slice(); }, // marques posées sur le gazon (A5)
     get hiddenScars() { return placedScars.filter(p => p.hidden).length; }, // marques retirées pendant le ralenti
     get jumbo() { return { scorer: lastScorer, clockSeen, lang: jumboLang }; }, // écran géant : buteur, chrono, langue
+    get audio() { return { owned: ownsAudio, replay: audioReplay, frames: framesDone, live: framesDone > 0 && performance.now() - lastFrameAt < AUDIO_STALL_MS, ...(audio.debug() || {}) }; }, // son du match (propriétaire, sifflets, doublons écartés)
+    // répliques des joueurs : bulles ouvertes, journal accessible, bouches qui parlent (I2)
+    get bubbles() { const now = performance.now() / 1000; return { active: bubbles.active(now), visible: bubbles.mesh.visible, log: bubbleLog.slice(), mirror: mirror.lines, lips: lipLog.slice(), talking: avatars.filter(a => a?.talking).map(a => a.slot), mouths: avatars.map(a => a?.mouth || "N") }; },
+    bubble: (slot, text, ms) => showBubble(slot, text, ms), // banc d'essai (smoke) : même chemin que onBubble
+    lip: (slot, s) => lipPulse(slot, s),                     // banc d'essai (smoke) : même chemin que onLip
+    get brand() { return stadium.brand; },                   // marque dans le stade : écran géant, ruban LED (I3)
+    get swaps() { return swapLog.slice(); },                 // remplacements : avatars reconstruits et coût (I5)
+    get bench() { return benchN.slice(); },                  // remplaçants visibles sur chaque banc
     setQualityLevel(l) { qm.lock(l); }, // banc d'essai : forcer un niveau (null : adaptatif)
   }; // inspection (diagnostic)
   raf = requestAnimationFrame(frame);
 
   return {
     pushSnapshot: (snap, events) => pushSnapshot(snap, events),
+    // la vue joue les événements au temps de rendu tant qu'elle rend des images ; avant sa première image (mise en route,
+    // compilation des shaders) ou quand le rendu est figé (à-coup de plus de AUDIO_STALL_MS, onglet masqué), la page qui
+    // lui a passé son son de match les donne elle-même à la réception (MatchView.jsx ; doublons écartés par id:type)
+    get audioLive() { return alive && framesDone > 0 && performance.now() - lastFrameAt < AUDIO_STALL_MS; },
     setSlots(sl) { slots = sl; syncAvatars(sl); },
     setMySlot(s) {
       if (s === mySlot) return;
@@ -762,10 +858,15 @@ export function createArenaView(container, options) {
     setTeams(t) { teams = t; stadium.setTeamColors?.(t[0].color, t[1].color); },
     // langue des libellés de l'écran géant (suivie aussi automatiquement via l'attribut lang du document)
     setLang: l => setLang(l),
-    // vague 2 : dessin de la marque (logo) sur l'écran géant — fn(ctx2d, cx, cy, size)
+    // marque : fn(ctx2d, cx, cy, size) (emblème) ou { mark, wordmark, lockup } ; null = logo Pro Scientific Soccer.
+    // Redessine l'écran géant, le ruban LED et le rond central
     setBrandDrawer(fn) { stadium.setBrandDrawer?.(fn); },
     // banc de touche : remplaçants visibles par équipe (0..4)
-    setBench(team, n) { stadium.setBench?.(team, n); },
+    setBench(team, n) { if (team === 0 || team === 1) { benchN[team] = Math.max(0, Math.min(4, n | 0)); stadium.setBench?.(team, benchN[team]); } },
+    // réplique d'un joueur (useMatchCommentary → onBubble) : bulle ~ms au-dessus de sa tête + ligne du journal accessible
+    showBubble: (slot, text, ms) => showBubble(slot, text, ms),
+    // impulsion de parole (frontière de mot de la synthèse vocale → onLip) : bouche de l'avatar (mouthO / mouthS)
+    lipPulse: (slot, strength) => lipPulse(slot, strength),
     setMenu: v => setMenuOpen(v),
     // fin de match : souris libérée (B3), entrée neutre, Tab / Espace et manette rendus à l'interface
     setEnded(v) {
@@ -779,15 +880,23 @@ export function createArenaView(container, options) {
     setFollow(slot) { rig.setFollow(slot); },
     zoomCam(d) { rig.setZoom(rig.zoom + d * 0.34); },
     switchTo: to => requestSwitch(to),
-    setSettings(s) { applyFx(s); sfx.setVolume(s.volume ?? 0.7); input.setSensitivity(s.sensitivity, s.invertY); controls = controlsOf(s); input.setControls?.(controls); qm.lock(s.adaptiveQuality === false ? qm.level : null); },
+    setSettings(s) { applyFx(s); input.setSensitivity(s.sensitivity, s.invertY); controls = controlsOf(s); input.setControls?.(controls); qm.lock(s.adaptiveQuality === false ? qm.level : null); },
     toggleStats: () => overlay.toggle(),
-    unlockAudio: () => sfx.unlock(),
+    unlockAudio: () => audio.unlock(),
     touch: input.touch,
     lock: () => input.lock(),
     dispose() {
       if (!ended) link?.neutral(); link?.dispose(); padOwner?.release(); // page quittée en plein match : plus d'entrée maintenue côté serveur (B4)
       alive = false; cancelAnimationFrame(raf); clearTimeout(sleepTimer); ro.disconnect(); langObs?.disconnect(); document.removeEventListener("visibilitychange", onHidden); input.dispose(); rig.dispose(); window.removeEventListener("keydown", onF3); overlay.dispose(); pipeline.dispose();
-      for (const a of avatars) disposeAvatar(a); overlays.dispose(); ball.dispose?.(); passRing.geometry.dispose(); passRing.material.dispose(); meRing.geometry.dispose(); meRing.material.dispose(); effects.dispose(); puVisuals.dispose(); stadium.dispose(); sfx.dispose();
+      for (const a of avatars) disposeAvatar(a); overlays.dispose(); bubbles.dispose(); mirror.dispose(); ball.dispose?.(); passRing.geometry.dispose(); passRing.material.dispose(); meRing.geometry.dispose(); meRing.material.dispose(); effects.dispose(); puVisuals.dispose(); stadium.dispose();
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility);
+      // son du Manager (il reste à sa page) : les événements reçus mais pas encore joués à l'image lui sont rendus — le
+      // klaxon d'un but reçu juste avant le retour à la vue 2D n'est pas perdu (doublons écartés par id:type)
+      if (ownsAudio) audio.dispose();
+      else {
+        if (audioReplay) audio.setReplay(false);
+        for (const ev of handoffEvents(timeline.due(Number.MAX_VALUE), { rt: renderClock(), hidden: pageHidden(), visibleFor: visibleFor() })) audio.event(ev);
+      }
       gpuTimer.dispose(); renderer.dispose(); canvas.remove();
       // inspection : libérée seulement si elle désigne encore cette scène (une autre vue a pu la remplacer, B16)
       if (typeof window !== "undefined" && window.__ll3d?.scene === scene) delete window.__ll3d;

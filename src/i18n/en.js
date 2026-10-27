@@ -85,11 +85,11 @@ export default {
   "touch.shoot": "Shoot", "touch.pass": "Pass", "touch.sprint": "Sprint", "touch.tackle": "Tackle", "touch.skill": "Skill", "touch.call": "Call",
   "controls.move": "Move", "controls.camera": "Camera / aim", "controls.sprint": "Sprint",
   "controls.shoot": "Shoot (hold = charge)", "controls.pass": "Pass", "controls.lob": "Lobbed pass",
-  "controls.tackle": "Tackle (standing up close, sliding when running) · keeper dive", "controls.power": "Power-up", "controls.cam": "Switch camera", "controls.menu": "Menu / pause",
+  "controls.tackle": "Tackle (standing up close, sliding when running) · keeper dive", "controls.power": "Power-up", "controls.cam": "Switch camera", "controls.menu": "Menu / pause", "controls.mute": "Mute / unmute sound",
 
   "settings.title": "Settings", "settings.language": "Language", "settings.languageNote": "French is the default language; your choice is remembered.", "settings.audio": "Audio", "settings.volume": "Volume",
   "settings.voice": "Spoken commentary (browser speech synthesis)",
-  "settings.mute": "Mute sound", "settings.muteKey": "In-match shortcut: {key}", "settings.muteKeyOff": "Shortcut {key} disabled: the key is bound to a game control", "arena.muted": "Sound muted",
+  "settings.mute": "Mute sound", "settings.muteKey": "In-match shortcut: {key}", "settings.muteKeyOff": "Shortcut {key} disabled: the key is bound to a game control", "settings.muteKeyNone": "No mute shortcut (bind one in Settings › Controls)", "arena.muted": "Sound muted",
   "settings.muteHidden": "Mute when the tab is hidden",
   "settings.bus.music": "Music", "settings.bus.sfx": "Sound effects", "settings.bus.crowd": "Crowd", "settings.bus.ui": "Interface", "settings.bus.voice": "Commentary and voices",
   "settings.reducedAudio": "Reduced audio", "settings.reducedAudio.auto": "Same as reduced effects", "settings.reducedAudio.on": "On", "settings.reducedAudio.off": "Off",
@@ -170,7 +170,8 @@ export default {
 
   "training.title": "Training", "training.control": "Win the ball ({key})", "training.sprint": "Sprint ({key})", "training.pass": "Make a pass ({key})", "training.shoot": "Charge and shoot ({key}, hold)", "training.tackle": "Win a tackle ({key})", "training.power": "Trigger a power-up ({key})", "training.score": "Score a goal", "training.done": "Diploma earned! You're ready for online matches.",
   "training.mod.bases": "Basics", "training.mod.skills": "Skills", "training.mod.setpieces": "Set pieces", "training.mod.defense": "Defense", "ah.trainingModule": "Training module",
-  "training.replay": "Replay",
+  "training.replay": "Replay", "training.situation": "Drill",
+  "training.drill.dribble": "Drill: ball at your feet, facing a standing defender", "training.drill.space": "Drill: ball at your feet, open space ahead (defender further away)", "training.drill.wall": "Drill: ball at your feet along a wall", "training.drill.defend": "Drill: an opposing attacker runs at you with the ball",
   "training.skills.cut": "Land the cut ({key} + left or right of your run)", "training.skills.feint": "Land the body feint ({key}, no direction)", "training.skills.roulette": "Land the roulette ({key} + turn round from your run)", "training.skills.stepover": "Land the stepover ({key} + along your run, clear space)", "training.skills.nutmeg": "Land the nutmeg ({key} + along your run, defender ahead, sprinting or him standing still)", "training.skills.wallpass": "Land the wall one-two ({key} towards a nearby wall)", "training.skills.wallkick": "Land the wall bounce ({key} against a wall, pushing away)",
   "training.setpieces.fk_frame": "Put a free kick on target ({key})", "training.setpieces.pen_score": "Score a penalty ({key})", "training.setpieces.pen_save": "Save a penalty in goal",
   "training.defense.tackle": "Win the ball with a tackle ({key})", "training.defense.press": "Win the ball by pressing ({key})", "training.defense.nofoul": "Win the ball without fouling",
@@ -444,6 +445,11 @@ export default {
   "arena.jumbo.half1": "1ST HALF",
   "arena.jumbo.half2": "2ND HALF",
   "arena.jumbo.ownGoal": "OG",
+  // brand in the 3D stadium (LED ribbon) and player shouts (bubbles, accessible mirror) — wave-2 integration
+  "arena.led.goalDt": "∫ GOAL · dt",
+  "arena.led.chem": "H₂O · NaCl · DNA",
+  "comm.bubbles": "Player shouts",
+  "comm.bubble": "{name}: “{text}”",
   // platform (W-064): translated guest names, app version, room quotas
   "guest.named": "{name} (guest)",
   "guest.anon": "Guest-{id}",

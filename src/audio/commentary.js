@@ -8,6 +8,12 @@
 //   - seul un but interrompt une ligne en cours (préemption) ; rien d'autre ne coupe la parole ;
 //   - durée de vie (TTL) : une ligne trop vieille est abandonnée au lieu d'être dite en retard (le canal vocal
 //     l'allonge du temps restant d'une réplique de joueur en cours : la ligne n'est pas perdue à cause d'elle) ;
+//   - lignes majeures (but, mi-temps, fin : priorité ≥ HOLD_PRIO) : elles ne vieillissent pas pendant qu'une autre
+//     ligne qu'elles ne peuvent pas couper est dite (un but derrière l'annonce d'un autre but, la mi-temps ou la fin
+//     derrière l'annonce d'un but) ; borne : TTL + MAX_HOLD_MS après l'événement (Manager ×4 : plusieurs buts en
+//     quelques secondes, chaque annonce de but parle jusqu'à ~9 s — aucun but ni score de mi-temps / fin perdu) ;
+//   - une ligne liée à une phase (mi-temps) peut recevoir une échéance quand la phase se termine (expire(kind, at)) :
+//     le score de la mi-temps n'est pas annoncé une fois la seconde période relancée (SECOND_HALF + HALFTIME_GRACE_MS) ;
 //   - au plus `max` lignes en attente : la moins prioritaire est abandonnée ;
 //   - vitesse ×2 / ×4 (Manager) : seules les lignes de priorité ≥ 60 sont acceptées.
 
@@ -26,6 +32,9 @@ export const FAST_MIN_PRIO = 60;     // vitesse ×2 / ×4
 export const MAX_QUEUE = 3;
 export const MAX_TEXT = 400;
 export const defaultTtl = p => (p >= 100 ? 8000 : p >= 60 ? 4000 : 2500);
+export const HOLD_PRIO = 85;         // but, mi-temps, fin : attendent la fin de la ligne en cours sans vieillir…
+export const MAX_HOLD_MS = 12000;    // … au plus TTL + 12 s après l'événement
+export const HALFTIME_GRACE_MS = 1500; // score de la mi-temps encore annoncé jusqu'à 1,5 s après le début de la 2e période (coup d'envoi)
 // durée d'affichage d'un sous-titre sans voix (et rythme de la file quand la voix est coupée)
 export const subtitleMs = text => Math.min(7000, Math.max(2500, 1500 + 55 * String(text || "").length));
 
@@ -43,10 +52,12 @@ export function createCommentaryQueue(opts = {}) {
   const max = Math.max(1, fin(opts.max, MAX_QUEUE) | 0);
   const ttlOf = typeof opts.ttlMs === "function" ? opts.ttlMs : defaultTtl;
   let queue = [];
-  let current = null, lastStart = -Infinity, lastEnd = -Infinity, lastKey = null, lastText = null;
+  let current = null, curStart = -Infinity, lastStart = -Infinity, lastEnd = -Infinity, lastKey = null, lastText = null;
 
   const ttl = it => fin(it.ttl, ttlOf(it.prio));
-  const alive = (it, now) => now - it.at <= ttl(it);
+  // temps passé par une ligne majeure à attendre la ligne en cours (non compté dans son âge)
+  const holding = (it, now) => (it.prio >= HOLD_PRIO && current && current !== it ? Math.max(0, now - Math.max(it.at, curStart)) : 0);
+  const alive = (it, now) => now - it.at - (it.held || 0) - holding(it, now) <= ttl(it) && (it.prio < HOLD_PRIO || now - it.at <= ttl(it) + MAX_HOLD_MS) && !(it.until != null && now > it.until);
   const repeats = it => (it.key != null && it.key === lastKey) || (it.text_ != null && it.text_ === lastText);
   const order = (a, b) => b.prio - a.prio || a.at - b.at || a.seq - b.seq;
   const gapFor = it => (it.prio < REST_PRIO ? Math.max(minGapMs, restGapMs) : minGapMs);
@@ -93,13 +104,20 @@ export function createCommentaryQueue(opts = {}) {
       if (preempts(it)) return 0;
       return Math.max(0, lastStart + gapFor(it) - now, lastEnd + afterMs - now);
     },
+    // échéance des lignes en attente de ce type (ex. « HALFTIME » à la reprise) ; renvoie le nombre de lignes concernées
+    expire(kind, at) { let n = 0; for (const q of queue) if (q.kind === kind) { q.until = Math.min(q.until ?? Infinity, fin(at, 0)); n++; } return n; },
     maxPrio(now) { const it = now == null ? [...queue].sort(order)[0] : best(now); return it ? it.prio : -Infinity; },
     // durée de vie par défaut d'une ligne de cette priorité (le canal l'allonge quand la ligne attend une réplique)
     ttlFor: p => ttlOf(Math.min(1000, Math.max(0, fin(p, PRIO.TACKLE)))),
-    started(it, now) { current = it; lastStart = fin(now, 0); lastKey = it?.key ?? null; lastText = it?.text_ ?? (it?.text ? speechKey(it.text) : null); },
-    ended(now) { if (!current) return; current = null; lastEnd = fin(now, 0); },
+    started(it, now) { current = it; curStart = lastStart = fin(now, 0); lastKey = it?.key ?? null; lastText = it?.text_ ?? (it?.text ? speechKey(it.text) : null); },
+    ended(now) {
+      if (!current) return;
+      const t = fin(now, 0);
+      for (const q of queue) q.held = (q.held || 0) + holding(q, t);
+      current = null; lastEnd = t;
+    },
     clear() { queue = []; current = null; },
-    reset() { queue = []; current = null; lastStart = -Infinity; lastEnd = -Infinity; lastKey = null; lastText = null; },
+    reset() { queue = []; current = null; curStart = lastStart = -Infinity; lastEnd = -Infinity; lastKey = null; lastText = null; },
     get size() { return queue.length; },
     get current() { return current; },
     get lastKey() { return lastKey; },

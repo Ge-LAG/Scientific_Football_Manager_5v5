@@ -21,6 +21,21 @@ export function replayPlan(goalT, nowS, o = REPLAY) {
 }
 
 /**
+ * Ralenti d'un but tel que la vue le joue (I5). L'horloge de la vue est le temps de PRÉSENTATION : celui de la
+ * simulation dans l'Arène, celui de la lecture accélérée de la salle dans le Manager (×2/×4 : 1 s de présentation =
+ * k s de jeu, k = ev.ts, l'échelle de la lecture qui a mené au but). La fenêtre et la vitesse sont divisées par k pour
+ * rester exprimées en temps de JEU : REPLAY.before s de jeu avant le but, rejouées à REPLAY.speed s de jeu par
+ * seconde réelle, quelle que soit la vitesse ; `gameRate` (= REPLAY.speed) est le rythme de l'animation au ralenti.
+ * @param {{ts?:number}} ev  événement GOAL (converti par l'adaptateur Manager ; sans ts dans l'Arène)
+ * @param {number} evT  instant du but (temps de présentation)
+ * @param {number} nowS horloge locale (s) au moment où le but est joué
+ */
+export function goalReplay(ev, evT, nowS, o = REPLAY) {
+  const k = ev?.ts > 1 ? ev.ts : 1;
+  return { ...replayPlan(evT, nowS, { ...o, before: o.before / k, after: o.after / k }), rate: o.speed / k, k, gameRate: o.speed };
+}
+
+/**
  * Chronologie d'un but en temps réel à partir du moment où il est joué à l'écran (s) : célébration en direct,
  * ralenti, direct restant avant la remise en jeu (la phase « goal » dure goalPause en temps de simulation ; l'image
  * suit le dernier instantané avec interpDelay de retard).

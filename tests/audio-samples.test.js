@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { createSampleBank, acceptableType, dataUrlToBuffer, leadingSilence, loopPoints, MAX_PARALLEL } from "../src/audio/samples.js";
 import { SAMPLES, SAMPLE_IDS, tierIds } from "../src/audio/manifest.js";
 import { createAudioEngine, MENU_EVICT_MS } from "../src/audio/engine.js";
-import { createSfx } from "../src/audio/sfx.js";
+import { matchFeed } from "./match-feed.js";
 import { WHISTLES } from "../src/audio/synth.js";
 import { SAMPLE_XFADE_S } from "../src/audio/crowd.js";
 import { FakeAudioContext, fakeEnv, fakeAudioElement, flush } from "./fake-webaudio.js";
@@ -118,8 +118,8 @@ test("moteur : rien avant le geste ; interface au 1er geste (menus) ; palier 1 a
   await settle(20);
   const uiFiles = tierIds("ui").flatMap(id => SAMPLES[id].files).map(f => URLS[f]).sort();
   assert.deepEqual([...s.net.calls].sort(), uiFiles, "menus : seulement les sons d'interface");
-  const sfx = createSfx(s.eng);
-  sfx.crowd(0.3); // une vue de match réclame la foule
+  const sfx = matchFeed(s.eng);
+  sfx.play(0.3); // une vue de match réclame la foule
   await settle(60);
   for (const id of tierIds(1)) assert.equal(s.eng.samples.state(id), "ready", id);
   assert.equal(s.eng.samples.state("crowd.applause"), "idle");
@@ -127,7 +127,7 @@ test("moteur : rien avant le geste ; interface au 1er geste (menus) ; palier 1 a
   s.idles[0]();
   await settle(40);
   for (const id of tierIds(2)) assert.equal(s.eng.samples.state(id), "ready", id);
-  sfx.crowd(0.4); await settle();
+  sfx.play(0.4); await settle();
   assert.equal(s.idles.length, 1, "palier 2 demandé une seule fois");
   sfx.dispose();
 });
@@ -194,8 +194,8 @@ test("sifflet réel : le motif de fin (3 coups) découpe les extraits aux bons i
 test("lit de foule échantillonné : fondu enchaîné de 2 s depuis le lit procédural, boucle sur les points détectés (lit « excité » publié ; lit L1 retenu → procédural)", async () => {
   const s = engineWith({ net: { hold: true } });
   s.win.dispatch("pointerdown"); await settle();
-  const sfx = createSfx(s.eng);
-  sfx.crowd(0.3);
+  const sfx = matchFeed(s.eng);
+  sfx.play(0.3);
   s.timers.fire(); // le directeur démarre les lits procéduraux
   const c = s.ctx();
   const beds = s.eng.debug().beds;
@@ -223,8 +223,8 @@ test("lit de foule échantillonné : fondu enchaîné de 2 s depuis le lit proc�
 test("éviction (menus depuis 1 min) : les lits oublient leurs échantillons ; le match suivant rattache le NOUVEAU tampon de la banque (jamais deux copies résidentes)", async () => {
   const s = engineWith();
   s.win.dispatch("pointerdown"); await settle();
-  let sfx = createSfx(s.eng);
-  sfx.crowd(0.3); s.timers.fire(); await settle(60);
+  let sfx = matchFeed(s.eng);
+  sfx.play(0.3); s.timers.fire(); await settle(60);
   const old = s.eng.samples.all("crowd.excited")[0];
   assert.ok(old);
   assert.deepEqual(s.eng.debug().sampled, { bed: false, excited: true });
@@ -235,8 +235,8 @@ test("éviction (menus depuis 1 min) : les lits oublient leurs échantillons ; l
   // nouveau match : lits procéduraux jusqu'au nouveau décodage, puis le nouveau tampon en boucle
   const c = s.ctx();
   const before = c.nodes.length;
-  sfx = createSfx(s.eng);
-  sfx.crowd(0.3); s.timers.fire();
+  sfx = matchFeed(s.eng);
+  sfx.play(0.3); s.timers.fire();
   const reattachedOld = c.nodes.slice(before).filter(n => n.kind === "src" && n.buffer === old);
   assert.equal(reattachedOld.length, 0, "l'ancien tampon n'est jamais rattaché");
   await settle(60);

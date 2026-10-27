@@ -8,7 +8,7 @@
 //   interface ─► bus ui ────┼────────────────────────────────────────────────────────────────────┘
 //   voix (échantillons) ─► bus voix
 //
-// Curseurs en dB (mix.js), sourdine globale (+ touche M en match), suspension quand l'onglet est masqué
+// Curseurs en dB (mix.js), sourdine globale (+ action « mute » des commandes en match, M par défaut), suspension quand l'onglet est masqué
 // (`muteWhenHidden`, vrai par défaut), atténuation sous le commentaire (duck), mode réduit, panoramique selon la
 // position dans l'espace caméra, directeur de foule (crowdLogic.js) à 8 couches avec lits procéduraux.
 // Polyphonie : deux budgets séparés (effets ≤ MAX_VOICES, sons ponctuels de foule ≤ MAX_CROWD_VOICES) — un chant de
@@ -16,11 +16,11 @@
 // de foule décodés à 24 kHz, repli procédural libéré dès que l'échantillon est prêt, et tout ce qui ne sert qu'aux
 // matchs libéré après MENU_EVICT_MS passées dans les menus ; tampons restants pré-calculés au repos (pas d'à-coup).
 //
-// API (un `createMatchAudio` par match s'appuie dessus — matchAudio.js ; `createSfx()` en est la façade rétrocompatible) :
+// API (un `createMatchAudio` par match s'appuie dessus — matchAudio.js) :
 //   const audio = getAudioEngine();
 //   audio.unlock()                                   idempotent ; n'alloue rien quand le contexte tourne
 //   audio.applySettings(settings)                    volume (= général), audio.{music,sfx,crowd,ui,voice}, muted,
-//                                                    muteWhenHidden, reducedAudio, quality, controls (touche M)
+//                                                    muteWhenHidden, reducedAudio, quality, controls (action « mute »)
 //   audio.setMix({ master, music, sfx, crowd, ui, voice }) ; audio.setMuted(b) ; audio.toggleMute()
 //   audio.onMuteChange(fn) → désabonnement           (persistance de la sourdine par la session)
 //   audio.setMenuMuffle(b) ; audio.setReplay(b) ; audio.duck(b) ; audio.setReduced(b) ; audio.setListener({ x, z, yaw })
@@ -37,14 +37,14 @@ import { createSynth, voiceMeta } from "./synth.js";
 import { createCrowdBeds } from "./crowd.js";
 import { createCrowdDirector } from "./crowdLogic.js";
 import { impulseResponse, renderGenerated, IR_SECONDS } from "./noise.js";
-import { isMuteHotkey } from "./hotkey.js";
+import { isMuteHotkey, muteBinding } from "./hotkey.js";
 import { SAMPLES, sampleFor, decodeRateOf } from "./manifest.js";
 import { createSampleBank, loopPoints } from "./samples.js";
 import { createMusic } from "./music.js";
 import { BED_IDS } from "./crowd.js";
 import { WHISTLES } from "./synth.js";
 import { reducedFxOn } from "../ui/reducedFx.js";
-import { controlsOf, resolveBindings } from "../three/controls.js";
+import { controlsOf } from "../three/controls.js";
 
 export const MAX_VOICES = 48;     // nœuds sources d'effets actifs au-delà desquels les effets non critiques sont ignorés
 export const MAX_CROWD_VOICES = 96; // budget séparé des sons ponctuels de foule (un chant = 60 sources)
@@ -108,7 +108,7 @@ export function createAudioEngine(env = {}) {
     } catch { return false; }
   };
 
-  const st = { mix: settingsToMix({}).mix, muted: false, muteWhenHidden: true, reduced: false, muffled: false, tv: false, ducked: false, hidden: false, quality: "auto", listener: { ...DEFAULT_LISTENER }, boundCodes: null };
+  const st = { mix: settingsToMix({}).mix, muted: false, muteWhenHidden: true, reduced: false, muffled: false, tv: false, ducked: false, hidden: false, quality: "auto", listener: { ...DEFAULT_LISTENER }, muteKeys: null };
   let ctx = null, g = null, synth = null, beds = null, primed = false, suspendedByUs = false, disposed = false, tickH = null, irQuality = null, gesturesOn = false, seenRunning = false;
   let urls = env.assetUrls && typeof env.assetUrls === "object" ? env.assetUrls : null, bank = null, music = null, tier2Asked = false;
   const buffers = new Map();
@@ -563,16 +563,17 @@ export function createAudioEngine(env = {}) {
     st.reduced = resolveReducedAudio(s, rfx);
     director.setReduced(st.reduced);
     st.quality = typeof s.quality === "string" ? s.quality : "auto";
-    try { st.boundCodes = new Set(resolveBindings(controlsOf(s)).keyToActions.keys()); } catch { st.boundCodes = null; }
+    // raccourci « couper le son » = action des commandes (réaffectable) ; il cède le pas aux actions du jeu
+    try { st.muteKeys = muteBinding(controlsOf(s)); } catch { st.muteKeys = null; }
     setMuted(m.muted, false);
     applyGains();
     if (ctx) setIR(ctx);
     syncSuspend();
   }
 
-  // ── Raccourci M (actif tant qu'une vue de match le demande) ──
+  // ── Raccourci « couper le son » (action `mute` des commandes, M par défaut ; actif tant qu'une vue de match le demande) ──
   const onKey = e => {
-    if (!isMuteHotkey(e, st.boundCodes)) return;
+    if (!isMuteHotkey(e, st.muteKeys)) return;
     try { e.preventDefault(); } catch { /* rien */ }
     setMuted(!st.muted);
   };
@@ -624,7 +625,7 @@ export function createAudioEngine(env = {}) {
     debug() {
       return {
         state: ctx ? ctx.state : AC ? "locked" : "unavailable", muted: st.muted, hidden: st.hidden, suspendedByUs, muffled: st.muffled, tv: st.tv, ducked: st.ducked,
-        reduced: st.reduced, quality: st.quality, mix: { ...st.mix }, targets: targets(), owners: crowdOwners.size, hotkeys: hotkeyOwners.size,
+        reduced: st.reduced, quality: st.quality, mix: { ...st.mix }, targets: targets(), owners: crowdOwners.size, hotkeys: hotkeyOwners.size, muteKey: st.muteKeys ? { custom: st.muteKeys.custom, codes: [...st.muteKeys.codes] } : null,
         recentCrowd: recentCrowd.slice(), live: liveEnds.fx.length + liveEnds.crowd.length, liveFx: liveEnds.fx.length, liveCrowd: liveEnds.crowd.length, pending: pending.length, gestures: gesturesOn, ticking: tickH != null, beds: !!beds?.running, crowd: director.state,
         buffers: [...buffers.keys()], ir: irQuality, listener: { ...st.listener }, evictPending: evictT != null,
         // mémoire audio résidente (octets PCM float32) : tampons générés + réponse impulsionnelle, sons décodés

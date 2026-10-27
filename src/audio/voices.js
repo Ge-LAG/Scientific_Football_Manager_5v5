@@ -154,7 +154,9 @@ export function createSpeech(env = {}) {
     onVoices(fn) { if (typeof fn !== "function") return () => {}; listeners.add(fn); return () => listeners.delete(fn); },
     get speaking() { return !!current || (available && !!(synth.speaking || synth.pending)); },
     prime,
-    // énoncé : { lang, voice, rate, pitch, volume, onstart, onend(ok) } ; renvoie un identifiant ou null
+    // énoncé : { lang, voice, rate, pitch, volume, onstart, onend(ok), onboundary(e) } ; renvoie un identifiant ou null.
+    // onboundary : frontières de mots / phrases quand la voix les fournit (voix locales ; souvent absentes des voix en
+    // ligne) — synchronisation labiale des répliques, simple absence d'effet sinon
     speak(text, o = {}) {
       if (!available) return null;
       const t = String(text || "").slice(0, MAX_SPEECH_CHARS + 20).trim();
@@ -171,6 +173,7 @@ export function createSpeech(env = {}) {
       const rec = { id: ++seq, u, done: false, onend: o.onend, watch: null };
       const est = watchdogMs(t.length, u.rate || 1);
       u.onstart = () => { try { o.onstart?.(); } catch { /* rien */ } };
+      if (typeof o.onboundary === "function") u.onboundary = e => { if (!rec.done) { try { o.onboundary(e); } catch { /* rien */ } } };
       u.onend = () => finish(rec, true);
       u.onerror = () => finish(rec, false);
       if (current) { const old = current; current = null; finish(old, false); }

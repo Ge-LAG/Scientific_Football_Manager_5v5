@@ -124,8 +124,12 @@ await cmd("Page.addScriptToEvaluateOnNewDocument", { source: `(() => {
         s.players.filter(m => m.team === p.team && m.slot !== i).forEach((m, k) => Object.assign(m, { x: sg * -17, z: (k % 2 ? 1 : -1) * (2 + 2 * k), vx: 0, vz: 0, stunUntil: s.time + 30 })); }
       else if (o.ball === "mate") { const q = s.players.find(m => m.team === p.team && m.slot !== i && m.slot % 5 !== 0); Object.assign(q, { x: sg * -12, z: 0 }); s.ball.owner = q.slot; }
       else if (o.ball !== false) s.ball.owner = i;
+      // calm : tous les autres joueurs figés (porteur compris) — aucune action, aucun but pendant la mesure
+      if (o.calm) s.players.forEach(q => { if (q.slot !== i) Object.assign(q, { vx: 0, vz: 0, stunUntil: s.time + 30 }); });
       return { sg, team: p.team, slot: i, t: s.time };
     },
+    // fin d'une mise en place « calm » : les autres joueurs reprennent (les étapes suivantes en ont besoin)
+    release() { const s = this.room().sim, i = window.__ll3d.mySlot; s.players.forEach(q => { if (q.slot !== i) q.stunUntil = 0; }); },
     skills(from) { const s = this.room().sim, i = window.__ll3d.mySlot; return s.events.slice(from).filter(e => e.type === "SKILL" && e.slot === i); },
     lastSkillT() { const s = this.room().sim, i = window.__ll3d.mySlot; for (let k = s.events.length - 1; k >= 0; k--) { const e = s.events[k]; if (e.type === "SKILL" && e.slot === i) return e.t; } return -Infinity; },
     camYaw() { const e = window.__ll3d.camera.matrixWorld.elements; return Math.atan2(-e[10], -e[8]); },
@@ -210,16 +214,22 @@ if (run("pad")) {
     // disparaître au milieu de l'étape)
     await waitFor(`!document.querySelector(".hud-help")`, 20000); await realKey("F1");
     await waitFor(`!!document.querySelector(".hud-help")`, 8000);
-    await pad("connect"); await sleep(800);
-    const t0 = await now(); await tap(0);
-    await waitFor(`(document.querySelector(".hud-skill .hud-pu-key")?.textContent || "") !== ${JSON.stringify(k0)}`, 8000);
-    const k1 = await skillKey(); const title = await evaluate(`document.querySelector(".hud-help div")?.textContent || ""`);
-    await shot("p1-glyphes-manette");
-    await sleep(300); const ins = await sent(t0); const face = (await me()).facing;
+    // scène figée avant la mesure : un but des bots pendant l'étape (remise en place au coup d'envoi = nouveau regard
+    // entre le dernier a.in et le relevé) faussait la comparaison (run du 20/10 : « BUUUT ! » sur la capture, écart 2,2 rad)
+    await setup({ x: -6, ball: "mate", calm: true }); await sleep(300);
+    let k1, title, ins, face;
+    try {
+      await pad("connect"); await sleep(800);
+      const t0 = await now(); await tap(0);
+      await waitFor(`(document.querySelector(".hud-skill .hud-pu-key")?.textContent || "") !== ${JSON.stringify(k0)}`, 8000);
+      k1 = await skillKey(); title = await evaluate(`document.querySelector(".hud-help div")?.textContent || ""`);
+      await shot("p1-glyphes-manette");
+      await sleep(300); ins = await sent(t0); face = (await me()).facing;
+    } finally { await SI("release()"); }
     const forced = ins.filter(m => m.b & 64).length; const off = ins.length ? Math.max(...ins.slice(-3).map(m => Math.abs(wrap(m.aim - face)))) : NaN;
     info(`P1 : touche du geste ${k0} → ${k1} ; aide « ${title.trim()} » ; ${ins.length} a.in, ${forced} avec b & 64, écart visée / regard ${off.toFixed(3)} rad`);
     check(/Y/.test(k1) && /Manette/.test(title), "glyphes manette absents");
-    check(forced === 0, "stick au neutre : la visée force le regard (b & 64)"); check(off < 0.05, "stick au neutre : visée différente du regard du joueur");
+    check(forced === 0, "stick au neutre : la visée force le regard (b & 64)"); check(off < 0.05, `stick au neutre : visée différente du regard du joueur (visées ${JSON.stringify(ins.slice(-3).map(m => m.aim))}, regard ${face.toFixed(3)}, phase ${(await me()).phase})`);
   });
 
   await P("P2 stick gauche vers l'avant : mx > 0,9 et le joueur avance", async () => {
@@ -650,9 +660,13 @@ if (run("hud")) {
     const out = [];
     // power-up 1
     const pu = await hit(`document.querySelector(".hud-pu")`); check(pu, ".hud-pu absent");
-    let t0 = await now(); await mouseAt(pu.x, pu.y); await sleep(800);
-    const puBit = (await sent(t0)).some(m => m.b & 32);
-    out.push(`.hud-pu (dessus : ${pu.top}) → b & 32 : ${puBit}`);
+    // le front du power-up part avec l'a.in de l'IMAGE suivante (pas avec le renvoi périodique de l'entrée maintenue) :
+    // sous rendu logiciel sur machine chargée, une image peut tarder plusieurs secondes (relevé du 26/10 : b & 32 parti
+    // 1,4 s après le clic) — attente bornée de ce message plutôt qu'un délai fixe de 0,8 s
+    let t0 = await now(); await mouseAt(pu.x, pu.y);
+    const puBit = await waitFor(`window.__si.sent(${t0}).some(m => m.b & 32)`, 10000).then(() => true, () => false);
+    const puMs = puBit ? Math.round((await sent(t0)).find(m => m.b & 32).at - t0) : null;
+    out.push(`.hud-pu (dessus : ${pu.top}) → b & 32 : ${puBit}${puBit ? ` (${puMs} ms après le clic)` : ""}`);
     // coéquipier
     const mateSel = `document.querySelector(".hud-team .hud-mate:not(.cur):not(:disabled)")`;
     const mate = await hit(mateSel); check(mate, ".hud-mate libre absent");
@@ -758,8 +772,14 @@ if (run("nav")) {
     for (let r = 0; r < 12; r++) {
       await waitFor(`!!document.querySelector(".strat-btn") || document.querySelectorAll(".draft-card:not([disabled])").length > 0`, 40000);
       if (await evaluate(`!!document.querySelector(".strat-btn")`)) break;
+      // croix orientée vers la carte jouable la plus proche du focus : les liens du pied de page (W-064 : mentions,
+      // confidentialité, licences) sont désormais sous les cartes ; une croix tenue au-delà du délai de répétition sur
+      // machine chargée (ou des cartes grisées pendant le tour du bot) y menait sans retour avec « bas / droite » à l'aveugle
+      const nearCard = `(() => { const a = document.activeElement, q = a && a !== document.body ? a.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
+        let best = null, bd = Infinity; for (const c of document.querySelectorAll(".draft-card:not([disabled])")) { const r = c.getBoundingClientRect();
+          const d = Math.hypot(r.left + r.width / 2 - q.left - q.width / 2, r.top + r.height / 2 - q.top - q.height / 2); if (d < bd) { bd = d; best = c; } } return best; })()`;
       let on = await evaluate(isCard);
-      for (let i = 0; i < 14 && !on; i++) { await move(i % 5 === 4 ? 15 : 13); on = await evaluate(isCard); }
+      for (let i = 0; i < 20 && !on; i++) { const d = await evaluate(towardOf(nearCard)); if (!(await move(d))) await move(other(d)); on = await evaluate(isCard); }
       check(on, `la croix n'atteint pas les cartes du draft (focus : ${await evaluate(ACTIVE)})`);
       const n0 = await evaluate(`document.querySelectorAll(".draft-card").length`); const name = await evaluate(`document.activeElement.textContent.trim().slice(0, 30)`);
       const ok = await holdUntil(0, `document.querySelectorAll(".draft-card").length < ${n0} || !!document.querySelector(".strat-btn")`, 10000).then(() => true, () => false);
@@ -855,8 +875,8 @@ if (run("nav")) {
     const l2 = await lang(); const passed = await evaluate(pastList);
     out.push(`en-tête, croix → : ${trail.join(" › ")}${stuck ? " (la croix ne déplace plus le focus)" : ""} ; langue ${l2.saved}`);
     check(l2.saved === "fr" && l2.html === "fr", "traverser la liste des langues a changé la langue");
-    check(trail.some(x => x.startsWith("LISTE")), "la croix n'a pas atteint la liste des langues");
-    check(passed, "la croix reste bloquée sur la liste des langues");
+    check(trail.some(x => x.startsWith("LISTE")), "la croix n'a pas atteint la liste des langues : " + trail.join(" › "));
+    check(passed, "la croix reste bloquée sur la liste des langues : " + trail.join(" › "));
     // 3) A sur la liste = la régler (croix ↓ = langue suivante), A = terminé ; puis retour au français de la même façon
     check(await driveTo(`document.querySelector("header select")`), "la croix n'atteint pas la liste des langues");
     await tap(0, 400); await holdUntil(13, `document.documentElement.lang === "en"`, 6000).catch(() => false); const en = await lang();

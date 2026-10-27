@@ -3,10 +3,16 @@
 // détection automatique), manette (mapping « standard »), zone morte, vibrations, réaffectation.
 
 // Actions affectables (ordre d'affichage dans les réglages).
-export const ACTIONS = ["up", "down", "left", "right", "sprint", "shoot", "pass", "lob", "skill", "tackle", "press", "switch", "call", "pu1", "pu2", "cam", "board", "menu"];
+export const ACTIONS = ["up", "down", "left", "right", "sprint", "shoot", "pass", "lob", "skill", "tackle", "press", "switch", "call", "pu1", "pu2", "cam", "board", "menu", "mute"];
 export const MOVE_ACTIONS = ["up", "down", "left", "right"];
+// actions présentées dans l'aide, dans l'ordre des réglages (le déplacement y a sa propre ligne) : une action ajoutée
+// aux commandes apparaît d'elle-même dans l'aide
+export const HELP_ACTIONS = ACTIONS.filter(a => !MOVE_ACTIONS.includes(a));
 // Actions ponctuelles (front montant) ; les autres sont maintenues (déplacement, sprint, tir chargé, pressing, tableau).
 export const EDGE_ACTIONS = ["pass", "lob", "skill", "tackle", "switch", "call", "pu1", "pu2", "cam", "menu"];
+// Actions du clavier seulement (ni souris, ni manette) : « couper le son » est traitée par le moteur audio — raccourci
+// de toute page de match, Manager compris (sans saisie de jeu) — et non par la saisie de l'Arène (input.js).
+export const KEY_ONLY_ACTIONS = ["mute"];
 // Toujours au moins une touche : sans elles, plus de déplacement ni d'accès au menu (souris verrouillée).
 export const ESSENTIAL_ACTIONS = ["up", "down", "left", "right", "menu"];
 // Touches de modification : Ctrl+W, Ctrl+T, Ctrl+Tab… ne peuvent pas être bloquées par une page (onglet fermé en plein match).
@@ -23,7 +29,7 @@ export const KEY_PRESETS = {
     up: ["ArrowUp"], down: ["ArrowDown"], left: ["ArrowLeft"], right: ["ArrowRight"],
     sprint: ["Space", "ShiftLeft"], shoot: ["KeyD"], pass: ["KeyS"], lob: ["KeyA"], skill: ["KeyF"],
     tackle: ["KeyX"], press: ["KeyZ"], switch: ["KeyQ"], call: ["KeyW"], pu1: ["KeyE"], pu2: ["KeyR"],
-    cam: ["KeyC"], board: ["Tab"], menu: ["Escape"],
+    cam: ["KeyC"], board: ["Tab"], menu: ["Escape"], mute: ["KeyM"],
   },
   // clavier + souris (style tir à la 3e personne) : ZQSD / WASD, souris pour la caméra et la visée
   // (plus de Ctrl gauche pour le tacle : Ctrl+W / Ctrl+T fermaient ou ouvraient un onglet en plein match)
@@ -31,9 +37,36 @@ export const KEY_PRESETS = {
     up: ["KeyW"], down: ["KeyS"], left: ["KeyA"], right: ["KeyD"],
     sprint: ["ShiftLeft"], shoot: ["Space"], pass: ["KeyE"], lob: ["KeyF"], skill: ["KeyQ"],
     tackle: ["KeyC"], press: ["KeyV"], switch: ["KeyX"], call: ["KeyZ"], pu1: ["KeyR"], pu2: ["KeyT"],
-    cam: ["KeyB"], board: ["Tab"], menu: ["Escape"],
+    cam: ["KeyB"], board: ["Tab"], menu: ["Escape"], mute: ["KeyM"],
   },
 };
+// « Couper le son » par défaut = la touche M du clavier réel : KeyM en QWERTY / QWERTZ ; en AZERTY, la lettre M est sur
+// la position physique « Semicolon » (KeyM y produit « , »). Les préréglages disent KeyM ; resolveBindings l'adapte à
+// la disposition (détectée ou choisie) tant que le joueur n'a pas réaffecté l'action.
+export const MUTE_DEFAULT_CODES = Object.freeze(["KeyM", "Semicolon"]);
+export function muteDefaultCode(layout = "auto") {
+  if (layout === "auto" && layoutMap) {
+    for (const c of MUTE_DEFAULT_CODES) { try { if (String(layoutMap.get(c) || "").toLowerCase() === "m") return c; } catch { /* carte illisible */ } }
+  }
+  return effectiveLayout(layout) === "azerty" ? "Semicolon" : "KeyM";
+}
+// « Couper le son » réaffecté par le joueur ? Une liste enregistrée égale à la touche par défaut de la disposition
+// courante ne compte pas : le raccourci reste reconnu par la lettre « m » (audio/hotkey.js), sur toutes les dispositions.
+export function muteRemapped(controls) {
+  const k = controls?.keys?.mute;
+  if (!Array.isArray(k)) return false;
+  const codes = [...new Set(k.filter(x => typeof x === "string" && x))];
+  return !(codes.length === 1 && codes[0] === muteDefaultCode({ ...DEFAULT_CONTROLS, ...controls }.layout));
+}
+// Réaffectation d'UNE action au clavier (réglages des commandes) → table `keys` à enregistrer : l'action réaffectée et
+// les autres telles qu'affichées, SAUF « couper le son » tant que le joueur ne l'a pas réaffectée elle-même — sa
+// position par défaut suit la disposition ; l'enregistrer figerait une position physique peut-être déduite d'une
+// disposition mal devinée (navigator.language sans API Keyboard) et la lettre M ne couperait plus le son.
+export function keysWith(controls, resolvedKeys, action, list) {
+  const out = { ...(resolvedKeys || {}), [action]: list };
+  if (action !== "mute" && !Array.isArray(controls?.keys?.mute)) delete out.mute;
+  return out;
+}
 
 // Souris (active quand le pointeur est verrouillé, c.-à-d. caméra à la souris) : codes « MouseN » (N = MouseEvent.button :
 // 0 gauche, 1 milieu, 2 droit, 3 latéral arrière « bouton 4 », 4 latéral avant « bouton 5 ») et crans de molette.
@@ -43,7 +76,7 @@ export const MOUSE_CODES = ["Mouse0", "Mouse1", "Mouse2", "Mouse3", "Mouse4", "W
 export const isWheel = code => code === "WheelUp" || code === "WheelDown";
 export const MOUSE_DEFAULT = { shoot: ["Mouse0"], pass: ["Mouse2"], switch: ["Mouse1"], skill: ["Mouse3"], lob: ["Mouse4"] };
 // la molette ne peut rien « maintenir » ; le déplacement reste au clavier
-export const mouseBindable = (a, code) => MOUSE_CODES.includes(code) && !MOVE_ACTIONS.includes(a) && (!isWheel(code) || EDGE_ACTIONS.includes(a));
+export const mouseBindable = (a, code) => MOUSE_CODES.includes(code) && !MOVE_ACTIONS.includes(a) && !KEY_ONLY_ACTIONS.includes(a) && (!isWheel(code) || EDGE_ACTIONS.includes(a));
 
 // Manette (mapping « standard » de l'API Gamepad, noms Xbox) : A passe, B tir, X lob, Y geste technique,
 // LB changer de joueur, RB / LT power-ups, RT sprint, R3 appel, Select caméra, Start menu ;
@@ -104,9 +137,9 @@ export function resolveBindings(controls) {
   const preset = KEY_PRESETS[c.preset] || KEY_PRESETS.arrows;
   const keys = {}, pad = {}, mouse = {};
   for (const a of ACTIONS) {
-    const k = c.keys?.[a]; keys[a] = Array.isArray(k) ? [...new Set(k.filter(x => typeof x === "string" && x && !MOUSE_CODES.includes(x)))].slice(0, 3) : [...(preset[a] || [])];
+    const k = c.keys?.[a]; keys[a] = Array.isArray(k) ? [...new Set(k.filter(x => typeof x === "string" && x && !MOUSE_CODES.includes(x)))].slice(0, 3) : a === "mute" ? [muteDefaultCode(c.layout)] : [...(preset[a] || [])];
     if (ESSENTIAL_ACTIONS.includes(a) && !keys[a].length) keys[a] = [...(preset[a] || [])]; // déplacement et menu toujours accessibles
-    const b = c.pad?.[a]; pad[a] = Array.isArray(b) ? [...new Set(b.filter(x => Number.isInteger(x) && x >= 0 && x < PAD_BUTTONS))].slice(0, 3) : [...(PAD_DEFAULT[a] || [])];
+    const b = c.pad?.[a]; pad[a] = KEY_ONLY_ACTIONS.includes(a) ? [] : Array.isArray(b) ? [...new Set(b.filter(x => Number.isInteger(x) && x >= 0 && x < PAD_BUTTONS))].slice(0, 3) : [...(PAD_DEFAULT[a] || [])];
     const ms = c.mouse && typeof c.mouse === "object" ? c.mouse[a] : undefined;
     mouse[a] = Array.isArray(ms) ? [...new Set(ms.filter(x => typeof x === "string" && mouseBindable(a, x)))].slice(0, 2) : [...(MOUSE_DEFAULT[a] || [])];
   }
@@ -120,7 +153,8 @@ export function resolveBindings(controls) {
 }
 
 // Conflits : touches affectées à plusieurs actions, ou à un raccourci fixe (F1 aide, F3 mesures). reserved : raccourcis
-// fixes en plus, selon la disposition (intégration audio : touche « couper le son » de MUTE_KEY_CODES, M en QWERTY).
+// fixes en plus (facultatif). « Couper le son » est une action affectable (mute, ACTIONS) : une touche partagée avec
+// elle est signalée comme toute touche affectée deux fois.
 export function conflicts(keys, reserved = []) {
   const seen = new Map(), out = new Set(), fixed = new Set([...RESERVED_KEYS, ...reserved]);
   for (const a of ACTIONS) for (const k of keys[a] || []) { if (fixed.has(k)) out.add(k); if (seen.has(k) && seen.get(k) !== a) { out.add(k); } else seen.set(k, a); }

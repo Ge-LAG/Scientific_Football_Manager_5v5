@@ -85,11 +85,11 @@ export default {
   "touch.shoot": "Tir", "touch.pass": "Passe", "touch.sprint": "Sprint", "touch.tackle": "Tacle", "touch.skill": "Geste", "touch.call": "Appel",
   "controls.move": "Se déplacer", "controls.camera": "Caméra / visée", "controls.sprint": "Sprint",
   "controls.shoot": "Tir (maintenir = charger)", "controls.pass": "Passe", "controls.lob": "Passe lobée",
-  "controls.tackle": "Tacle (debout au contact, glissé en course) · plongeon du gardien", "controls.power": "Power-up", "controls.cam": "Changer de caméra", "controls.menu": "Menu / pause",
+  "controls.tackle": "Tacle (debout au contact, glissé en course) · plongeon du gardien", "controls.power": "Power-up", "controls.cam": "Changer de caméra", "controls.menu": "Menu / pause", "controls.mute": "Couper / rétablir le son",
 
   "settings.title": "Réglages", "settings.language": "Langue", "settings.languageNote": "Le français est la langue par défaut ; votre choix est mémorisé.", "settings.audio": "Audio", "settings.volume": "Volume",
   "settings.voice": "Commentaire vocal (synthèse vocale du navigateur)",
-  "settings.mute": "Couper le son", "settings.muteKey": "Raccourci en match : {key}", "settings.muteKeyOff": "Raccourci {key} inactif : la touche est affectée à une commande du jeu", "arena.muted": "Son coupé",
+  "settings.mute": "Couper le son", "settings.muteKey": "Raccourci en match : {key}", "settings.muteKeyOff": "Raccourci {key} inactif : la touche est affectée à une commande du jeu", "settings.muteKeyNone": "Aucun raccourci pour couper le son (à affecter dans Réglages › Contrôles)", "arena.muted": "Son coupé",
   "settings.muteHidden": "Couper le son quand l'onglet est masqué",
   "settings.bus.music": "Musique", "settings.bus.sfx": "Effets sonores", "settings.bus.crowd": "Public", "settings.bus.ui": "Interface", "settings.bus.voice": "Commentaire et voix",
   "settings.reducedAudio": "Audio réduit", "settings.reducedAudio.auto": "Comme les effets réduits", "settings.reducedAudio.on": "Activé", "settings.reducedAudio.off": "Désactivé",
@@ -170,7 +170,8 @@ export default {
 
   "training.title": "Entraînement", "training.control": "Récupérer le ballon ({key})", "training.sprint": "Sprinter ({key})", "training.pass": "Faire une passe ({key})", "training.shoot": "Charger et tirer ({key}, maintenir)", "training.tackle": "Réussir un tacle ({key})", "training.power": "Déclencher un power-up ({key})", "training.score": "Marquer un but", "training.done": "Diplôme obtenu ! Vous êtes prêt pour les matchs en ligne.",
   "training.mod.bases": "Bases", "training.mod.skills": "Gestes", "training.mod.setpieces": "Coups arrêtés", "training.mod.defense": "Défense", "ah.trainingModule": "Module d'entraînement",
-  "training.replay": "Rejouer",
+  "training.replay": "Rejouer", "training.situation": "Situation",
+  "training.drill.dribble": "Mise en situation : ballon au pied face à un défenseur à l'arrêt", "training.drill.space": "Mise en situation : ballon au pied, champ libre devant vous (défenseur plus loin)", "training.drill.wall": "Mise en situation : ballon au pied le long d'une paroi", "training.drill.defend": "Mise en situation : un attaquant adverse vous provoque ballon au pied",
   "training.skills.cut": "Réussir le crochet ({key} + à gauche ou à droite de la course)", "training.skills.feint": "Réussir la feinte de corps ({key}, sans direction)", "training.skills.roulette": "Réussir la roulette ({key} + demi-tour par rapport à la course)", "training.skills.stepover": "Réussir le passement de jambes ({key} + sens de la course, champ libre)", "training.skills.nutmeg": "Réussir le petit pont ({key} + sens de la course, défenseur devant, en sprint ou arrêté)", "training.skills.wallpass": "Réussir l'une-deux avec la paroi ({key} vers une paroi proche)", "training.skills.wallkick": "Réussir l'appui mural ({key} collé à une paroi, en s'en éloignant)",
   "training.setpieces.fk_frame": "Cadrer un coup franc ({key})", "training.setpieces.pen_score": "Marquer un penalty ({key})", "training.setpieces.pen_save": "Arrêter un penalty en gardien",
   "training.defense.tackle": "Récupérer le ballon par tacle ({key})", "training.defense.press": "Récupérer le ballon par pressing ({key})", "training.defense.nofoul": "Récupérer le ballon sans faute",
@@ -444,6 +445,11 @@ export default {
   "arena.jumbo.half1": "1re MT",
   "arena.jumbo.half2": "2e MT",
   "arena.jumbo.ownGoal": "CSC",
+  // marque dans le stade 3D (ruban LED) et répliques des joueurs (bulles, miroir accessible) — intégration vague 2
+  "arena.led.goalDt": "∫ BUT · dt",
+  "arena.led.chem": "H₂O · NaCl · ADN",
+  "comm.bubbles": "Répliques des joueurs",
+  "comm.bubble": "{name} : « {text} »",
   // plateforme (W-064) : pseudos d'invités traduits, version de l'application, quotas de salles
   "guest.named": "{name} (invité)",
   "guest.anon": "Invité-{id}",

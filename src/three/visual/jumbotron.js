@@ -1,12 +1,14 @@
-// Écran géant en direct (W-057 A2) : score, chrono, dernier buteur, « RALENTI », mi-temps / fin, emplacement de la
-// marque (dessinée par un « brand drawer » injectable : setBrandDrawer(fn) en vague 2). Dessin canvas pur : seul un
-// contexte 2D est requis (testé sous Node avec un contexte factice).
+// Écran géant en direct (W-057 A2) : score, chrono, dernier buteur, « RALENTI », mi-temps / fin, marque (dessinée
+// par un « brand drawer » injectable : setBrandDrawer(fn) ; logo Pro Scientific Soccer par défaut depuis la vague 2)
+// et écran de repos avant le premier coup d'envoi (logo complet, slogan dans la langue, équipes). Dessin canvas pur :
+// seul un contexte 2D est requis (testé sous Node avec un contexte factice).
+import { BRAND, brandTagline } from "../../../shared/brand.js";
 
 export const JUMBO = Object.freeze({ W: 1536, H: 416, FRONT_W: 1024 });
 const FONT = `"Segoe UI", "Arial Black", Arial, sans-serif`;
 
-/** Libellés par défaut (bilingues) si la vue ne fournit pas les siens. */
-export const DEFAULT_LABELS = Object.freeze({ goal: "BUT !", replay: "REPLAY", halftime: "MI-TEMPS", fullTime: "FIN", live: "LIVE", half: ["1", "2"], ownGoal: "CSC" });
+/** Libellés par défaut (français, langue par défaut) si la vue ne fournit pas ceux de la langue courante. */
+export const DEFAULT_LABELS = Object.freeze({ goal: "BUT !", replay: "REPLAY", halftime: "MI-TEMPS", fullTime: "FIN", live: "LIVE", half: ["1", "2"], ownGoal: "CSC", tagline: brandTagline("fr") });
 
 export function fmtClock(sec) {
   if (!Number.isFinite(sec)) return "--:--";
@@ -33,6 +35,7 @@ export function scorerText(sc, L = DEFAULT_LABELS) {
 export function jumboMode(s) {
   if (s.replay) return "replay";
   if (s.goalUntil != null && s.now != null && s.now < s.goalUntil) return "goal";
+  if (s.idle) return "idle"; // avant le premier coup d'envoi : écran de repos (marque)
   if (s.phase === "halftime") return "halftime";
   if (s.phase === "ended" || s.phase === "end") return "ended";
   return "live";
@@ -46,7 +49,7 @@ export function jumboKey(s) {
   return [mode, blink, (s.score || []).join("-"), fmtClock(s.clock), s.half, sc, (s.teams || []).map(t => t.name + t.color).join("/"), s.brandRev || 0, s.labelsRev || 0].join("§");
 }
 
-/** Marque provisoire (vague 2 : remplacée par le logo via setBrandDrawer) : ballon hexagonal et orbite, sans texte. */
+/** Marque de repli (dessinateur injecté défaillant) : ballon hexagonal et orbite, sans texte. */
 export function drawPlaceholderMark(g, cx, cy, size) {
   const r = size / 2;
   g.save();
@@ -92,7 +95,8 @@ function background(g, x0, w, h, tint) {
  * @param {CanvasRenderingContext2D} g
  * @param {object} s  { score:[a,b], clock, half, phase, replay, goalUntil, now, goalTeam, teams:[{name,color}],
  *                      scorer:{name, team, own}|null, labels }
- * @param {{brandDrawer?:Function}} [opts]
+ * @param {{brandDrawer?:Function, brandLockup?:Function}} [opts] emblème fn(ctx, cx, cy, size) ; logo complet
+ *   fn(ctx, x, y, height, { variant: "full" | "compact", align }) de brandCanvas.js (écran de repos)
  */
 export function drawJumbotron(g, s, opts = {}) {
   const { W, H, FRONT_W: FW } = JUMBO;
@@ -106,12 +110,35 @@ export function drawJumbotron(g, s, opts = {}) {
     try { (opts.brandDrawer || drawPlaceholderMark)(g, cx, cy, size); }
     catch { drawPlaceholderMark(g, cx, cy, size); }
   };
+  // logo complet centré en cx, haut en y ; repli : emblème + nom de la marque en texte
+  const lockup = (cx, y, height, variant) => {
+    try { const r = opts.brandLockup?.(g, cx, y, height, { variant, align: "center" }); if (r && r.width > 0) return; } catch { /* repli */ }
+    brand(cx, y + height * 0.38, height * 0.66);
+    g.font = `900 italic ${Math.round(height * 0.2)}px ${FONT}`;
+    glowText(g, variant === "compact" ? BRAND.short : BRAND.name.toUpperCase(), cx, y + height * 0.9, "#ffffff", 10);
+  };
   g.save();
   g.textAlign = "center"; g.textBaseline = "middle";
   // ── face avant ──
   background(g, 0, FW, H, mode === "goal" ? goalCol : null);
   const scoreTxt = `${score[0]}  –  ${score[1]}`;
-  if (mode === "goal") {
+  if (mode === "idle") {
+    // écran de repos : logo complet, slogan (langue de l'interface), affiche du match aux couleurs des équipes
+    lockup(FW / 2, H * 0.08, H * 0.5, "full");
+    const tag = String(L.tagline || "");
+    if (tag) { fitFont(g, tag, "700 italic", 46, FW - 120); glowText(g, tag, FW / 2, H * 0.7, "#9ff8ff", 10); }
+    const names = teams.map(t => String(t.name || "").toUpperCase());
+    if (names[0] && names[1]) {
+      const sep = "   ·   ";
+      fitFont(g, names[0] + sep + names[1], "800", 34, FW - 160);
+      const w0 = g.measureText(names[0]).width, ws = g.measureText(sep).width, x0 = FW / 2 - g.measureText(names[0] + sep + names[1]).width / 2;
+      g.textAlign = "left";
+      glowText(g, names[0], x0, H * 0.88, teams[0].color, 8);
+      glowText(g, sep, x0 + w0, H * 0.88, "#ffffff", 0);
+      glowText(g, names[1], x0 + w0 + ws, H * 0.88, teams[1].color, 8);
+      g.textAlign = "center";
+    }
+  } else if (mode === "goal") {
     if (blink) { g.globalAlpha = 0.18; g.fillStyle = goalCol; g.fillRect(0, 0, FW, H); g.globalAlpha = 1; }
     fitFont(g, L.goal, "900 italic", 190, FW - 80);
     glowText(g, L.goal, FW / 2, H * 0.4, "#ffffff", 34);
@@ -159,7 +186,9 @@ export function drawJumbotron(g, s, opts = {}) {
   // ── faces latérales (compact) ──
   const SW = W - FW, sx = FW + SW / 2;
   background(g, FW, SW, H, mode === "goal" ? goalCol : null);
-  if (mode === "goal") {
+  if (mode === "idle") {
+    lockup(sx, H * 0.18, H * 0.6, "compact");
+  } else if (mode === "goal") {
     fitFont(g, L.goal, "900 italic", 120, SW - 40);
     glowText(g, L.goal, sx, H * 0.5, blink ? goalCol : "#ffffff", 26);
   } else {
