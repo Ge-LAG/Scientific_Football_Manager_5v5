@@ -77,7 +77,8 @@ await step("server: mp3 MIME + ranges (206, suffix, 416) + 304 + If-Range (weak 
   const miss = await fetch(`${BASE}/assets/does-not-exist-123.js`); await miss.text();
   const spa = await fetch(`${BASE}/arena`); const spaBody = await spa.text();
   const bad = await fetch(`${BASE}/%E0%A4%A`); await bad.text();
-  const html = await fetch(`${BASE}/`, { headers: { Range: "bytes=0-9" } }); const htmlBody = Buffer.from(await html.arrayBuffer());
+  // variante non compressée demandée explicitement (fetch() de Node annonce sinon gzip / br et reçoit la page compressée)
+  const html = await fetch(`${BASE}/`, { headers: { Range: "bytes=0-9", "Accept-Encoding": "identity" } }); const htmlBody = Buffer.from(await html.arrayBuffer());
   // HTML compressé à la volée (W-064) : chaque codage a son ETag (« -gzip », « -br ») ; la page reçue ci-dessus est la
   // variante non compressée (plage demandée) — revalidée en demandant cette même variante
   const html304 = await fetch(`${BASE}/arena`, { headers: { "If-None-Match": html.headers.get("etag"), "Accept-Encoding": "identity" } }); await html304.arrayBuffer();
