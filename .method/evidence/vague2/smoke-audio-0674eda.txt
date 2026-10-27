@@ -1,0 +1,45 @@
+OK bundle: entry + static imports carry no audio engine / voice channel (loaded on demand) (0 s)
+OK held samples (Millerntor recordings, PO listening pending) are NOT in the build (0 s)
+OK server: mp3 MIME + ranges (206, suffix, 416) + 304 + If-Range (weak tag → 200, Last-Modified → 206) + 404 /assets + SPA + 400 (0 s)
+OK menus: engine loaded on demand after first paint, locked until the first gesture, then ONE running AudioContext; UI samples; menu loop starts after its delay (6 s)
+OK Settings: audio card (lazy chunk) — sliders persist in ll.settings, mute shortcut text from bindings (active / disabled when the M key is bound), reduced-audio note (5 s)
+OK Arena: ONE AudioContext, Tier 1 + 2 decoded, crowd samples at 24 kHz, generated buffers at their own rate, resident audio memory ≤ 25 MB (14 s)
+OK polyphony on real WebAudio: a procedural chant (60 sources) no longer silences kick / pass / tackle (2 s)
+OK subtitles: own aria-live region, event feed still announced (polite) so no event is lost for screen readers, never over the minimap at 1024 and 760 px (10 s)
+OK pause menu: muffle on, mute shortcut text, M toggles mute → persisted in ll.settings + 🔇 in the HUD, M again unmutes (7 s)
+OK peak at MAXIMUM master volume (+12 dB over default): goal horn + roar + kicks + post + whistle stacked on the match bed — limiter output and final output (soft clipper) measured (6 s)
+OK hidden page (second tab in front, real visibilitychange) → AudioContext suspended, speech volume 0; visible again → running (5 s)
+OK end of match (forced through window.__llLocal): ONE applause (final whistle + crowd.end no longer stack), result stinger, murmur then silence (beds stopped) under the end screen (23 s)
+OK leave the match: crowd released, beds stopped, hotkey removed, eviction of match audio scheduled, menu music back, still ONE AudioContext (6 s)
+FAIL Manager (wave-2 integration, ONE match audio — B1): 3D view open → owners === 1 and the view plays the page's audio; one horn per goal; kickoff, half-time and final whistles; subtitles in the pitch frame (aria-live); report screen: crowd ended then silent, page keeps the match audio until it is left (143 s)
+Audio smoke — 2026-10-27T06:58:26.667Z — http://localhost:8791
+OK  bundle: entry + static imports carry no audio engine / voice channel (loaded on demand)
+      {"initialFiles":9,"initialBytes":920878,"totalJsBytes":3009770}
+OK  held samples (Millerntor recordings, PO listening pending) are NOT in the build
+      {"shippedMp3":50,"held":0}
+OK  server: mp3 MIME + ranges (206, suffix, 416) + 304 + If-Range (weak tag → 200, Last-Modified → 206) + 404 /assets + SPA + 400
+      {"type":"audio/mpeg","ranges":"bytes","cache":"public, max-age=31536000, immutable","r206":206,"range":"bytes 0-1023/48384","suffix":206,"r416":416,"r304":304,"ifRangeWeak":200,"ifRangeDate":[206,10],"missing":[404,"text/plain; charset=utf-8"],"spa":[200,true],"badUri":400,"html":[200,"none",true,true,304]}
+OK  menus: engine loaded on demand after first paint, locked until the first gesture, then ONE running AudioContext; UI samples; menu loop starts after its delay
+      {"before":{"acs":0,"state":"locked"},"contexts":1,"uiSamples":6,"music":{"playing":true,"scene":"menu","blockedThenRetried":false},"loopFetch":206,"loopAfterMs":4810}
+OK  Settings: audio card (lazy chunk) — sliders persist in ll.settings, mute shortcut text from bindings (active / disabled when the M key is bound), reduced-audio note
+      {"saved":{"music":0.5,"sfx":0.9,"crowd":0.6,"ui":0.6,"voice":0.9},"engineCrowd":0.6,"muteTextFree":true,"muteTextWhenBound":true,"reducedNote":true,"captureKB":54}
+OK  Arena: ONE AudioContext, Tier 1 + 2 decoded, crowd samples at 24 kHz, generated buffers at their own rate, resident audio memory ≤ 25 MB
+      {"acs":1,"ctxRate":48000,"owners":2,"sampled":{"bed":false,"excited":true},"samples":{"ready":30,"failed":0,"loading":0,"queued":0,"active":0,"peak":3,"fetched":45,"bytes":555840,"tiers":["ui",1,2]},"rates":{"excited":24000,"ooh":24000,"applause":24000,"kick":48000},"heldFetched":0,"buffers":["pink","brown","white","drum"],"memoryMB":{"generated":2.87,"decoded":8.77,"total":11.65},"phase":"play"}
+OK  polyphony on real WebAudio: a procedural chant (60 sources) no longer silences kick / pass / tackle
+      {"chant":true,"ole":true,"liveCrowd":88,"liveFx":37,"kick":true,"pass":true,"tackle":true}
+OK  subtitles: own aria-live region, event feed still announced (polite) so no event is lost for screen readers, never over the minimap at 1024 and 760 px
+      {"760":{"sub":{"l":32,"t":527,"r":728,"b":588},"minimap":{"l":16,"t":599,"r":184,"b":700},"overlap":false,"live":"polite","feed":"polite"},"1024":{"sub":{"l":200,"t":627,"r":824,"b":688},"minimap":{"l":16,"t":599,"r":184,"b":700},"overlap":false,"live":"polite","feed":"polite"},"captureKB":114}
+OK  pause menu: muffle on, mute shortcut text, M toggles mute → persisted in ll.settings + 🔇 in the HUD, M again unmutes
+      {"menu":{"muffled":true,"text":true},"on":{"muted":true,"saved":true,"icon":true,"unmuffled":true},"off":{"muted":false,"saved":false}}
+OK  peak at MAXIMUM master volume (+12 dB over default): goal horn + roar + kicks + post + whistle stacked on the match bed — limiter output and final output (soft clipper) measured
+      {"preClipPeak":1.0587,"preClipDbfs":0.5,"outputPeak":0.9751,"outputDbfs":-0.22,"clipper":true}
+OK  hidden page (second tab in front, real visibilitychange) → AudioContext suspended, speech volume 0; visible again → running
+      {"emulated":false,"hidden":{"ac":"suspended","speechVol":0},"acs":1}
+OK  end of match (forced through window.__llLocal): ONE applause (final whistle + crowd.end no longer stack), result stinger, murmur then silence (beds stopped) under the end screen
+      {"applause":1,"crowdAfterEnd":["applause"],"murmurAt3s":true,"bedsStoppedAfterS":17.1,"stingers":["lose"],"captureKB":84}
+OK  leave the match: crowd released, beds stopped, hotkey removed, eviction of match audio scheduled, menu music back, still ONE AudioContext
+      {"acs":1,"owners":0,"beds":false,"ticking":false,"hotkeys":0,"evictPending":true,"music":{"scene":"menu","playing":true}}
+FAIL  Manager (wave-2 integration, ONE match audio — B1): 3D view open → owners === 1 and the view plays the page's audio; one horn per goal; kickoff, half-time and final whistles; subtitles in the pitch frame (aria-live); report screen: crowd ended then silent, page keeps the match audio until it is left
+      {"subBox":{"insidePitch":true,"text":"🎙Quel arrêt de Patrice ! Le ballon est bloqué."},"forced":["1-1","1-2"],"during":{"acs":1,"owners":1,"hotkeys":1,"beds":true,"phase":"kickoff","viewOwnsAudio":false,"viewEvents":19,"viewDup":16,"listener":{"x":-4.030779034971251,"z":17.339411728990726,"yaw":-0.37640053577066734},"subsRegion":{"inPitchFrame":true,"live":"polite"}},"counts":{"goals":0,"goalFired3d":[{"t":2.533,"rt":4.487399999998512,"late":true},{"t":9.267,"rt":10.234100000001483,"late":false},{"t":16.133,"rt":16.25010000000149,"late":false},{"t":33.667,"rt":34.025200000002975,"late":false},{"t":57.8,"rt":58.169300000004476,"late":false},{"t":65.2,"rt":65.22479999999702,"late":false}],"horns":6,"kickoffs":8,"halftime":1,"end":1,"fouls":0},"report":{"owners":1,"beds":false,"ended":true,"music":"match","score":[],"subs":["🎙David a synthétisé le but parfait ! La formule chimique est limpide ! CNRS Athletic passe devant, 1-0 !","🎙Énergie cinétique maximale ! Loïc transforme le potentiel en but avec un rendement de 100% ! Égalisation : 1-1 !","🎙Kernel panic dans la surface ! Lucien compile un but en temps réel ! CNRS Athletic passe devant, 2-1 !","🎙Quel arrêt de Patrice ! Le ballon est bloqué.","🎙BUUUT ! David crée une liaison covalente irréversible avec les filets ! Doublé pour David !","🎙Djilani capte le ballon sans trembler !"],"goalFired":[{"t":2.533,"rt":4.487399999998512,"late":true},{"t":9.267,"rt":10.234100000001483,"late":false},{"t":16.133,"rt":16.25010000000149,"late":false},{"t":33.667,"rt":34.025200000002975,"late":false},{"t":57.8,"rt":58.169300000004476,"late":false},{"t":65.2,"rt":65.22479999999702,"late":false}]},"left":{"owners":0,"hotkeys":0,"music":"menu"},"kb":76,"kbSub":123}
+OK  no page exceptions / console errors during the whole run
+      

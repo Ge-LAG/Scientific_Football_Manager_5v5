@@ -1,0 +1,31 @@
+ci-local — test → build → method → server → http → smoke (parcours : legal, browser, online, SMOKE_SLOW=2)
+journaux et captures : C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\platform-s5\ci-final
+▶ tests (npm test)…
+✔ tests (npm test) — 759 réussis, 0 en échec (3 min 01 s)
+▶ build (npm run build)…
+✔ build (npm run build) — dist/ prêt — version 4.0.0 (83aaa86f12), protocole 2 (32 s)
+▶ méthode (validate --project-ready)…
+✔ méthode (validate --project-ready) — OK: 112 HTML records; links, dependencies, lifecycle structure and generated views verified. Software tests are separate. — index identique au contenu (seules les dates de fichiers diffèrent : copie de travail fraîche) (Python 3.11) (18 s)
+▶ serveur de test…
+✔ serveur de test — http://localhost:8794 — vrai point d'entrée server/index.js, données jetables (C:\Users\gllme\AppData\Local\Temp\pss-ci-vi5smT) (1 s)
+▶ vérifications HTTP et WebSocket…
+✔ vérifications HTTP et WebSocket — 7 vérifications : en-têtes, santé, conservation, brotli, 404 assets, 404 API, WebSocket (0 s)
+▶ parcours navigateur…
+  · legal (scripts/smoke-legal.mjs)…
+  · browser (scripts/smoke-browser.mjs)…
+  · online (scripts/smoke-online.mjs)…
+✔ parcours navigateur — legal 8 ✔ · browser 8 ✔ · online 7 ✔ (9 min 09 s)
+
+Bilan :
+  ✔ tests (npm test)                   3 min 01 s
+  ✔ build (npm run build)              32 s
+  ✔ méthode (validate --project-ready) 18 s
+  ✔ serveur de test                    1 s
+  ✔ vérifications HTTP et WebSocket    0 s
+  ✔ parcours navigateur                9 min 09 s
+  ℹ méthode : lancer « python3.11 .method/tools/method.py reindex » dans le dépôt principal remettra les dates de l'index (aucun contenu à réindexer).
+  ℹ pages légales : brouillon — 17 élément(s) à fournir par le PO dans src/pages/legal/identity.js (docs/PRODUCTION.md)
+
+VERT : tout est passé en 13 min 02 s.
+bilan JSON : C:\Users\gllme\AppData\Local\Temp\claude\C--Users-gllme-0-DEV-Scientific-Football-Manager-5v5\79df28bc-74e5-4b3d-aa3c-108d2c545f62\scratchpad\evidence\platform\ci-local-bilan-final.json
+exit=0

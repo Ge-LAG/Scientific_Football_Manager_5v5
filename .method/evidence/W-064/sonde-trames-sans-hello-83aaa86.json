@@ -1,0 +1,48 @@
+{
+ "sockets": 16,
+ "frameBytes": 63994,
+ "healthMsBefore": [
+  127,
+  263,
+  271
+ ],
+ "healthDuring": [
+  4,
+  45,
+  45,
+  24,
+  78,
+  75,
+  34,
+  103,
+  14,
+  42,
+  18,
+  4,
+  4,
+  11,
+  77
+ ],
+ "lastDuring": {
+  "ms": 77,
+  "loop": {
+   "meanMs": 21.08,
+   "p50Ms": 16.03,
+   "p99Ms": 54.49,
+   "maxMs": 72.29
+  },
+  "cpuPct": 7.6,
+  "oversized": 3249
+ },
+ "after": {
+  "ms": 13,
+  "loop": {
+   "meanMs": 23.35,
+   "p50Ms": 16.09,
+   "p99Ms": 76.22,
+   "maxMs": 96.08
+  },
+  "cpuPct": 6.6,
+  "oversized": 3428
+ }
+}

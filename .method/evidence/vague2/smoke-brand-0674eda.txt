@@ -1,0 +1,26 @@
+OK   sans JavaScript : écran d'attente masqué — display none
+OK   sans JavaScript : message visible (au premier plan), FR et EN — Pro Scientific Soccer a besoin de JavaScript : activez-le dans votre navigateur pour jouer. Pro Scientific Soccer needs 
+OK   sans JavaScript : logo statique chargé — largeur naturelle 600
+OK   démarrage bloqué : lien de secours invisible au début — {"vis":"hidden","op":0}
+OK   démarrage bloqué : « Recharger la page » visible après 15 s (FR, EN), écran d'attente toujours là — Le chargement est plus long que prévu. Recharger la page Loading is taking longer than expected. Reload the page → http://localhost:8791/?v=2
+OK   écran d'attente retiré au montage
+OK   html sans fond (transparent) : le fond passe au canevas — rgba(0, 0, 0, 0)
+OK   décor d'ambiance visible (lueurs/grille ≠ fond uni #050508) — 33,8,40 | 18,10,28 | 8,10,20 | 17,16,24
+OK   en-tête : logo complet 44 px, marque seule masquée, nom accessible — 139×44 px
+OK   accueil : logo animé, sans filtre CSS — filter none
+OK   pied de page FR — Pro Scientific Soccer (anciennement Lab League) · Là où la science rencontre le football · Aucune donnée d'identité demandée · Version 4.0.0 (b280792) · Mentions légales · Confidentialité · Licences
+OK   identifiants uniques #/
+OK   identifiants uniques #/roster
+OK   identifiants uniques #/help
+OK   identifiants uniques #/leaderboard
+OK   accueil : animation d'entrée puis logo au repos (fil principal libre) — pendant : 4.4 % occupé, 23 recalculs de style, 19 mises en page en 3.0 s | après 8,5 s : 0.1 % occupé, 0 recalculs de style, 0 mises en page en 3.0 s | animations CSS du logo en cours : 0
+OK   pied de page EN — Pro Scientific Soccer (formerly Lab League) · Where science meets football · No identity data requested · Version 4.0.0 (b280792) · Legal notice · Privacy · Licences
+OK   « Effets réduits » : logo d'accueil fixe
+OK   mouvement réduit du système : logo d'accueil fixe
+OK   390 px : marque seule dans l'en-tête, sans débordement — débordement 0 px
+ÉCHEC og:url et og:image relatifs (PUBLIC_URL non défini) — http://localhost:8791/ http://localhost:8791/og-image.png
+OK   en-tête Host forgé jamais recopié dans la page — http://localhost:8791/ http://localhost:8791/og-image.png
+OK   og:image servie (PNG) — 200 image/png
+OK   aucune erreur console ni exception
+
+23/24 vérifications réussies

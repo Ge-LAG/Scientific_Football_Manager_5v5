@@ -1,0 +1,147 @@
+SMOKE_SLOW ×2 : toutes les attentes sont multipliées.
+📸 td002-fr-pause-debut
+ℹ pause FR : horloge 2:53, score 0-0, tick 329, recharges -10.967/-10.967
+📸 td002-fr-pause-31s
+ℹ reprise : +3.23 s de simulation pour 5.46 s réelles (pas de rattrapage des 31 s de pause)
+✔ TD-002 FR : Échap met le match solo en pause ≥ 30 s (temps, score, états, recharges figés), reprise sans saut (112 s)
+ℹ mi-temps après la reprise uniquement (horloge figée à 1.400000000000034 s pendant 8 s)
+📸 td002-fr-pause-but
+ℹ but imminent : score 0-0 figé pendant 6 s de pause → 1-0 juste après la reprise (phase goal)
+✔ TD-002 FR : pause à l'approche de la mi-temps puis d'un but (70 s)
+📸 td008-en-aide-match
+📸 td002-en-pause
+ℹ EN : horloge 2:52 figée 6 s, reprise OK ; aide en match : « Call for the ball » = B
+✔ TD-002 EN + TD-008 (aide en match) : pause, libellés anglais, appel de balle réaffecté sur B (60 s)
+📸 td003-fr-sans-limite
+ℹ TD-003 : toujours en composition après 62 s, départ uniquement sur « Prêt, coup d'envoi ! »
+📸 td006-fr-886x620
+ℹ td006-fr-886x620 : défilement 1891 → 24px ; score à y=70 (en-tête 62px), terrain 309–581 / 620px ; focus sur la zone du match : true
+✔ TD-003 FR + TD-006 FR (886×620) : préparation sans limite (≥ 62 s), puis coup d'envoi depuis le bas de page (152 s)
+📸 td003-en-no-limit
+📸 td006-en-1366x768
+ℹ td006-en-1366x768 : défilement 976 → 24px ; score à y=70 (en-tête 62px), terrain 309–729 / 768px ; focus sur la zone du match : true
+✔ TD-003 EN + TD-006 EN (1366×768) : libellé anglais, coup d'envoi recadré (28 s)
+📸 td006-fr-390x844
+ℹ td006-fr-390x844 : défilement 2138 → 8px ; score à y=64 (en-tête 56px), terrain 317–542 / 844px ; focus sur la zone du match : true
+✔ TD-006 FR mobile (390×844) : coup d'envoi recadré (29 s)
+📸 td007-en-886x620-avant
+ℹ td007-en-886x620-avant : 0/30 options cliquées à la souris (point central au premier plan), clavier OK, aperçu en position sticky
+ℹ td007-en-886x620-avant : témoin — ancienne règle CSS réinjectée, 30 options masquées par l'aperçu (défaut de la recette reproduit)
+✔ TD-007 : témoin avec l'ancienne règle CSS (EN 886×620) — le recouvrement est bien détecté (34 s)
+📸 td007-en-886x620
+ℹ td007-en-886x620 : 30/30 options cliquées à la souris (point central au premier plan), clavier OK, aperçu en position static
+✔ TD-007 : Vestiaire EN 886×620 (cas de la recette) (60 s)
+📸 td007-fr-886x620
+ℹ td007-fr-886x620 : 30/30 options cliquées à la souris (point central au premier plan), clavier OK, aperçu en position static
+✔ TD-007 : Vestiaire FR 886×620 (48 s)
+📸 td007-fr-390x844
+ℹ td007-fr-390x844 : 30/30 options cliquées à la souris (point central au premier plan), clavier OK, aperçu en position static
+✔ TD-007 : Vestiaire FR 390×844 (mobile) (53 s)
+📸 td007-en-768x1024
+ℹ td007-en-768x1024 : 30/30 options cliquées à la souris (point central au premier plan), clavier OK, aperçu en position static
+✔ TD-007 : Vestiaire EN 768×1024 (tablette) (36 s)
+📸 td007-fr-1366x768
+ℹ td007-fr-1366x768 : 30/30 options cliquées à la souris (point central au premier plan), clavier OK, aperçu en position sticky
+✔ TD-007 : Vestiaire FR 1366×768 (deux colonnes, aperçu collant) (47 s)
+ℹ td008-fr-azerty : tableau = Z, FAQ = Z (« Appuyez sur Z (ou R3 / ↑ à la manette) pour faire un appel d… »)
+📸 td008-fr-azerty
+ℹ td008-fr-qwerty : tableau = W, FAQ = W (« Appuyez sur W (ou R3 / ↑ à la manette) pour faire un appel d… »)
+📸 td008-fr-qwerty
+ℹ td008-en-qwerty : tableau = W, FAQ = W (« Press W (or R3 / ↑ on a gamepad) to call for the ball: a vir… »)
+📸 td008-en-qwerty
+ℹ td008-en-remap-b : tableau = B, FAQ = B (« Press B (or R3 / ↑ on a gamepad) to call for the ball: a vir… »)
+📸 td008-en-remap-b
+ℹ td008-fr-remap-b : tableau = B, FAQ = B (« Appuyez sur B (ou R3 / ↑ à la manette) pour faire un appel d… »)
+📸 td008-fr-remap-b
+📸 td008-en-synergies
+✔ TD-008 : FAQ et tableau identiques (FR AZERTY, FR QWERTY, EN QWERTY, EN AZERTY + B, FR + B) ; synergies traduites (24 s)
+ℹ w033 390×844 : ☰ 48×48px aria « Ouvrir le menu », score et boutons dégagés
+📸 w033-fr-390-hud
+📸 w033-fr-390-menu
+ℹ w033 solo : pause au toucher (chrono figé), reprise par « Reprendre », match reparti
+✔ W-033 FR tactile 390×844 : ☰ visible ≥44px sans chevauchement, pause réelle, reprise sans saut (35 s)
+ℹ w033 1024×768 : ☰ 48×48px aria « Open menu », score et boutons dégagés
+📸 w033-en-1024-menu
+✔ W-033 EN tablette 1024×768 : géométrie, aria « Open menu », pause solo (29 s)
+📸 w033-en-1024-menu-live
+ℹ w033 en ligne : menu ouvert par ☰, « Menu — the match goes on », ticks 405 → 645 pendant le menu
+✔ W-033 : en salle publique en ligne, ☰ ouvre « Menu — le match continue » (pas de pause) (40 s)
+📸 w037-fr-paillasse
+📸 w037-fr-montee
+📸 w037-fr-laboratoire
+ℹ w037 : victoire J5 → « Montée en Laboratoire », saison suivante en Laboratoire (division et palmarès persistés après rechargement)
+✔ W-037 FR : journée 5 en Paillasse jouée en ×4, montée en Laboratoire, carrière reprise après rechargement (117 s)
+📸 w037-en-club-palmares
+ℹ w037 EN : palmarès « Lab career » avec historique (LAB CAREER,Promotions,rank 1)
+✔ W-037 EN : palmarès visible dans « My club », libellés anglais (4 s)
+📸 w038-fr-accueil
+📸 w038-fr-serie
+ℹ w038 : match Manager → défi « possession » coché (30/30), série 1 jour affichée
+✔ W-038 FR : carte « Défis du jour », progression après match Manager, série incrémentée (85 s)
+📸 w038-en-home
+ℹ w038 EN : carte traduite (DAILY CHALLENGES,win a match,possession,Physics)
+✔ W-038 EN : carte « Daily challenges » traduite (5 s)
+📸 w039-fr-coupfranc
+📸 w039-fr-objectif
+ℹ w039 : a.drill → coup franc avec mur (fk_frame coché) puis penalty en gardien (slot 0)
+📸 w039-fr-persiste
+ℹ w039 : progression du module conservée après rechargement (ll.training.setpieces.fk_frame)
+✔ W-039 FR : module « Coups arrêtés » — « Rejouer » lance le coup franc (a.drill), tir cadré coché, progression persistée (68 s)
+📸 w039-en-defense
+ℹ w039 EN : module Defense traduit (Defense,pressing,without fouling)
+✔ W-039 EN : module « Defense » affiché en anglais, rejeu refusé hors entraînement n'altère rien (23 s)
+
+ℹ pause FR : horloge 2:53, score 0-0, tick 329, recharges -10.967/-10.967
+ℹ reprise : +3.23 s de simulation pour 5.46 s réelles (pas de rattrapage des 31 s de pause)
+✔ TD-002 FR : Échap met le match solo en pause ≥ 30 s (temps, score, états, recharges figés), reprise sans saut (112 s)
+ℹ mi-temps après la reprise uniquement (horloge figée à 1.400000000000034 s pendant 8 s)
+ℹ but imminent : score 0-0 figé pendant 6 s de pause → 1-0 juste après la reprise (phase goal)
+✔ TD-002 FR : pause à l'approche de la mi-temps puis d'un but (70 s)
+ℹ EN : horloge 2:52 figée 6 s, reprise OK ; aide en match : « Call for the ball » = B
+✔ TD-002 EN + TD-008 (aide en match) : pause, libellés anglais, appel de balle réaffecté sur B (60 s)
+ℹ TD-003 : toujours en composition après 62 s, départ uniquement sur « Prêt, coup d'envoi ! »
+ℹ td006-fr-886x620 : défilement 1891 → 24px ; score à y=70 (en-tête 62px), terrain 309–581 / 620px ; focus sur la zone du match : true
+✔ TD-003 FR + TD-006 FR (886×620) : préparation sans limite (≥ 62 s), puis coup d'envoi depuis le bas de page (152 s)
+ℹ td006-en-1366x768 : défilement 976 → 24px ; score à y=70 (en-tête 62px), terrain 309–729 / 768px ; focus sur la zone du match : true
+✔ TD-003 EN + TD-006 EN (1366×768) : libellé anglais, coup d'envoi recadré (28 s)
+ℹ td006-fr-390x844 : défilement 2138 → 8px ; score à y=64 (en-tête 56px), terrain 317–542 / 844px ; focus sur la zone du match : true
+✔ TD-006 FR mobile (390×844) : coup d'envoi recadré (29 s)
+ℹ td007-en-886x620-avant : 0/30 options cliquées à la souris (point central au premier plan), clavier OK, aperçu en position sticky
+ℹ td007-en-886x620-avant : témoin — ancienne règle CSS réinjectée, 30 options masquées par l'aperçu (défaut de la recette reproduit)
+✔ TD-007 : témoin avec l'ancienne règle CSS (EN 886×620) — le recouvrement est bien détecté (34 s)
+ℹ td007-en-886x620 : 30/30 options cliquées à la souris (point central au premier plan), clavier OK, aperçu en position static
+✔ TD-007 : Vestiaire EN 886×620 (cas de la recette) (60 s)
+ℹ td007-fr-886x620 : 30/30 options cliquées à la souris (point central au premier plan), clavier OK, aperçu en position static
+✔ TD-007 : Vestiaire FR 886×620 (48 s)
+ℹ td007-fr-390x844 : 30/30 options cliquées à la souris (point central au premier plan), clavier OK, aperçu en position static
+✔ TD-007 : Vestiaire FR 390×844 (mobile) (53 s)
+ℹ td007-en-768x1024 : 30/30 options cliquées à la souris (point central au premier plan), clavier OK, aperçu en position static
+✔ TD-007 : Vestiaire EN 768×1024 (tablette) (36 s)
+ℹ td007-fr-1366x768 : 30/30 options cliquées à la souris (point central au premier plan), clavier OK, aperçu en position sticky
+✔ TD-007 : Vestiaire FR 1366×768 (deux colonnes, aperçu collant) (47 s)
+ℹ td008-fr-azerty : tableau = Z, FAQ = Z (« Appuyez sur Z (ou R3 / ↑ à la manette) pour faire un appel d… »)
+ℹ td008-fr-qwerty : tableau = W, FAQ = W (« Appuyez sur W (ou R3 / ↑ à la manette) pour faire un appel d… »)
+ℹ td008-en-qwerty : tableau = W, FAQ = W (« Press W (or R3 / ↑ on a gamepad) to call for the ball: a vir… »)
+ℹ td008-en-remap-b : tableau = B, FAQ = B (« Press B (or R3 / ↑ on a gamepad) to call for the ball: a vir… »)
+ℹ td008-fr-remap-b : tableau = B, FAQ = B (« Appuyez sur B (ou R3 / ↑ à la manette) pour faire un appel d… »)
+✔ TD-008 : FAQ et tableau identiques (FR AZERTY, FR QWERTY, EN QWERTY, EN AZERTY + B, FR + B) ; synergies traduites (24 s)
+ℹ w033 390×844 : ☰ 48×48px aria « Ouvrir le menu », score et boutons dégagés
+ℹ w033 solo : pause au toucher (chrono figé), reprise par « Reprendre », match reparti
+✔ W-033 FR tactile 390×844 : ☰ visible ≥44px sans chevauchement, pause réelle, reprise sans saut (35 s)
+ℹ w033 1024×768 : ☰ 48×48px aria « Open menu », score et boutons dégagés
+✔ W-033 EN tablette 1024×768 : géométrie, aria « Open menu », pause solo (29 s)
+ℹ w033 en ligne : menu ouvert par ☰, « Menu — the match goes on », ticks 405 → 645 pendant le menu
+✔ W-033 : en salle publique en ligne, ☰ ouvre « Menu — le match continue » (pas de pause) (40 s)
+ℹ w037 : victoire J5 → « Montée en Laboratoire », saison suivante en Laboratoire (division et palmarès persistés après rechargement)
+✔ W-037 FR : journée 5 en Paillasse jouée en ×4, montée en Laboratoire, carrière reprise après rechargement (117 s)
+ℹ w037 EN : palmarès « Lab career » avec historique (LAB CAREER,Promotions,rank 1)
+✔ W-037 EN : palmarès visible dans « My club », libellés anglais (4 s)
+ℹ w038 : match Manager → défi « possession » coché (30/30), série 1 jour affichée
+✔ W-038 FR : carte « Défis du jour », progression après match Manager, série incrémentée (85 s)
+ℹ w038 EN : carte traduite (DAILY CHALLENGES,win a match,possession,Physics)
+✔ W-038 EN : carte « Daily challenges » traduite (5 s)
+ℹ w039 : a.drill → coup franc avec mur (fk_frame coché) puis penalty en gardien (slot 0)
+ℹ w039 : progression du module conservée après rechargement (ll.training.setpieces.fk_frame)
+✔ W-039 FR : module « Coups arrêtés » — « Rejouer » lance le coup franc (a.drill), tir cadré coché, progression persistée (68 s)
+ℹ w039 EN : module Defense traduit (Defense,pressing,without fouling)
+✔ W-039 EN : module « Defense » affiché en anglais, rejeu refusé hors entraînement n'altère rien (23 s)

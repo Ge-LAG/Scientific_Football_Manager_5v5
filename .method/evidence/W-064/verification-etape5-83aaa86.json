@@ -1,0 +1,51 @@
+{
+ "date": "2026-10-20T18:54:50.860Z",
+ "base": "http://localhost:8794",
+ "results": [
+  {
+   "name": "compte FR : « Aucune donnée d'identité demandée », mot de passe haché",
+   "ok": true,
+   "detail": "🔒 Aucune donnée d'identité demandée : ni e-mail, ni nom, ni date de naissance. Le mot de passe est haché (scrypt) et jamais stocké en clair. Vous pouvez supprimer votre compte à tout moment depuis votre profil. Confiden"
+  },
+  {
+   "name": "pied de page fr",
+   "ok": true,
+   "detail": "Pro Scientific Soccer (anciennement Lab League) · Là où la science rencontre le football · Aucune donnée d'identité demandée · Version 4.0.0 (83aaa86) · Mentions légales · Confidentialité · Licences"
+  },
+  {
+   "name": "fr : inscription puis 3 échecs",
+   "ok": true,
+   "detail": "[201,401,401,401]"
+  },
+  {
+   "name": "FR : bon mot de passe pendant le blocage → « Connexion bloquée… réessayez plus tard (jusqu'à 15 minutes) »",
+   "ok": true,
+   "detail": "Connexion bloquée après trop d'essais sur ce compte : réessayez plus tard (jusqu'à 15 minutes)."
+  },
+  {
+   "name": "account EN: « No identity data requested », hashed password",
+   "ok": true,
+   "detail": "🔒 No identity data requested: no email, no name, no date of birth. Your password is hashed (scrypt) and never stored in plain text. You can delete your account at any time from your profile. Privacy: what happens to you"
+  },
+  {
+   "name": "pied de page en",
+   "ok": true,
+   "detail": "Pro Scientific Soccer (formerly Lab League) · Where science meets football · No identity data requested · Version 4.0.0 (83aaa86) · Legal notice · Privacy · Licences"
+  },
+  {
+   "name": "en : inscription puis 3 échecs",
+   "ok": true,
+   "detail": "[201,401,401,401]"
+  },
+  {
+   "name": "EN: correct password while locked → « Sign-in locked… try again later (up to 15 minutes) »",
+   "ok": true,
+   "detail": "Sign-in locked after too many attempts on this account: try again later (up to 15 minutes)."
+  },
+  {
+   "name": "aucune erreur console ni exception",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

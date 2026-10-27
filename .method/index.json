@@ -621,7 +621,7 @@
       "id": "roadmap",
       "path": "docs/roadmap.html",
       "title": "Product roadmap",
-      "summary": "Plan Pro Scientific Soccer (anciennement Lab League v3) : jalons M0–M7 livrés (W-001…W-039, audit AC-008) ; mission Pro Scientific Soccer du 19/10/2026 (D-002, D-003) en 4 vagues, sprints 9 à 12 (W-040…W-064), qui remplace l'ancien plan des sprints 9 à 11.",
+      "summary": "Plan Pro Scientific Soccer (anciennement Lab League v3) : jalons M0–M7 livrés (W-001…W-039, audit AC-008) ; mission Pro Scientific Soccer du 19/10/2026 (D-002, D-003, D-004) en 4 vagues, sprints 9 à 12 (W-040…W-064), qui remplace l'ancien plan des sprints 9 à 11 ; vagues 1 et 2 fusionnées sur sprint-8, vague 3 en cours.",
       "tags": [
         "roadmap",
         "milestones",
@@ -637,11 +637,11 @@
       ],
       "kind": "project",
       "status": "active",
-      "sha256": "5186984bc27d007cb6b00e63ef3997653f6418f2e0f93b55c8397621883a41d8",
-      "chars": 11338,
-      "size": 14501,
-      "mtime_ns": 1792444858563680700,
-      "revision": 9,
+      "sha256": "6c7c2051b4be376b0c5aa0bb7c053d42e2fa9396e53b1cdd48de7efcefabe409",
+      "chars": 12109,
+      "size": 15408,
+      "mtime_ns": 1793092874797133200,
+      "revision": 10,
       "owner": "CTO",
       "reviewed": "",
       "review_by": "",
@@ -658,7 +658,7 @@
       "evidence_digest": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "efab21c3a74cf015dacb4459978cb8c2d9f82f580e2bd7fc0ace4eb993eb1325",
+      "body_digest": "4b45f117b08ac2274c40c1fac60d049aa92314def55b068f0ded8c3cd0f676e0",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -736,6 +736,8 @@
         "../work/W-049.html#W-049",
         "../work/W-050.html#W-050",
         "../work/W-052.html#W-052",
+        "../records/D-004.html#D-004",
+        "../records/D-004.html#D-004",
         "../work/W-053.html#W-053",
         "../work/W-048.html#W-048",
         "../work/W-047.html#W-047",
@@ -1917,6 +1919,110 @@
       ],
       "anchors": [
         "D-003"
+      ]
+    },
+    {
+      "id": "D-004",
+      "path": "records/D-004.html",
+      "title": "Arbitrages PO du 27/10/2026 : XP des scientifiques en solo, prolongation en éliminatoire, spécialisations, ETag et aperçus de partage",
+      "summary": "Arbitrages pris par Claude par délégation du PO (D-002) pour la vague 3 et la fin de la vague 2 : XP des scientifiques aussi en solo (plafonnée, sans effet sur grade, ELO ou classements), prolongation but en or puis tirs au but en éliminatoire et en série, spécialisations modifiables librement, une étiquette ETag par encodage (W-064), origine publique des aperçus de partage = PUBLIC_URL seule.",
+      "tags": [
+        "decision",
+        "arbitrage",
+        "po",
+        "delegation",
+        "rpg",
+        "xp",
+        "solo",
+        "plafond",
+        "specialisations",
+        "respec",
+        "prolongation",
+        "but-en-or",
+        "tirs-au-but",
+        "tournoi",
+        "series",
+        "etag",
+        "cache",
+        "rfc-9110",
+        "public-url",
+        "apercus-partage",
+        "open-graph",
+        "w-047",
+        "w-048",
+        "w-063",
+        "w-064",
+        "mission",
+        "pro-scientific-soccer"
+      ],
+      "kind": "decision",
+      "status": "accepted",
+      "sha256": "ef31f1ce36761d4d5f1b5c0eedb08c17eed7c572ba02c363f9c3c5e649b3f794",
+      "chars": 5518,
+      "size": 9335,
+      "mtime_ns": 1793092403694263900,
+      "revision": 2,
+      "owner": "Claude (agent) — PO par délégation (D-002)",
+      "reviewed": "2026-10-27",
+      "review_by": "2027-01-31",
+      "review_trigger": "Contestation par Guillaume d'un arbitrage ; recette montrant que l'XP en solo est exploitée malgré le plafond, que la prolongation nuit au plaisir de jeu ou que le changement libre de spécialisation rend la progression sans enjeu ; changement de la mise en cache HTTP ou de l'adresse publique du serveur",
+      "review_digest": "ba11efb856ecec98e9b0ec12ed5ba74afceb57c32566e463c323ee8ba883212d",
+      "requires": [
+        "D-002",
+        "D-003"
+      ],
+      "supersedes": [],
+      "components": [
+        "progression",
+        "manager-online",
+        "manager-engine",
+        "arena-sim",
+        "arena-online",
+        "server",
+        "ui"
+      ],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "sprint-8 : 0674eda, arbitrages (1) à (3) fixés dans le cahier de la vague 3 (specs/wave3.md) avant le lancement des lots, (4) et (5) appliqués dans le code fusionné (ce2cb1e, 5f950a0, 0674eda) ; consignés le 27/10/2026",
+      "environment": "Session de travail Claude Code (bureau), Windows 11, branche sprint-8",
+      "evidence_digest": "190b83c77369c5cc2901703c6e03925c07cbb8a33e1675f3c3025f7b5bfbe1d3",
+      "criteria": [
+        {
+          "id": "A1",
+          "text": "Arbitrages (1) à (3) pris dans le mandat de délégation de D-002, conformes à la Vision et consignés avant l'implémentation des lots concernés ; règles (4) et (5) conformes au code fusionné sur sprint-8 ."
+        }
+      ],
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/mission-pss/specs/wave3.md",
+          "check": "Relecture de D-002 (délégation, §4 progression horizontale), de D-003 (c), de Vision/Vision.md (§6 progression et classements, §7 engagements) et de specs/wave3.md (section « PO decisions for this wave ») ; lecture de server/index.js (étiquette W/\"taille-date-encodage\" des variantes compressées), server/shareMeta.js (publicOrigin = PUBLIC_URL seule) et du correctif de scripts/smoke-audio.mjs en 0674eda",
+          "by": "Claude (agent)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A1",
+          "text": "Délégation en vigueur (D-002). (1) respecte la progression horizontale de D-002 §4 et la Vision §6 et §7 : ni grade, ni ELO, ni classement touchés, budget de stats inchangé. (2) prolonge D-003 (a) et (c) sans changer le match simple ni la carrière. (3) ne donne aucun point. Les trois arbitrages figurent dans le cahier de la vague 3 avant le lancement des lots matchs, carriere et rpg. (4) : server/index.js donne aux variantes compressées une étiquette suffixée par l'encodage, et 0674eda corrige l'attente du smoke audio. (5) : server/shareMeta.js tire l'origine de PUBLIC_URL seulement, et le smoke de la marque intégré du 27/10 vérifie qu'un en-tête Host forgé n'est jamais recopié ( journal ). Guillaume peut contester chaque point (déclencheur de révision)."
+        }
+      ],
+      "body_digest": "5a06f08b9460a3c0111f034ed4a1b4f99515a1624a69fe87307cd1c1e280872a",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "D-002.html#D-002",
+        "D-003.html#D-003",
+        "../work/W-063.html#W-063",
+        "../work/W-047.html#W-047",
+        "../work/W-048.html#W-048",
+        "../work/W-064.html#W-064",
+        "../work/W-061.html#W-061",
+        "../work/W-053.html#W-053",
+        "../evidence/mission-pss/specs/wave3.md",
+        "../evidence/vague2/smoke-brand-0674eda.txt"
+      ],
+      "anchors": [
+        "D-004"
       ]
     },
     {
@@ -7422,12 +7528,12 @@
         "controles"
       ],
       "kind": "work",
-      "status": "ready",
-      "sha256": "3046ff92356f96b6a36b9510a7ca094409b7fe54978ce0ad366304bf38f80bac",
-      "chars": 2224,
-      "size": 3683,
-      "mtime_ns": 1791835959861072000,
-      "revision": 2,
+      "status": "review",
+      "sha256": "158695d67b6a6f5a4d0e1d9cf07ca19a319c957098b7cc62f998dc5a2d574f92",
+      "chars": 3361,
+      "size": 6762,
+      "mtime_ns": 1793092828720379300,
+      "revision": 3,
       "owner": "SWE-2 (agent)",
       "reviewed": "",
       "review_by": "",
@@ -7442,10 +7548,24 @@
       ],
       "applies_to": [],
       "paths": [],
-      "watch": [],
-      "candidate": "",
-      "environment": "",
-      "evidence_digest": "",
+      "watch": [
+        "src/pages/arena/TouchControls.jsx",
+        "src/pages/arena/touchModel.js",
+        "src/three/input.js",
+        "src/three/arenaView.js",
+        "src/pages/arena/ArenaGame.jsx",
+        "src/pages/Settings.jsx",
+        "src/styles.css",
+        "src/i18n/fr.js",
+        "src/i18n/en.js",
+        "tests/ui-touch.test.js",
+        "tests/input.test.js",
+        "scripts/smoke-input.mjs",
+        "scripts/smoke-ui.mjs"
+      ],
+      "candidate": "sprint-8 : 4959012 (fusion du lot ui, tête de lot e8a0a58) ; vérifié en tête 0674eda (smokes intégrés), 27/10/2026",
+      "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (émulation tactile à 768 et 390 px) ; serveur de test jetable 127.0.0.1:8793 (lot) ; 127.0.0.1:8791 après fusion (smokes intégrés) ; ni vrai GPU, ni Safari, ni appareil réel",
+      "evidence_digest": "de7d4e69491a60e0e93039338f9245c1faf910fc015556018d27218198e96a05",
       "criteria": [
         {
           "id": "A1",
@@ -7464,14 +7584,59 @@
           "text": "Aucune régression clavier/manette ; textes FR/EN ; npm test et build verts."
         }
       ],
-      "evidence": [],
-      "body_digest": "e51c934cbfa7c55810a1ce55dbbeb58f483e60e25814a906d3236edb6f63e26b",
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "node --test tests/ui-touch.test.js ; smoke-ui intégré U25 (844×390, pointer: coarse)",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A1",
+          "text": "Joystick flottant : apparaît sous le pouce dans la moitié gauche ; glissé de 65 px → direction d'amplitude 1, le joueur se déplace ; écouteurs natifs non passifs."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "node --test tests/ui-touch.test.js ; smoke-ui intégré U25",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A2",
+          "text": "Adversaire au ballon : Tir devient « Tacle » et Passe « Pressing » ; Tir touché → tacle envoyé, comme au clavier."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "smoke-ui intégré U25 à U28",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A3",
+          "text": "Taille L conservée après navigation, boutons ≥ 72 px ; boutons ≥ 56 px sans chevauchement sur tablette 1024×768 et téléphone 740×360 ; bouton caméra (proche → éloignée) ; « Tournez votre appareil » en portrait sur téléphone seulement, « Continuer en portrait » la masque."
+        },
+        {
+          "result": "pending",
+          "ref": "../evidence/vague2/smoke-input-0674eda.txt",
+          "check": "SMOKE_SLOW=2 node scripts/smoke-input.mjs http://localhost:8791 … all (smoke intégré) ; npm test ; npm run build",
+          "by": "Claude (agent) ; orchestrateur après fusion",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A4",
+          "text": "Textes FR/EN à parité ; sprint-8 après 4959012 : 929/929, build vert ; lot : smoke-input complet vert (P1–P12, M0–M12, D1, D2, N1–N3). En attente : au smoke intégré du 27/10, N1 (manette : accueil → Labo → draft → composition) a échoué, la croix n'atteint pas les cartes de la draft et le focus reste sur le sélecteur de langue ; correctif en cours (lot w2fix)."
+        }
+      ],
+      "body_digest": "0a00bbf818d3d42fb01e30572e71fe69d935dc72bfdfd62f22089076e3d09f01",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
         "../records/AC-006.html#AC-006",
-        "../docs/roadmap.html#roadmap"
+        "../docs/roadmap.html#roadmap",
+        "../evidence/vague2/smoke-ui-0674eda.txt",
+        "../evidence/vague2/smoke-ui-0674eda.txt",
+        "../evidence/vague2/smoke-ui-0674eda.txt",
+        "../evidence/vague2/smoke-input-0674eda.txt"
       ],
       "anchors": [
         "W-044"
@@ -7493,12 +7658,12 @@
         "equipes"
       ],
       "kind": "work",
-      "status": "ready",
-      "sha256": "01021a8c16f0bf168c53d9810ae767221ba71254c26db577946a00d92d7509f6",
-      "chars": 2106,
-      "size": 3482,
-      "mtime_ns": 1791835959868069000,
-      "revision": 1,
+      "status": "review",
+      "sha256": "a3035603521bb44a8f75fe0894089a22b6c65e164f2917cfb700763610d1da05",
+      "chars": 3296,
+      "size": 6755,
+      "mtime_ns": 1793092776478191400,
+      "revision": 2,
       "owner": "SWE-2 (agent)",
       "reviewed": "",
       "review_by": "",
@@ -7513,10 +7678,27 @@
       ],
       "applies_to": [],
       "paths": [],
-      "watch": [],
-      "candidate": "",
-      "environment": "",
-      "evidence_digest": "",
+      "watch": [
+        "shared/colors.js",
+        "src/three/visual/teamPatterns.js",
+        "src/three/arenaView.js",
+        "src/render2d/pitch.js",
+        "src/pages/arena/ArenaGame.jsx",
+        "src/pages/manager/MatchView.jsx",
+        "src/pages/manager/ReportView.jsx",
+        "src/pages/Settings.jsx",
+        "src/ui/a11yPrefs.js",
+        "src/styles.css",
+        "src/i18n/fr.js",
+        "src/i18n/en.js",
+        "tests/ui-a11y.test.js",
+        "tests/ui-a11y-manager.test.js",
+        "scripts/smoke-ui.mjs",
+        "scripts/smoke-screens.mjs"
+      ],
+      "candidate": "sprint-8 : 4959012 (fusion du lot ui, tête de lot e8a0a58) ; vérifié en tête 0674eda (smokes intégrés), 27/10/2026",
+      "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (émulation tactile à 768 et 390 px) ; serveur de test jetable 127.0.0.1:8793 (lot) ; 127.0.0.1:8791 après fusion (smokes intégrés) ; ni vrai GPU, ni Safari, ni appareil réel",
+      "evidence_digest": "de58932f10f0fd2debe361235e26b66d94c3da4043306fd57f0369a6168f11fb",
       "criteria": [
         {
           "id": "A1",
@@ -7535,13 +7717,58 @@
           "text": "Option désactivée par défaut, sans effet sur le rendu actuel ; textes FR/EN ; npm test et build verts."
         }
       ],
-      "evidence": [],
-      "body_digest": "994d3f7c5f3c8608e436e5d1ffcac4567270b2a784d99dd86333dd70454d1110",
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "node --test tests/ui-a11y.test.js tests/ui-a11y-manager.test.js ; smoke-ui intégré U24, U24b",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A1",
+          "text": "Tests purs : contraste WCAG, simulation protanope et deutéranope, couleur de secours pour deux couleurs proches, jetons carrés du terrain 2D. Navigateur : Arène (violet et magenta confondus → couleur de secours, carrés sur la mini-carte, anneaux pointillés) et Labo Tactique 3D (bandeau de score et anneaux adaptés)."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "smoke-ui intégré U21 ; lot : smoke-screens (en-tête et HUD à 115 et 130 %)",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A2",
+          "text": "130 % appliqué à la racine (16 → 20,8 px), titres et textes en rem suivent, réglage conservé après navigation ; aucune page principale ne déborde à 130 % (1440 et 390 px) ; retour à 100 % sans résidu ; en-tête et HUD sans chevauchement à 115 et 130 % (lot)."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "smoke-ui intégré U22, U23 ; lot : smoke-screens (contraste sur chaque capture)",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A3",
+          "text": "Focus : 251 éléments atteints au clavier sur 9 pages, tous avec un anneau visible. Contraste : 2 868 textes mesurés, tous ≥ 4,5:1 (3:1 pour le grand texte) ; 339 textes sur image ou dégradé ne sont pas mesurables."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "smoke-ui intégré U24 (option coupée) ; node --test tests/ui-a11y-manager.test.js ; npm test ; npm run build",
+          "by": "Claude (agent) ; orchestrateur après fusion",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A4",
+          "text": "Option désactivée par défaut : couleurs des clubs inchangées, ronds sur la mini-carte, aucun motif ; adaptSetup rend le même objet quand l'option est coupée (test) ; note des réglages en FR et en EN ; sprint-8 après 4959012 : 929/929, build vert."
+        }
+      ],
+      "body_digest": "922735a548204f6a275a717600b3565a0236d8e4c00b9f012534e824822d91b0",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
-        "../docs/roadmap.html#roadmap"
+        "../docs/roadmap.html#roadmap",
+        "../evidence/vague2/smoke-ui-0674eda.txt",
+        "../evidence/vague2/smoke-ui-0674eda.txt",
+        "../evidence/vague2/smoke-ui-0674eda.txt",
+        "../evidence/vague2/smoke-ui-0674eda.txt"
       ],
       "anchors": [
         "W-045"
@@ -7791,12 +8018,12 @@
         "serie"
       ],
       "kind": "work",
-      "status": "ready",
-      "sha256": "cc087b49e9ebcc79a8f68ec472d321766033de73170ec518f24cdcd7221a0757",
-      "chars": 2046,
-      "size": 3485,
-      "mtime_ns": 1792395934580987300,
-      "revision": 1,
+      "status": "review",
+      "sha256": "612733081ebe26bcee09b35731a470e25beffe315ccc53b31aa3bcf7a3b17e5c",
+      "chars": 2955,
+      "size": 6104,
+      "mtime_ns": 1793092841689375400,
+      "revision": 2,
       "owner": "SWE-2 (agent)",
       "reviewed": "",
       "review_by": "",
@@ -7810,10 +8037,23 @@
       ],
       "applies_to": [],
       "paths": [],
-      "watch": [],
-      "candidate": "",
-      "environment": "",
-      "evidence_digest": "",
+      "watch": [
+        "shared/challenges.js",
+        "src/store/challenges.js",
+        "src/ui/ChallengeRecap.jsx",
+        "src/pages/Home.jsx",
+        "src/pages/manager/ReportView.jsx",
+        "src/pages/arena/ArenaGame.jsx",
+        "src/i18n/fr.js",
+        "src/i18n/en.js",
+        "tests/ui-challenge-recap.test.js",
+        "tests/ui-home.test.js",
+        "scripts/smoke-ui.mjs",
+        "scripts/smoke-uat2.mjs"
+      ],
+      "candidate": "sprint-8 : 4959012 (fusion du lot ui, tête de lot e8a0a58) ; vérifié en tête 0674eda (smokes intégrés), 27/10/2026",
+      "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (émulation tactile à 768 et 390 px) ; serveur de test jetable 127.0.0.1:8793 (lot) ; 127.0.0.1:8791 après fusion (smokes intégrés) ; ni vrai GPU, ni Safari, ni appareil réel",
+      "evidence_digest": "f8cb462bc8813f73a4de1d902943b94e32d63bd57f1fc8002e10b325df05e1b7",
       "criteria": [
         {
           "id": "A1",
@@ -7828,15 +8068,49 @@
           "text": "Textes FR/EN ; npm test et npm run build verts."
         }
       ],
-      "evidence": [],
-      "body_digest": "9fbc64d02f211244d1ecf00e21bcd8634acc74f9674be652cbc06c81b256e5f1",
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "node --test tests/ui-home.test.js ; smoke-ui intégré U13",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A1",
+          "text": "Chaque défi non terminé a un bouton « Go » qui ouvre le bon mode et présélectionne le niveau du bot, la stratégie ou un scientifique du domaine demandé ; un défi terminé n'en a pas. Smoke intégré : « Go » → mode ouvert, bot Prix Nobel présélectionné, coup d'envoi en un clic."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "node --test tests/ui-challenge-recap.test.js ; smoke-ui intégré U19, U20 ; smoke-uat2 intégré (W-038)",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A2",
+          "text": "Fonction pure diff ; recordMatchResult compte un match une fois et rend le bilan ; encart sur l'écran de fin de l'Arène (défi de domaine validé, série prolongée) et dans le rapport du Labo (possession avancée) ; rien pour un spectateur ni à l'entraînement (test). Limite : après rechargement d'un rapport en ligne, l'encart dit qu'aucun défi n'a progressé."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/mission-pss/rapports/vague2/ui_correctifs-fin.md",
+          "check": "npm test ; npm run build (lot, puis sprint-8 après fusion)",
+          "by": "Claude (agent) ; orchestrateur après fusion",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A3",
+          "text": "Textes FR/EN à parité (encart rendu dans les deux langues, test) ; lot : 882/882 ; sprint-8 après 4959012 : 929/929, build vert."
+        }
+      ],
+      "body_digest": "a412f22735a4cf6e210f004a84c595c9825e972fbcdb08537cded8ac788ca5e5",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
         "../records/AC-008.html#AC-008",
         "W-038.html#W-038",
-        "../docs/roadmap.html#roadmap"
+        "../docs/roadmap.html#roadmap",
+        "../evidence/vague2/smoke-ui-0674eda.txt",
+        "../evidence/vague2/smoke-ui-0674eda.txt",
+        "../evidence/mission-pss/rapports/vague2/ui_correctifs-fin.md"
       ],
       "anchors": [
         "W-049"
@@ -7858,12 +8132,12 @@
         "ux"
       ],
       "kind": "work",
-      "status": "ready",
-      "sha256": "75839f6e98da1bfd432ff4f79907e355cc6a86082d948b2966c8c78bf0372217",
-      "chars": 2135,
-      "size": 3660,
-      "mtime_ns": 1792395934957485900,
-      "revision": 1,
+      "status": "review",
+      "sha256": "2ca3a4c65b5b3c4e43f1c5e61e862cee9ed09d4aa62069758ee014d06d37d0a4",
+      "chars": 3893,
+      "size": 7375,
+      "mtime_ns": 1793092703189488100,
+      "revision": 2,
       "owner": "SWE-2 (agent)",
       "reviewed": "",
       "review_by": "",
@@ -7878,10 +8152,21 @@
       ],
       "applies_to": [],
       "paths": [],
-      "watch": [],
-      "candidate": "",
-      "environment": "",
-      "evidence_digest": "",
+      "watch": [
+        "shared/action/drills.js",
+        "shared/rooms/arenaRoom.js",
+        "src/pages/arena/training.js",
+        "src/pages/arena/ArenaGame.jsx",
+        "src/three/arenaView.js",
+        "src/i18n/fr.js",
+        "src/i18n/en.js",
+        "tests/training-drills.test.js",
+        "tests/training.test.js",
+        "scripts/smoke-uat2.mjs"
+      ],
+      "candidate": "sprint-8 : b280792 (fusion du lot integ, tête de lot 3bed989 ; situations en f8afac9, menu clavier et manette en 2f285fb) ; vérifié en tête 0674eda (smokes intégrés), 27/10/2026",
+      "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader, vraies touches clavier, manette émulée (API Gamepad) ; serveur de test jetable 127.0.0.1:8792 (lot) ; 127.0.0.1:8791 après fusion (smokes intégrés)",
+      "evidence_digest": "b19cc3b9cb57ff0c4dd930a8c53be1ab31f39d6fb191c907e53427e651a05218",
       "criteria": [
         {
           "id": "A1",
@@ -7896,15 +8181,52 @@
           "text": "Refusé hors salle d'entraînement (test) ; textes FR/EN ; npm test et npm run build verts."
         }
       ],
-      "evidence": [],
-      "body_digest": "aef00bbc33cf14e1f09e458adc0547437cdc208791daac6818d15af4ce8da652",
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/W-050/verification-navigateur-8792-f8afac9.txt",
+          "check": "node --test tests/training-drills.test.js (25 exécutions de suite) ; verify-s3.mjs (Chrome sans interface, 8792, vraies touches ↑ + F)",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A1",
+          "text": "Module Gestes : bouton « ↻ Situation » sur chaque objectif ; ballon au pied face à un défenseur arrêté à 2 m (variante à 5 m, champ libre devant) ou à 1,0 m d'une paroi pour les gestes muraux ; un vrai passement de jambes au clavier a coché l'objectif ( capture ). Fenêtre scriptée de 4 s au plus : le défenseur attend le geste et les autres bots tiennent leur place."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-050/verification-navigateur-8792-f8afac9.txt",
+          "check": "node --test tests/training-drills.test.js ; verify-s3.mjs (Chrome sans interface, 8792, pressing réel touche maintenue)",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A2",
+          "text": "Module Défense : un porteur adverse (bot) face au joueur à 6 m, qui tente ensuite de le déborder ; le joueur est placé entre lui et son but ; pressing réel → ballon récupéré, objectifs « pressing » et « sans faute » cochés, « sans faute » jugé par situation ( capture )."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-uat2-0674eda.txt",
+          "check": "node --test tests/training-drills.test.js ; npm test ; npm run build ; SMOKE_SLOW=2 node scripts/smoke-uat2.mjs http://localhost:8791 … (smoke intégré, W-039)",
+          "by": "Claude (agent) ; orchestrateur après fusion",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A3",
+          "text": "Refus hors salle d'entraînement et en salle publique, liste fermée des types ( __proto__ refusé), garde de phase (B4) : testés. 5 clés FR/EN ( training.situation , training.drill.* ) à parité. Lot : 817/817, build vert ; sprint-8 après 4959012 : 929/929, build vert. Smoke intégré du 27/10 : W-039 FR et EN verts (rejeu refusé hors entraînement sans effet)."
+        }
+      ],
+      "body_digest": "35e9fe48655bdd03785484bb1d27ae2b81acc7f4450f59d54944d85430ce1385",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
         "../records/AC-008.html#AC-008",
         "W-039.html#W-039",
-        "../docs/roadmap.html#roadmap"
+        "../docs/roadmap.html#roadmap",
+        "../evidence/W-050/verification-navigateur-8792-f8afac9.txt",
+        "../evidence/W-050/t1-gestes-situation.jpg",
+        "../evidence/W-050/verification-navigateur-8792-f8afac9.txt",
+        "../evidence/W-050/t4-defense-situation.jpg",
+        "../evidence/vague2/smoke-uat2-0674eda.txt",
+        "W-058.html#W-058"
       ],
       "anchors": [
         "W-050"
@@ -8002,12 +8324,12 @@
         "ux"
       ],
       "kind": "work",
-      "status": "ready",
-      "sha256": "dde98b2062e2285720547abf3d18dd835cf88c7b2acfb97e9ab801c8452e454a",
-      "chars": 2050,
-      "size": 3480,
-      "mtime_ns": 1792395935726097900,
-      "revision": 1,
+      "status": "review",
+      "sha256": "743313c81069e47723e2df0d0ba00b01aa5d2ab2608144a1e0631ecd105953aa",
+      "chars": 2907,
+      "size": 5927,
+      "mtime_ns": 1793092853061794200,
+      "revision": 2,
       "owner": "SWE-2 (agent)",
       "reviewed": "",
       "review_by": "",
@@ -8022,10 +8344,19 @@
       ],
       "applies_to": [],
       "paths": [],
-      "watch": [],
-      "candidate": "",
-      "environment": "",
-      "evidence_digest": "",
+      "watch": [
+        "shared/data/enrichment.js",
+        "src/pages/manager/DraftView.jsx",
+        "src/pages/manager/SetupView.jsx",
+        "src/pages/manager/gamePlans.js",
+        "src/i18n/fr.js",
+        "src/i18n/en.js",
+        "tests/ui-plans.test.js",
+        "scripts/smoke-ui.mjs"
+      ],
+      "candidate": "sprint-8 : 4959012 (fusion du lot ui, tête de lot e8a0a58) ; vérifié en tête 0674eda (smokes intégrés), 27/10/2026",
+      "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (émulation tactile à 768 et 390 px) ; serveur de test jetable 127.0.0.1:8793 (lot) ; 127.0.0.1:8791 après fusion (smokes intégrés) ; ni vrai GPU, ni Safari, ni appareil réel",
+      "evidence_digest": "53524b17d66c8135c51eaf47dfca6d99ea79af878c08298ba452c691441d155c",
       "criteria": [
         {
           "id": "A1",
@@ -8040,14 +8371,48 @@
           "text": "Textes FR/EN ; npm test et npm run build verts."
         }
       ],
-      "evidence": [],
-      "body_digest": "177bac0ac928bcf7b8641adc7ec7ec23b39b551950f31a6bfef99ed8db2b88b9",
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "node --test tests/ui-plans.test.js ; smoke-ui intégré U16",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A1",
+          "text": "potentialSynergies (pure) : « active » ou « renforce », cohérente avec activeSynergies sur 300 drafts, entrées hostiles refusées ; badge sur les cartes de draft et dans le résumé lu par les lecteurs d'écran ; smoke intégré : badge identique au calcul pur sur l'état réel de la salle."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "node --test tests/ui-plans.test.js ; smoke-ui intégré U17",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A2",
+          "text": "Trois plans (formation, stratégie, titulaires préférés) dans ll.tactics , clés héritées refusées ; appliquer un plan garde chaque titulaire drafté à son poste et complète avec le meilleur restant (200 drafts aléatoires) ; smoke intégré : plan enregistré puis appliqué en un clic après changement. Correctif B3 : la stratégie choisie n'est plus écrasée au retour sur l'écran."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/mission-pss/rapports/vague2/ui_correctifs-fin.md",
+          "check": "npm test ; npm run build (lot, puis sprint-8 après fusion)",
+          "by": "Claude (agent) ; orchestrateur après fusion",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A3",
+          "text": "Textes FR/EN à parité (draft rendue en anglais, test) ; lot : 882/882 ; sprint-8 après 4959012 : 929/929, build vert."
+        }
+      ],
+      "body_digest": "20e89af8509614cac97114099d1a3851d0047d4ca563fd6d65dd46ae05a27493",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
         "../records/AC-008.html#AC-008",
-        "../docs/roadmap.html#roadmap"
+        "../docs/roadmap.html#roadmap",
+        "../evidence/vague2/smoke-ui-0674eda.txt",
+        "../evidence/vague2/smoke-ui-0674eda.txt",
+        "../evidence/mission-pss/rapports/vague2/ui_correctifs-fin.md"
       ],
       "anchors": [
         "W-052"
@@ -9592,12 +9957,12 @@
         "pro-scientific-soccer"
       ],
       "kind": "work",
-      "status": "ready",
-      "sha256": "408b4a67548e9d80f2d7bfe5f367700321efcb322bf2d1439dfe5c4fd142b783",
-      "chars": 6046,
-      "size": 8638,
-      "mtime_ns": 1792444977977476900,
-      "revision": 1,
+      "status": "review",
+      "sha256": "28656f5725b60ad125d9c09a67fab31d0025a8c0799a90592082590466b61be9",
+      "chars": 9222,
+      "size": 15554,
+      "mtime_ns": 1793092747339981000,
+      "revision": 2,
       "owner": "Claude (agent)",
       "reviewed": "",
       "review_by": "",
@@ -9613,10 +9978,49 @@
       ],
       "applies_to": [],
       "paths": [],
-      "watch": [],
-      "candidate": "",
-      "environment": "",
-      "evidence_digest": "",
+      "watch": [
+        "src/styles.css",
+        "src/ui/components.jsx",
+        "src/ui/primitives.jsx",
+        "src/ui/icons.jsx",
+        "src/ui/ScientistCard.jsx",
+        "src/ui/cardModel.js",
+        "src/ui/headshot.js",
+        "src/ui/headshotWorker.js",
+        "src/ui/headshotScene.js",
+        "src/ui/headshotRenderer.js",
+        "src/ui/nav.js",
+        "src/ui/navFit.js",
+        "src/ui/AppHeader.jsx",
+        "src/ui/router.js",
+        "src/ui/ScoreBug.jsx",
+        "src/ui/RosterCarousel.jsx",
+        "src/ui/reducedFx.js",
+        "src/ui/fonts.css",
+        "src/assets/fonts/*.woff2",
+        "src/App.jsx",
+        "src/pages/Home.jsx",
+        "shared/rooms/managerRoom.js",
+        "index.html",
+        "server/index.js",
+        "LICENCES.md",
+        "src/i18n/fr.js",
+        "src/i18n/en.js",
+        "scripts/smoke-ui.mjs",
+        "scripts/smoke-screens.mjs",
+        "tests/ui-design-system.test.js",
+        "tests/ui-fonts.test.js",
+        "tests/ui-cards.test.js",
+        "tests/ui-nav.test.js",
+        "tests/ui-home.test.js",
+        "tests/ui-scorebug.test.js",
+        "tests/manager-instant.test.js",
+        "tests/ui-ux-fixes.test.js",
+        "tests/ui-a12-polish.test.js"
+      ],
+      "candidate": "sprint-8 : 4959012 (fusion du lot ui, tête de lot e8a0a58) ; vérifié en tête 0674eda (smokes intégrés), 27/10/2026",
+      "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (émulation tactile à 768 et 390 px) ; serveur de test jetable 127.0.0.1:8793 (lot) ; 127.0.0.1:8791 après fusion (smokes intégrés) ; ni vrai GPU, ni Safari, ni appareil réel",
+      "evidence_digest": "69c436ffc626981021b91285a4586d61b510f6d73b922b2e02d53659a41a57d6",
       "criteria": [
         {
           "id": "A1",
@@ -9651,8 +10055,89 @@
           "text": "Textes FR/EN (catalogues à parité) ; npm test et npm run build verts ; aucune erreur console dans les parcours vérifiés."
         }
       ],
-      "evidence": [],
-      "body_digest": "b0581015a416e89f06671d1e6e43f0d4f17e796569fcce7450686f2c9d7243f9",
+      "evidence": [
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "node --test tests/ui-design-system.test.js tests/ui-scorebug.test.js ; smoke-ui intégré U2 à U5",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A1",
+          "text": "Jetons, échelle en rem et primitives ; sélecteur segmenté et onglets pilotés aux flèches (un seul arrêt de tabulation) ; dialogue à focus piégé (8 × Tab sans sortie, Échap rend le focus) ; ScoreBug unique en 4 endroits ; html.reduced-fx suit le réglage et le système ; 81+ icônes SVG à la place des émojis."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "smoke-ui intégré U1 ; smoke-legal intégré ; node --test tests/ui-fonts.test.js",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A2",
+          "text": "Unbounded, Saira Condensed, Saira et Inter (OFL) auto-hébergées, 2 fichiers préchargés, font-display: swap ; 21 requêtes, toutes locales, aucune vers Google ; CSP font-src 'self' ; section polices de LICENCES.md. Écart issu de la revue : fichiers dans src/assets/fonts/ , publiés en /assets/<nom>-<empreinte>.woff2 avec un cache immuable d'un an ; licences et registre restent dans public/fonts/ ."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "node --test tests/ui-cards.test.js ; smoke-ui intégré U14 à U20",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A3",
+          "text": "Cartes S/M/L (5:7), cadre du domaine, affinité en %, six stats du joueur, deux power-ups, verso (bio, 4 power-ups), états sélectionné/pris/mien, résumé accessible ; portraits rendus dans un Web Worker puis relus depuis IndexedDB, aucune tâche longue sur la page ; dans l'effectif, la draft, le salon de l'Arène (stats personnalisées), la composition et le MVP des deux écrans de fin. Limite : vu sous SwiftShader seulement."
+        },
+        {
+          "result": "pending",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "smoke-ui intégré U6 à U10 ; smoke-input intégré N1 ; lot : node scripts/smoke-screens.mjs http://localhost:8793 … (275/275)",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A4",
+          "text": "Lot : en-tête qui mesure son contenu et descend par paliers, vrais liens, menu « Plus », barre d'onglets et volet à 680 px et moins ; smoke-screens 275/275 (FR/EN, texte à 100/115/130 %, pseudo de 20 caractères, 1440 à 681 px). Smoke intégré : U6 à U9 verts (aucun débordement de 360 à 1440 px). En attente : U10 a échoué (page affichée en 647 ms, 400 ms au plus attendus) ainsi que smoke-input N1 (la croix de la manette n'atteint pas les cartes de la draft, le focus reste sur le sélecteur de langue de l'en-tête) ; correctif en cours (lot w2fix)."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "node --test tests/ui-home.test.js ; smoke-ui intégré U11 à U13",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A5",
+          "text": "« Jouer maintenant » lance en un clic un match d'Arène contre des bots (coup d'envoi automatique) et relance le dernier mode, avec le parcours retenu au Labo ; affiches des deux modes, bandeau de statut (grade, XP, défis avec « Go », « Continuer »), carrousel des 16 scientifiques."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "node --test tests/manager-instant.test.js ; smoke-ui intégré U12",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A6",
+          "text": "« Match instantané » : du hub au coup d'envoi en un clic (1,6 s), rapport avec un seul bandeau de score ; la draft complète reste disponible et est retenue comme parcours préféré."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-ui-0674eda.txt",
+          "check": "node --test tests/ui-ux-fixes.test.js tests/ui-a12-polish.test.js ; smoke-ui intégré U6, U29 à U31",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A7",
+          "text": "« Quitter » visible sous l'en-tête et retour au hub (1366 et 390 px), jonction par lien annulable puis échec visible, session en chargement, formulaire Club qui suit le compte, pastille sélectionnée visible, textes figés traduits, synergies tirées des données, scientifique du jour en date locale, aucun débordement. Limite (constat 9 de la revue, en partie traité) : quelques anciens correctifs restent vérifiés par lecture du source."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/mission-pss/rapports/vague2/ui_correctifs-fin.md",
+          "check": "npm test ; npm run build (lot, puis sprint-8 après fusion) ; smokes intégrés navigateur, ui, légal, audio et marque (console)",
+          "by": "Claude (agent) ; orchestrateur après fusion",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A8",
+          "text": "Catalogues FR/EN à parité (test i18n) ; lot : 882/882, build vert ; sprint-8 après 4959012 : 929/929, build vert ; aucune erreur console dans les smokes intégrés."
+        }
+      ],
+      "body_digest": "70c781cfb2913cea5a496ab7afddd4b56516b9df76508c59141e46f1f8546f58",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -9665,7 +10150,16 @@
         "W-061.html#W-061",
         "W-058.html#W-058",
         "W-055.html#W-055",
-        "../docs/roadmap.html#roadmap"
+        "../docs/roadmap.html#roadmap",
+        "../evidence/vague2/smoke-ui-0674eda.txt",
+        "../evidence/vague2/smoke-ui-0674eda.txt",
+        "../evidence/vague2/smoke-ui-0674eda.txt",
+        "../evidence/vague2/smoke-ui-0674eda.txt",
+        "../evidence/W-062/smoke-screens-8793-e8a0a58.txt",
+        "../evidence/vague2/smoke-ui-0674eda.txt",
+        "../evidence/vague2/smoke-ui-0674eda.txt",
+        "../evidence/vague2/smoke-ui-0674eda.txt",
+        "../evidence/mission-pss/rapports/vague2/ui_correctifs-fin.md"
       ],
       "anchors": [
         "W-062"
@@ -9801,12 +10295,12 @@
         "pro-scientific-soccer"
       ],
       "kind": "work",
-      "status": "ready",
-      "sha256": "753e7697eac4a5176e48de6350ab408c7ef9f834adbcd420624101cf43f003b9",
-      "chars": 5953,
-      "size": 8557,
-      "mtime_ns": 1792444978306341900,
-      "revision": 1,
+      "status": "review",
+      "sha256": "5257d9e09fde1d843a3b35943556fc8e797bdb37aabdca87d7494d7d7763e954",
+      "chars": 10496,
+      "size": 17610,
+      "mtime_ns": 1793092678727419700,
+      "revision": 2,
       "owner": "Claude (agent)",
       "reviewed": "",
       "review_by": "",
@@ -9825,10 +10319,41 @@
       ],
       "applies_to": [],
       "paths": [],
-      "watch": [],
-      "candidate": "",
-      "environment": "",
-      "evidence_digest": "",
+      "watch": [
+        "server/index.js",
+        "server/api.js",
+        "server/db.js",
+        "server/auth.js",
+        "server/ingress.js",
+        "server/compress.js",
+        "src/net/session-check.js",
+        "src/net/connection.js",
+        "src/store/session.jsx",
+        "shared/lobby.js",
+        "shared/rooms/base.js",
+        "vite.config.js",
+        "deploy/nginx.conf",
+        "deploy/ecosystem.config.cjs",
+        "Dockerfile",
+        ".dockerignore",
+        ".nvmrc",
+        "package.json",
+        "scripts/ci-local.mjs",
+        "scripts/smoke-legal.mjs",
+        "docs/PRODUCTION.md",
+        "src/pages/legal/texts.js",
+        "src/pages/legal/identity.js",
+        "LICENCES.md",
+        "src/i18n/fr.js",
+        "src/i18n/en.js",
+        "tests/platform-*.test.js",
+        "tests/server.test.js",
+        "tests/auth.test.js",
+        "tests/api.test.js"
+      ],
+      "candidate": "sprint-8 : ce2cb1e (fusion du lot platform, tête de lot 8a616b5 ; porte ci-local passée sur 83aaa86) ; vérifié en tête 0674eda (smokes intégrés), 27/10/2026",
+      "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader ; serveur de test jetable 127.0.0.1:8794 (lot) ; 127.0.0.1:8791 après fusion (smokes intégrés) ; ni Nginx, PM2, systemd, Docker, TLS réel ni Node 22",
+      "evidence_digest": "18779a2bc8ca9885b5209ca5e5981aae52974ea5791248aee25aa9707505b2a9",
       "criteria": [
         {
           "id": "A1",
@@ -9867,8 +10392,99 @@
           "text": "Textes FR/EN ; npm test et npm run build verts."
         }
       ],
-      "evidence": [],
-      "body_digest": "97408e4cd55bd4e01a2c3064269590c782e73b6c5044cbc56e4e64d3ff1bde2d",
+      "evidence": [
+        {
+          "result": "pending",
+          "ref": "../evidence/mission-pss/rapports/vague2/platform_correctifs.md",
+          "check": "node scripts/ci-local.mjs --port 8794 (npm test 759/759) ; sondes du relecteur probe1.mjs et probe-flood.mjs rejouées après correctifs",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A1",
+          "text": "B1 à B15 corrigés, chacun couvert par un test ( tests/platform-*.test.js , dont platform-hardening : trames WebSocket bornées avant analyse, verrouillage sans contournement, IPv6 compté par /64, X-Forwarded-Proto cru d'un proxy de confiance seulement, verrou du fichier de données). Sondes rejouées : rafale B2 → 10 × 401 puis 30 × 429, bon mot de passe refusé pendant le blocage ; B6 → 400 sans ligne d'erreur ( sonde ) ; trames de 64 Ko sans hello : CPU 57,9 % → 7,6 % ( sonde ). En attente : B16 n'est fait qu'en partie ( smoke-uat2/ ignoré par Git, scripts/dev.js sans shell) ; le port E2E de .method/docs/profile.html (8787) reste à corriger par l'orchestrateur (« Not done » au rapport du lot)."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/mission-pss/rapports/vague2/platform_correctifs-version.md",
+          "check": "node --test tests/platform-protocol.test.js tests/platform-connection.test.js ; platform-verify-stage1.mjs (Chrome sans interface, 8794, 16/16) ; smoke-brand intégré (pied de page)",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A2",
+          "text": "Version et commit injectés au build, renvoyés par /api/health et dans welcome ; protocole 2 dans hello / welcome ; un onglet périmé affiche « Nouvelle version — recharger » (test, captures FR/EN) ; une demande de salle en attente se termine proprement ( room.closed ). Limite documentée : les onglets d'avant 4.0.0 n'ont pas de bandeau. Smoke intégré du 27/10 : pied de page « Version 4.0.0 (b280792) » en FR et en EN."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-064/ci-local-8794-83aaa86.txt",
+          "check": "node --test tests/platform-health.test.js tests/api.test.js ; node scripts/ci-local.mjs --port 8794 (vérification HTTP « santé »)",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A3",
+          "text": "/api/health : version, dernière sauvegarde et son erreur, retard de la boucle d'événements, mémoire, salles ; 503 si la dernière sauvegarde a échoué ou si le verrou des données est perdu ; hors de la limite d'API par adresse. Depuis Internet, seuls les champs publics sont exposés (détails en local ou avec HEALTH_TOKEN )."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-064/ci-local-8794-83aaa86.txt",
+          "check": "node scripts/ci-local.mjs --port 8794 (7 vérifications HTTP et WebSocket) ; node --test tests/platform-http.test.js ; smoke-audio intégré, étape serveur",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A4",
+          "text": "Précompression brotli et gzip au build, page HTML compressée à la volée avec un budget ; Permissions-Policy , Cross-Origin-Opener-Policy , CSP adaptée à l'audio, aux blobs et aux polices locales ; ETag faible et Last-Modified , une étiquette par encodage ( D-004 (4)). ci-local : en-têtes, santé, conservation, brotli, 404 des ressources, 404 de l'API, WebSocket. Smoke audio intégré du 27/10 : étape serveur verte (MIME, plages, 304, If-Range ; journal )."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-legal-0674eda.txt",
+          "check": "SMOKE_SLOW=2 node scripts/smoke-legal.mjs http://localhost:8791 … (smoke intégré, contrôle strict des ressources tierces) ; smoke-ui intégré U1",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A5",
+          "text": "Aucune ressource tierce chargée (polices auto-hébergées) ; smoke-ui U1 : 21 requêtes, toutes locales. Page « Licences » : 26 œuvres sonores CC0, 4 polices OFL, 6 bibliothèques MIT, registre complet dépliable."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/vague2/smoke-legal-0674eda.txt",
+          "check": "SMOKE_SLOW=2 node scripts/smoke-legal.mjs http://localhost:8791 … (smoke intégré, 8/8)",
+          "by": "Claude (agent, orchestrateur)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A6",
+          "text": "Mentions légales, Confidentialité et Licences en FR et en EN, liées depuis le pied de page ; brouillon avec 14 éléments « À compléter » signalés sur les mentions (17 champs d'identité à fournir par le PO dans src/pages/legal/identity.js ) ; durées lues sur le serveur (sessions 30 j, copies 7 j, migration 30 j) ; aucun débordement à 390 px ; aucune erreur console."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/W-064/ci-local-8794-83aaa86.txt",
+          "check": "node scripts/ci-local.mjs --port 8794 --out … --report … (vert en 13 min 02 s) ; node --test tests/platform-deploy.test.js tests/platform-ci.test.js",
+          "by": "Claude (agent)",
+          "date": "2026-10-20",
+          "waiver": "",
+          "for": "A7",
+          "text": "deploy/nginx.conf (WebSocket, X-Forwarded-Proto , gzip, redirection HTTPS), PM2 en mode fork à une instance, unité systemd, Docker avec healthcheck sur PORT , .dockerignore , engines ≥ 22.12.0 et .nvmrc ; scripts/ci-local.mjs enchaîne tests, build, validation de la méthode, serveur de test, vérifications HTTP/WebSocket et parcours, et s'arrête à la première erreur (testé). Limite : configurations non exécutées sur un vrai Nginx, PM2, systemd, Docker ou Hostinger ; seul Node 26.7 est installé."
+        },
+        {
+          "result": "pass",
+          "ref": "../../docs/PRODUCTION.md",
+          "check": "node --test tests/platform-production.test.js ; relecture de docs/PRODUCTION.md (§12 à §14)",
+          "by": "Claude (agent)",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A8",
+          "text": "docs/PRODUCTION.md en français : §12 « Actions réservées au PO » avec procédure ou lien pour chaque point (hébergement, domaine, DNS, TLS, copie hors site, supervision, identité légale, accord des collègues représentés, registre des licences, GitHub, manette physique, tablettes et téléphones, vrai GPU, voix par système, réseaux réels, TD-005, UAT-001), §13 recette après la mise en ligne, §14 ce qui a été vérifié ou non."
+        },
+        {
+          "result": "pass",
+          "ref": "../evidence/mission-pss/rapports/vague2/platform_correctifs.md",
+          "check": "npm test ; npm run build (lot, puis sprint-8 après fusion)",
+          "by": "Claude (agent) ; orchestrateur après fusion",
+          "date": "2026-10-27",
+          "waiver": "",
+          "for": "A9",
+          "text": "Lot : 759/759, build vert. sprint-8 après ce2cb1e : 770/770 ; après 4959012 : 929/929, build vert. Catalogues FR/EN à parité (test i18n), y compris legal.* , version.* et error.LOGIN_LOCKED ."
+        }
+      ],
+      "body_digest": "d3eae70f12bb03b01d516f7d18d31276cbf0c8866fe366043046b0c3a5daa6cd",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -9880,7 +10496,21 @@
         "W-043.html#W-043",
         "../records/TD-005.html#TD-005",
         "../records/UAT-001.html#UAT-001",
-        "../docs/roadmap.html#roadmap"
+        "../docs/roadmap.html#roadmap",
+        "../evidence/mission-pss/rapports/vague2/platform_correctifs.md",
+        "../evidence/W-064/sonde-b2-b6-83aaa86.json",
+        "../evidence/W-064/sonde-trames-sans-hello-83aaa86.json",
+        "../evidence/mission-pss/rapports/vague2/platform_correctifs-version.md",
+        "../evidence/W-064/ci-local-8794-83aaa86.txt",
+        "../evidence/W-064/ci-local-8794-83aaa86.txt",
+        "../records/D-004.html#D-004",
+        "../evidence/vague2/smoke-audio-0674eda.txt",
+        "../evidence/vague2/smoke-legal-0674eda.txt",
+        "../evidence/vague2/smoke-legal-0674eda.txt",
+        "../evidence/W-064/ci-local-8794-83aaa86.txt",
+        "../../docs/PRODUCTION.md",
+        "../evidence/mission-pss/rapports/vague2/platform_correctifs.md",
+        "../records/D-004.html#D-004"
       ],
       "anchors": [
         "W-064"

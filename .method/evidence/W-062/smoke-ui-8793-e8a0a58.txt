@@ -1,0 +1,90 @@
+OK   U1 aucune requête vers un domaine tiers — 21 requêtes, toutes locales
+OK   U1 polices servies par le site (/assets/<nom>-<empreinte>.woff2, cache d'un an immuable) — /assets/inter-latin-BDxohsct.woff2, /assets/saira-condensed-latin-kbpaTuCV.woff2, /assets/unbounded-latin-BS4WitgW.woff2 · public, max-age=31536000, immutable
+OK   U1 faces chargées : Inter, Saira Condensed, Unbounded — Inter, Saira Condensed, Unbounded
+OK   U1 familles calculées (texte, navigation, titre) — body Inter · nav "Saira Condensed" · h1 Unbounded
+OK   U1 préchargements utilisés — aucun avertissement
+OK   U2 sélecteur segmenté : → choisit et focalise l'option suivante, ← revient, un seul arrêt de tabulation — [{"checked":1,"focus":1,"tabbable":1},{"checked":2,"focus":2,"tabbable":1},{"checked":1,"focus":1,"tabbable":1}]
+OK   U3 onglets : → active l'onglet suivant, focus et panneau suivent — [{"sel":2,"focus":2,"n":5,"linked":true},{"sel":3,"focus":3,"n":5,"linked":true}]
+OK   U4 compte de test créé (serveur jetable)
+OK   U4 ouverture : focus dans la fenêtre (premier champ), titre relié, rôle sur le panneau — {"inside":true,"tag":"INPUT","label":"Changer le mot de passe","modal":"true","backRole":null}
+OK   U4 piège : 8 × Tab puis 8 × Maj+Tab, le focus ne quitte jamais la fenêtre — 0 sortie(s)
+OK   U4 Échap ferme, le focus revient au bouton d'origine, le défilement est rendu — {"open":false,"back":true,"lock":false}
+OK   U5 « Effets réduits » : html.reduced-fx, animations CSS coupées — {"cls":true,"dur":"1e-05s"}
+OK   U5 réglage automatique (système sans préférence) : animations gardées
+OK   U6 accueil 1440 px : aucun débordement horizontal — 1440/1440
+OK   U6 labo 1440 px : aucun débordement horizontal — 1440/1440
+OK   U6 arene 1440 px : aucun débordement horizontal — 1440/1440
+OK   U6 scientifiques 1440 px : aucun débordement horizontal — 1440/1440
+OK   U6 powerups 1440 px : aucun débordement horizontal — 1440/1440
+OK   U6 club 1440 px : aucun débordement horizontal — 1440/1440
+OK   U6 classement 1440 px : aucun débordement horizontal — 1440/1440
+OK   U6 aide 1440 px : aucun débordement horizontal — 1440/1440
+OK   U6 reglages 1440 px : aucun débordement horizontal — 1440/1440
+OK   U6 accueil 390 px : aucun débordement horizontal — 390/390
+OK   U6 labo 390 px : aucun débordement horizontal — 390/390
+OK   U6 arene 390 px : aucun débordement horizontal — 390/390
+OK   U6 scientifiques 390 px : aucun débordement horizontal — 390/390
+OK   U6 powerups 390 px : aucun débordement horizontal — 390/390
+OK   U6 club 390 px : aucun débordement horizontal — 390/390
+OK   U6 classement 390 px : aucun débordement horizontal — 390/390
+OK   U6 aide 390 px : aucun débordement horizontal — 390/390
+OK   U6 reglages 390 px : aucun débordement horizontal — 390/390
+OK   U7 en-tête FR 1440 px (lg) : liens réels, 9 page(s) dans la barre, « Plus » absent, rien de coupé — Accueil, Labo Tactique, Arène, Scientifiques, Power-ups, Mon club, Vestiaire, Classement, Aide ; onglets 0 ; zone droite 3 éléments, 0 coupé(s) ; 1440/1440
+OK   U7 en-tête FR 1280 px (lg) : liens réels, 9 page(s) dans la barre, « Plus » absent, rien de coupé — Accueil, Labo Tactique, Arène, Scientifiques, Power-ups, Mon club, Vestiaire, Classement, Aide ; onglets 0 ; zone droite 3 éléments, 0 coupé(s) ; 1280/1280
+OK   U7 en-tête FR 1024 px (md) : liens réels, 5 page(s) dans la barre, « Plus » visible, rien de coupé — Accueil, Labo Tactique, Arène, Scientifiques, Vestiaire ; onglets 0 ; zone droite 3 éléments, 0 coupé(s) ; 1024/1024
+OK   U7 en-tête FR 900 px (sm) : liens réels, 3 page(s) dans la barre, « Plus » visible, rien de coupé — Labo Tactique, Arène, Scientifiques ; onglets 0 ; zone droite 3 éléments, 0 coupé(s) ; 900/900
+OK   U7 en-tête FR 768 px (sm) : liens réels, 3 page(s) dans la barre, « Plus » visible, rien de coupé — Labo Tactique, Arène, Scientifiques ; onglets 0 ; zone droite 3 éléments, 0 coupé(s) ; 768/768
+OK   U7 en-tête FR 390 px (tab) : liens réels, 0 page(s) dans la barre + barre d'onglets, « Plus » absent, rien de coupé — — ; onglets 5 ; zone droite 2 éléments, 0 coupé(s) ; 390/390
+OK   U7 en-tête FR 360 px (tab) : liens réels, 0 page(s) dans la barre + barre d'onglets, « Plus » absent, rien de coupé — — ; onglets 5 ; zone droite 2 éléments, 0 coupé(s) ; 360/360
+OK   U7 en-tête EN 1280 px (lg) : liens réels, 9 page(s) dans la barre, « Plus » absent, rien de coupé — Home, Tactics Lab, Arena, Scientists, Power-ups, My club, Locker room, Leaderboard, Help ; onglets 0 ; zone droite 3 éléments, 0 coupé(s) ; 1280/1280
+OK   U7 en-tête EN 1024 px (md) : liens réels, 5 page(s) dans la barre, « Plus » visible, rien de coupé — Home, Tactics Lab, Arena, Scientists, Locker room ; onglets 0 ; zone droite 3 éléments, 0 coupé(s) ; 1024/1024
+OK   U7 en-tête EN 768 px (sm) : liens réels, 3 page(s) dans la barre, « Plus » visible, rien de coupé — Tactics Lab, Arena, Scientists ; onglets 0 ; zone droite 3 éléments, 0 coupé(s) ; 768/768
+OK   U7 en-tête EN 360 px (tab) : liens réels, 0 page(s) dans la barre + barre d'onglets, « Plus » absent, rien de coupé — — ; onglets 5 ; zone droite 2 éléments, 0 coupé(s) ; 360/360
+OK   U8 menu « Plus » : s'ouvre (aria-expanded), montre les pages masquées, Échap le ferme et rend le focus, un lien navigue et le referme — {"m1":{"exp":"true","shown":true,"items":["Power-ups","Mon club","Classement","Aide"]},"m2":{"exp":"false","focus":true},"m3":{"hidden":true,"active":true}}
+OK   U9 volet « Plus » (390 px) : fenêtre ancrée en bas, focus dedans, pages + compte + langue ; Échap ferme et rend le focus ; un lien navigue — {"s1":{"inside":true,"bottom":0,"links":["Power-ups","Mon club","Vestiaire","Classement","Aide","Réglages","Connexion"],"lang":true},"s2":{"open":false,"focus":true},"s3":{"open":false,"more":true}}
+OK   U10 transitions : fondu entre deux pages (View Transitions API, page affichée en ≤ 400 ms même si la capture traîne), aucune avec les effets réduits ; défilement gardé entre les onglets du vestiaire, remis en haut au changement de page — {"supported":true,"v1":{"n":1,"stuck":false,"navMs":379},"reduced":0,"scroll":[400,400,0]}
+OK   U11 « Jouer maintenant » : un clic → match d'Arène lancé (coup d'envoi automatique, pas de salon), bandeau de score du HUD, mode retenu — {"hash":"#/arena/play","hud":true,"clock":"3:00","mode":"arena","lobby":false}
+OK   U12 « Jouer maintenant » après un match du Labo : match instantané lancé en un clic (draft et composition automatiques) — {"note":"Labo Tactique · match instantané contre un bot","instant":true,"bugs":1,"draftSeen":false}
+OK   U12 Labo Tactique : « Match instantané » → coup d'envoi en 1.5 s (un clic), rapport avec UN seul bandeau de score (final) — {"bugs":1,"final":true,"mvTop":false,"kicker":"Défaite","sr":"Labo Alpha 0, Labo Central FC 1 — Terminé"}
+OK   U12 draft complète toujours disponible (et retenue comme parcours préféré) — {"flow":"draft","instant":false}
+OK   U13 défi du jour « Go » : ouvre le mode et pré-sélectionne le niveau du bot (Prix Nobel), coup d'envoi en un clic — {"bot":"nobel","away":"nobel"}
+OK   U14 Scientifiques : 16 cartes M (liens vers la fiche, résumé accessible), portraits 3D rendus une fois par apparence (WebP/PNG ≥ 256 px, ou déjà en IndexedDB) — {"cards":16,"links":16,"imgs":16,"hs":{"memory":16,"renders":13,"storeHits":3,"failed":false},"label":"Aurélien — Milieu, affinité 70 %, Métronome · Vitesse 53, Finition 67, Dribble 67, Vision 82, Tacle 75, Force 69"}
+OK   U14b portraits rendus hors du fil principal (worker) : pas de Three.js sur la page, aucune tâche longue ≥ 800 ms ni plus de 2 s cumulées pendant les 16 rendus — {"worker":1,"page3d":[],"longAfterReady":[235,53],"total":288}
+OK   U14 survol : inclinaison 3D suivant le pointeur ; rechargement : portraits relus depuis IndexedDB (aucun nouveau rendu) — {"tilt":{"mx":0.7,"my":-0.6,"t":"matrix3d(0.993961, 0.00803674, -0.10944, 0, 0, 0.997314, 0.0732382, 0, 0.109734, -0.0727959, 0.991292, 0, 0, 0, 0, 1)"},"c2":{"memory":16,"renders":0,"storeHits":16,"failed":false}}
+OK   U14 390 px : deux cartes par ligne, sans débordement horizontal ; carte étroite épurée (power-ups en icône seule) — {"sameRow":true,"w":173,"sw":390,"iw":390,"pus":"none"}
+OK   U15 fiche : carte L ; « Retourner » montre le verso (bio adaptée, 4 power-ups dont les 2 emportés), lisible par les lecteurs d'écran — {"pressed":"true","back":null,"pus":4,"on":2,"bio":327,"rot":"180deg"}
+OK   U16 draft : cartes S cliquables (.draft-card), badge de synergie identique au calcul pur sur l'état réel (recrue : david) — {"picks":["david"],"shown":{"mederic":"","loic":"","franck":"activate:vivant","henry":"","joffrey":"","roland":"","yacine":"","theo":"","patrice":"","guillaume":"activate:vivant","aurelien":"activate:carbone","thibault":"activate:carbone","romain":""}}
+OK   U17 B3 : stratégie choisie (« Pression Osmotique ») gardée après un aller-retour sur une autre page, jamais écrasée par celle du club — {"s0":{"on":"🧬 Réplication d'ADN","bench":3,"plans":3},"s1":{"on":"🔬 Pression Osmotique","server":"pressing"}}
+OK   U17 plans de jeu : plan 1 enregistré dans ll.tactics, appliqué en un clic après changement (formation, stratégie et titulaires rétablis) — {"p1":{"stored":{"v":1,"plans":[{"formation":"2-2","strategy":"pressing","order":["henry","theo","aurelien","franck","loic","david","guillaume","yacine"],"at":1793082675851},null,null]},"seat":{"strategy":"pressing","formation":"2-2","lineup":"henry,theo,aurelien,franck,loic"}},"lineup0":"henry,theo,aurelien,franck,loic"}
+OK   U18 salon de l'Arène : 16 cartes S (bouton à état), le choix met à jour la salle, la carte M « la mienne » et l'état pressé — {"l0":"loic","target":"roland","l1":{"pressed":["roland"],"mine":"roland"}}
+OK   U19 fin de match (Arène) : homme du match en carte (reflet or), défis du jour avancés pendant le match (domaine validé) et série prolongée — {"rows":["chal-recap-row done completed|Science : jouer un match avec un scientifique du domaine Informatique0 → 1 / 1Va"],"streak":"Série prolongée : 1 jour(s) de suite","mvp":"Homme du match85GBDjilaniGardien54VIT41F","card":"sc sc--S mvp-card","foil":"gold"}
+OK   U20 rapport (Labo Tactique) : bilan des défis du jour dans la carte de résultat (possession avancée), homme du match en carte M (reflet or), un seul bandeau de score — {"rows":["Manager : terminer avec 55 % de possession0 → 55 / 55Validé !"],"mvp":"sc sc--M mvp-card","foil":"gold","bugs":1}
+OK   U21 taille du texte : 130 % appliqué à la racine (16 → 20,8 px), titres et textes en rem suivent, réglage conservé après navigation ; 100 % sans propriété (rendu inchangé) — {"ts0":{"html":"16px","lead":36,"prop":""},"ts1":{"html":"20.8px","lead":46.8,"prop":"1.3","stored":1.3},"ts2":{"html":"20.8px","body":"19.5px","nav":"19.5px"}}
+OK   U21 130 % : aucune page principale ne déborde horizontalement (1440 et 390 px) — 9 pages × 2 tailles
+OK   U21 retour à 100 % : taille d'origine, plus aucune propriété posée — {"html":"16px","prop":""}
+OK   U22 focus visible : 251 éléments atteints au clavier sur 9 pages, tous avec un anneau de focus — aucun sans indicateur
+OK   U23 contraste : 2862 textes mesurés (fond composé ; 339 sur image ou dégradé opaque non mesurables) — tous ≥ 4,5:1 (grand texte ≥ 3:1) — aucun texte sous le seuil
+OK   U24 option désactivée (défaut) : couleurs des clubs inchangées (violet / magenta), ronds sur la mini-carte, aucun calque de motifs — {"away":"#FF00E5","home":"#8B5CF6","squares":0,"dots":10,"patterns":false,"dashed":0,"plainHidden":0,"plainHome":5}
+OK   U24 option activée : l'équipe 2 prend une couleur de secours (violet et magenta se confondent), carrés sur la mini-carte, anneaux pointillés sous les 5 joueurs de l'équipe 2 (anneaux pleins masqués) — {"away":"#F0E442","home":"#8B5CF6","squares":5,"dots":5,"sqFill":"#F0E442","patterns":true,"dashed":5,"plainHidden":5,"plainHome":5}
+OK   U24b Labo Tactique (3D) : bandeau de score aux couleurs adaptées (couleurs confondues → couleur de secours), anneaux pointillés sous les 5 joueurs de l'équipe extérieure — {"home":["#8B5CF6","#0a0a12"],"away":["#FF00E5","#101018"],"tcHome":"#8B5CF6","tcAway":"#F0E442","dashed":5,"expAway":"#F0E442","changed":true}
+OK   U25 téléphone en paysage 844×390 (M) : commandes tactiles, rien ne se chevauche ni ne sort de l'écran (score, menu, caméra, endurance, mini-carte, boutons), boutons ≥ 56 px, pas d'invitation au paysage — {"ov":[],"out":[],"n":14,"minBtn":60,"btns":9,"size":"touch-ui touch-m touch-tall","rotate":false}
+OK   U25 joystick flottant : apparaît sous le pouce (250, 260), glissé de 65 px → direction envoyée (amplitude 1.00), le joueur s'est déplacé de 24.4 m ; relâché : direction nulle, base au repos — {"base":{"x":250,"y":260,"w":140,"h":140},"push":1,"moved":24.443449355904608,"stopped":{"t":"a.in","mx":0,"mz":0,"aim":0,"b":0,"at":22382.5}}
+OK   U25 boutons contextuels : adversaire au ballon → Tir devient « Tacle » et Passe « Pressing » ; Tir touché = tacle envoyé (b & 16) ; Passe tenue = pressing (b & 1024) jusqu'au relâchement — {"ctx":{"shoot":"Tacle","pass":"Pressing","cls":"tbtn main ctx","ctx":"defend"},"tackle":1,"press":4,"after":0}
+OK   U25 bouton caméra : passe à la caméra suivante (proche → éloignée) — {"cam0":null,"camSeg":"Éloignée"}
+OK   U26 taille L : réglage conservé (relu après navigation), boutons ≥ 72 px, toujours rien qui se chevauche à 844×390 — {"keptL":"Grands","layL":{"ov":[],"out":[],"n":14,"minBtn":72,"btns":9,"size":"touch-ui touch-l touch-tall","rotate":false}}
+OK   U27 tablette-1024x768 : commandes tactiles sans chevauchement ni débordement, boutons ≥ 56 px — {"ov":[],"out":[],"n":16,"minBtn":60,"btns":9,"size":"touch-ui touch-m touch-tall","rotate":false}
+OK   U27 telephone-740x360 : commandes tactiles sans chevauchement ni débordement, boutons ≥ 56 px — {"ov":[],"out":[],"n":14,"minBtn":60,"btns":9,"size":"touch-ui touch-m touch-tall","rotate":false}
+OK   U28 portrait 390×844 : invitation « Tournez votre appareil » affichée, « Continuer en portrait » la masque — {"rp":{"shown":true,"text":"TOURNEZ VOTRE APPAREIL\n\nLe match se joue en paysage : joystick sous le pouce gauche, actions sous le pouce droit.\n\nCONTINUER EN PORTRAIT"},"after":false}
+OK   U29 salle Manager 1366 px : « Quitter » visible et cliquable sous l'en-tête après le coup d'envoi (bandeau à 8 px de l'en-tête), puis retour au hub du Labo — {"bar":{"below":true,"hit":true,"inView":true,"mvTop":8,"barOutside":false},"after":{"hash":"#/manager","room":false,"hub":true}}
+OK   U29 salle Manager 390 px : « Quitter » visible et cliquable sous l'en-tête après le coup d'envoi (bandeau à 8 px de l'en-tête), puis retour au hub du Labo — {"bar":{"below":true,"hit":true,"inView":true,"mvTop":8,"barOutside":false},"after":{"hash":"#/manager","room":false,"hub":true}}
+OK   U30 jonction par lien sans réponse : « Salle QZ7K » + Annuler pendant l'attente, puis « La salle ne répond pas » avec Réessayer / Retour à l'accueil (qui ramène à l'accueil) — {"j0":{"title":"Salle QZ7K","cancel":["Annuler"],"spin":true},"j1":{"text":" La salle ne répond pas (lien expiré ou serveur trop lent).","btns":["Réessayer","Retour à l'accueil"]},"j2":"#/"}
+OK   U31 session en cours de chargement : tant que /api/me n'a pas répondu, « Connexion à votre compte… » (occupé) et « Chargement du profil… », jamais « Connexion » ni « Connectez-vous » — {"btn":"Connexion à votre compte…","busy":"true","main":"Chargement du profil…"}
+OK   U31 formulaire Club : reprend le club du compte reçu après l'ouverture (« Labo du Compte », pas « Labo Alpha » local) ; pastille choisie bien visible (anneau) — {"name":"Labo du Compte","swatch":{"shadow":true,"border":"rgb(255, 255, 255)"}}
+OK   U32 sons d'interface : bascule (sélecteur, case), survol d'un appel principal, clic (lien) — joués par le moteur audio unique — [["toggle",true],["toggle",true],["toggle",true],["hover",false],["click",true]]
+OK   U32 audio réduit : le survol ne joue rien (le moteur le refuse) — [["hover",false]]
+OK   U33 hub de l'Arène : carte des commandes avec la colonne manette (glyphes) à côté du clavier — {"rows":12,"pad":["Stick gauche","RT","B","A"]}
+OK   U34 entraînement guidé (« Bases », 9 objectifs) : l'aide des commandes ne recouvre ni le panneau d'entraînement, ni la mini-carte, ni le bandeau de score, ni le bloc du joueur ; rien n'est coupé (1366 × 900, 1366 × 768 : mini-carte effacée, 1280 × 720) — [{"size":"1366x900","help":298,"training":[426,686],"minimap":699,"overlaps":[false,false,false,false,false],"cut":[false,false],"helpH":[280,280,481,481]},{"size":"1366x768","help":298,"training":[396,656],"minimap":null,"overlaps":[false,false,false,false,false],"cut":[false,false],"helpH":[280,280,481,481]},{"size":"1280x720","help":298,"training":[348,608],"minimap":null,"overlaps":[false,false,false,false,false],"cut":[false,false],"helpH":[280,280,438,438]}]
+OK   aucune erreur console ni exception
+
+87/87 vérifications réussies
+exit=0

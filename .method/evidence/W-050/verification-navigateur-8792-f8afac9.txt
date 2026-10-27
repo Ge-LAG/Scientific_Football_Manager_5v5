@@ -1,0 +1,19 @@
+integ stage 3 verification — 2026-10-20T16:35:33.757Z — http://localhost:8792
+OK  I4 Skills: « Situation » buttons on every gesture; dribble drill = ball at my feet facing a standing defender; real keys (↑ + F) → my gesture, objective ticked
+      {"buttons":["Mise en situation : ballon au pied face à un défenseur à l'arrêt","Mise en situation : ballon au pied, champ libre devant vous (défenseur plus loin)","Mise en situation : ballon au pied le long d'une paroi"],"place":{"button":{"label":"↻ Situation","title":"Mise en situation : ballon au pied face à un défenseur à l'arrêt"},"kind":"dribble","phase":"play","owner":4,"mine":4,"defAhead":9,"opp":9,"gap":2,"oppSpeed":0},"gestures":[[{"move":"stepover","ok":true}]],"ticked":["Réussir le passement de jambes (F + se"],"kb":[125,135]}
+OK  I4 Skills: wall drill = ball at my feet 1 m from a side wall (one-two / wall bounce reachable)
+      {"button":{"label":"↻ Situation","title":"Mise en situation : ballon au pied le long d'une paroi"},"owner":4,"mine":4,"wallD":1,"normal":[0,-1],"z":11,"kb":144}
+OK  I4 Defence: drill = opposing carrier facing me who runs at me; real press key (Z held) → ball won, objectives ticked
+      {"place":{"owner":8,"opp":8,"oppTeam":1,"myTeam":0,"oppHuman":false,"gap":6,"between":true},"after":{"gap":2.45,"owner":4},"tries":[[{"type":"TACKLE","slot":8,"press":true},{"type":"FOUL","slot":9,"press":false}],[{"type":"TACKLE","slot":6,"press":true}],[{"type":"TACKLE","slot":6,"press":true},{"type":"TACKLE","slot":9,"press":true}],[{"type":"TACKLE","slot":6,"press":true},{"type":"TACKLE","slot":8,"press":true}],[{"type":"TACKLE","slot":7,"press":true},{"type":"TACKLE","slot":9,"press":true}],[{"type":"TACKLE","slot":4,"press":true}]],"ticked":["Récupérer le ballon par pressing (W / ","Récupérer le ballon sans faute↻ Situat"],"kb":[151,149]}
+OK  I5 Manager 3D ×1: real arena snapshots, field-player speeds (median ≥ 4 m/s, ≥ 20 % > 5.5 m/s), gesture choreography played through (u), slot rhythm ts = 1
+      {"samples":3056,"snaps":382,"median":6.1,"over55":0.554,"over4":0.664,"skillU":{"feint":0.431142857138594},"frames":115,"tsSeen":{"1":382},"kb":149}
+OK  I5 substitution: one avatar rebuilt in place (cost measured), home bench 3 → 2 substitutes; bench close-up
+      {"sub":{"out":"joffrey","in":"mederic"},"benchBefore":[3,3],"benchAfter":[2,3],"rebuilt":{"slot":3,"from":"joffrey","to":"mederic","ms":3.5},"changedSlots":[3],"kb":81}
+FAIL  I5 pause (solo vs bot): room paused → 3D view frozen (render clock and avatars still), muffled; resume
+      {"a":{"rt":47.0885,"pos":[[-17.08,-0.56],[0.87,-4.46],[0.72,4.5],[9.89,-5.84],[11.06,-3.53],[18.51,-1],[12.96,-1.28],[6.85,-5.68],[-6.18,1.36],[-6.99,-5.49]],"muffled":null},"b":{"rt":47.0885,"pos":[[-17.08,-0.56],[0.87,-4.46],[0.74,4.5],[10.15,-5.58],[11.23,-3.52],[18.51,-0.99],[13.04,-1.36],[7.04,-5.59],[-6.29,1.59],[-6.99,-5.41]]},"c":{"rt":50.25039999999852},"moved":true,"kb":129}
+OK  I5 ×4: slice rhythm ts = 4 in play, goal phase at ×1; natural goal → live celebration + dejection first, then replay with window/rate in GAME time (k = 4); screenshots
+      {"goal":{"t":66.6,"at":249638.29999999702},"replay":{"start":66.1,"end":66.6625,"rate":0.1875,"k":4,"gameRate":0.75,"beginAt":250.76960000000147},"gameSecondsBeforeGoal":2,"animGameRate":0.75,"liveCelebration":["dive","dejected","dejected","dejected","dejected","cheer","cheer","cheer","cheer","cheer"],"tsSeen":{"1":57,"4":159},"skillU":{"feint":0.431142857138594,"cut":0.8948571428230221},"kb":{"cel":156,"replay":151}}
+OK  I5 report screen: match played to the end at ×4 → report shown, 3D view released, crowd ended then silent (beds stopped)
+      {"owners":1,"beds":false,"ended":true,"view3d":false,"kb":80}
+OK  no page exceptions / console errors
+      

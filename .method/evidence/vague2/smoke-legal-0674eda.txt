@@ -1,0 +1,15 @@
+SMOKE_SLOW ×2 : toutes les attentes sont multipliées.
+📸 legal-1-mentions-fr
+📸 legal-2-confidentialite-fr
+📸 legal-3-licences-fr
+📸 legal-4-privacy-en
+📸 legal-5-privacy-390
+
+✔ Pied de page (FR) : liens Mentions légales, Confidentialité, Licences — Mentions légales · Confidentialité · Licences
+✔ Mentions légales (FR) : brouillon, éléments « À compléter » signalés, onglets — 14 éléments à compléter (ex. [À compléter : adresse du site]), couleur rgb(255, 215, 0)
+✔ Confidentialité (FR) : durées = serveur (/api/legal), polices selon la page, sommaire sans changer de route — sessions 30 j, copies 7 j, migration 30 j ; polices fonts:local
+✔ Licences (FR) : une ligne par source CC0, polices, bibliothèques MIT, registre complet dépliable — 26 œuvres sonores, 4 polices, 6 bibliothèques
+✔ Anglais : pied de page, titres, « To be completed » — Legal notice · Privacy · Licences ; [To be completed: site address]
+✔ 390 px : aucune page légale ne déborde (tableaux larges défilants dans leur cadre) — notice, privacy, licences
+✔ Ressources tierces : aucune (polices auto-hébergées, W-062) — aucune
+✔ Aucune erreur dans la console ni exception

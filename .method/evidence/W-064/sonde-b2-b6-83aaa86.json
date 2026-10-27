@@ -1,0 +1,33 @@
+{
+  "register": 201,
+  "b2_burst": {
+    "counts": {
+      "401": 10,
+      "429": 30
+    },
+    "lastCorrectPassword": 429
+  },
+  "b2_afterBurst_correct": 429,
+  "badUrl": {
+    "//[": "HTTP/1.1 400 Bad Request",
+    "/%E0%A4%A": "HTTP/1.1 400 Bad Request",
+    "/api/users/%E0%A4%A": "HTTP/1.1 400 Bad Request"
+  },
+  "badUrl_errorLogLines": 0,
+  "health_errors": {
+    "uncaught": 0,
+    "rejections": 0,
+    "http5xx": 0
+  },
+  "ws_oversized": {
+    "stats": {
+      "oversized": 80,
+      "throttled": 0,
+      "skipped": 0,
+      "terminated": 0,
+      "refused": 0
+    },
+    "cpuMsFor80Frames": 79,
+    "stillOpen": true
+  }
+}
