@@ -6,12 +6,14 @@ import { useI18n } from "../i18n/index.jsx";
 import { useSession } from "../store/session.jsx";
 import { reducedFxOn } from "./reducedFx.js";
 import { registerPadOwner } from "./padNav.js";
-import { Seg } from "./components.jsx";
+import { Seg, TableWrap } from "./primitives.jsx";
+import { Icon } from "./icons.jsx";
 import { ACTIONS, MOVE_ACTIONS, KEY_ONLY_ACTIONS, ESSENTIAL_ACTIONS, KEY_PRESETS, PAD_BUTTONS, DEADZONE_RANGE, controlsOf, resolveBindings, codeLabel, padLabel, padPressed, isStandardPad, padDisplayName, mouseBindable, conflicts, bindingConflicts, modifierKeysIn, detectLayout, keysWith } from "../three/controls.js";
 
-export const ACTION_ICONS = { up: "⬆️", down: "⬇️", left: "⬅️", right: "➡️", sprint: "🏃", shoot: "🎯", pass: "👟", lob: "🌈", skill: "🌀", tackle: "🦶", press: "🧲", switch: "🔄", call: "🙋", pu1: "⚡", pu2: "⚡", cam: "🎥", board: "📋", menu: "⏸️", mute: "🔇" };
+// icônes SVG des actions (src/ui/icons.jsx), identiques sur tous les systèmes
+export const ACTION_ICONS = { up: "arrow-up", down: "arrow-down", left: "arrow-left", right: "arrow-right", sprint: "runner", shoot: "target", pass: "pass", lob: "lob", skill: "sparkles", tackle: "boot", press: "magnet", switch: "cycle", call: "chat", pu1: "bolt", pu2: "bolt", cam: "video", board: "clipboard", menu: "pause", mute: "volume" };
 const GROUP = { up: "move", down: "move", left: "move", right: "move", sprint: "move", shoot: "ball", pass: "ball", lob: "ball", skill: "ball", tackle: "def", press: "def", switch: "meta", call: "meta", pu1: "pu", pu2: "pu", cam: "sys", board: "sys", menu: "sys", mute: "sys" };
-const GROUP_COLOR = { move: "#B8FF00", ball: "#00F0FF", def: "#8B5CF6", meta: "#FFD700", pu: "#FF00E5", sys: "#8a93a8" };
+const GROUP_COLOR = { move: "var(--lime)", ball: "var(--cyan)", def: "var(--violet)", meta: "var(--gold)", pu: "var(--magenta)", sys: "var(--muted)" };
 const CAPTURE_MS = 8000; // une capture sans réponse s'annule (B16)
 
 // clavier visuel (bloc gauche + flèches), positions physiques
@@ -162,7 +164,7 @@ export function ControlsPanel() {
         <div className="kb-left">
           {KB_ROWS.map((row, r) => <div key={r} className="kb-row">{row.map(code => { const acts = actionsOfKey(code); const g = acts[0] && GROUP[acts[0]];
             return <div key={code} className={"kb-key" + (acts.length ? " on" : "")} style={{ flex: WIDE[code] || 1, "--kc": g ? GROUP_COLOR[g] : undefined }}>
-              <span className="kb-cap">{L(code)}</span>{acts.length > 0 && <span className="kb-act">{acts.map(a => ACTION_ICONS[a] + (a === "pu1" ? "1" : a === "pu2" ? "2" : "")).join(" ")}</span>}
+              <span className="kb-cap">{L(code)}</span>{acts.length > 0 && <span className="kb-act">{acts.map(a => <span key={a}><Icon name={ACTION_ICONS[a]} />{a === "pu1" ? <sub>1</sub> : a === "pu2" ? <sub>2</sub> : null}</span>)}</span>}
             </div>; })}</div>)}
         </div>
         <div className="kb-arrows">
@@ -170,30 +172,30 @@ export function ControlsPanel() {
           <div className="tiny muted center mt8">{c.preset === "arrows" ? t("ctl.rightHand") : ""}</div>
         </div>
       </div>
-      <div className="kb-legend">{Object.entries(GROUP_COLOR).map(([g, col]) => <span key={g} className="tiny"><span className="dot" style={{ background: col }} /> {t("ctl.group." + g)}</span>)}</div>
+      <div className="kb-legend">{Object.entries(GROUP_COLOR).map(([g, col]) => <span key={g} className="tiny" style={{ "--kc": col }}><span className="dot" /> {t("ctl.group." + g)}</span>)}</div>
 
-      <div className="row between mt16"><div className="label" style={{ margin: 0 }}>{t("ctl.bindings")}</div>
-        <div className="row"><button className="btn small ghost" onClick={() => set({ keys: null })}>↺ {t("ctl.resetKeys")}</button><button className="btn small ghost" onClick={() => set({ mouse: null })}>↺ {t("ctl.resetMouse")}</button><button className="btn small ghost" onClick={() => set({ pad: null })}>↺ {t("ctl.resetPad")}</button></div></div>
-      {dup.size > 0 && <p className="tiny" style={{ color: "var(--coral)" }}>⚠ {t("ctl.conflicts", { keys: [...dup].map(L).join(", ") })}</p>}
-      {dupMouse.size > 0 && <p className="tiny" style={{ color: "var(--coral)" }}>⚠ {t("ctl.mouseConflicts", { buttons: [...dupMouse].map(L).join(", ") })}</p>}
-      {dupPad.size > 0 && <p className="tiny" style={{ color: "var(--coral)" }}>⚠ {t("ctl.padConflicts", { buttons: [...dupPad].map(P).join(", ") })}</p>}
-      {mods.length > 0 && <p className="tiny" style={{ color: "var(--gold)" }}>⚠ {t("ctl.modifierWarn", { keys: mods.map(L).join(", ") })}</p>}
-      {capMsg && <p className="tiny" role="status" style={{ color: "var(--gold)" }}>⚠ {capMsg}</p>}
-      <div style={{ overflowX: "auto" }}>
+      <div className="row between mt16"><div className="label m0">{t("ctl.bindings")}</div>
+        <div className="row gap-2"><button className="btn small ghost" onClick={() => set({ keys: null })}><Icon name="reset" />{t("ctl.resetKeys")}</button><button className="btn small ghost" onClick={() => set({ mouse: null })}><Icon name="reset" />{t("ctl.resetMouse")}</button><button className="btn small ghost" onClick={() => set({ pad: null })}><Icon name="reset" />{t("ctl.resetPad")}</button></div></div>
+      {dup.size > 0 && <p className="tiny note t-coral"><Icon name="alert" />{t("ctl.conflicts", { keys: [...dup].map(L).join(", ") })}</p>}
+      {dupMouse.size > 0 && <p className="tiny note t-coral"><Icon name="alert" />{t("ctl.mouseConflicts", { buttons: [...dupMouse].map(L).join(", ") })}</p>}
+      {dupPad.size > 0 && <p className="tiny note t-coral"><Icon name="alert" />{t("ctl.padConflicts", { buttons: [...dupPad].map(P).join(", ") })}</p>}
+      {mods.length > 0 && <p className="tiny note t-gold"><Icon name="alert" />{t("ctl.modifierWarn", { keys: mods.map(L).join(", ") })}</p>}
+      {capMsg && <p className="tiny note t-gold" role="status"><Icon name="alert" />{capMsg}</p>}
+      <TableWrap>
         <table className="table bind-table">
           <thead><tr><th>{t("help.action")}</th><th>{t("ctl.col.keys")}</th><th>{t("ctl.col.mouse")}</th><th>{t("help.gamepad")}</th></tr></thead>
           <tbody>{ACTIONS.map(a => (
             <tr key={a}>
-              <td className="small"><span className="dot" style={{ background: GROUP_COLOR[GROUP[a]] }} /> {ACTION_ICONS[a]} {t("controls." + a)}</td>
-              <td><div className="row" style={{ gap: 4 }}>{[0, 1].map(i => (i < b.keys[a].length + 1 ? keyChip(a, i) : null))}</div></td>
-              <td>{MOVE_ACTIONS.includes(a) || KEY_ONLY_ACTIONS.includes(a) ? <span className="tiny muted">—</span> : <div className="row" style={{ gap: 4, opacity: b.mouseCamera ? 1 : 0.55 }}>{[0, 1].map(i => (i < (b.mouse[a]?.length || 0) + 1 ? mouseChip(a, i) : null))}</div>}</td>
-              <td>{MOVE_ACTIONS.includes(a) ? <span className="tiny muted">{t("controls.leftStick")}</span> : KEY_ONLY_ACTIONS.includes(a) ? <span className="tiny muted">—</span> : <div className="row" style={{ gap: 4 }}>{[0, 1].map(i => (i < (b.pad[a]?.length || 0) + 1 ? padChip(a, i) : null))}</div>}</td>
+              <td className="small" style={{ "--kc": GROUP_COLOR[GROUP[a]] }}><span className="bind-action"><span className="dot" /><Icon name={ACTION_ICONS[a]} />{t("controls." + a)}</span></td>
+              <td><div className="bind-chips">{[0, 1].map(i => (i < b.keys[a].length + 1 ? keyChip(a, i) : null))}</div></td>
+              <td>{MOVE_ACTIONS.includes(a) || KEY_ONLY_ACTIONS.includes(a) ? <span className="tiny muted">—</span> : <div className={"bind-chips" + (b.mouseCamera ? "" : " off")}>{[0, 1].map(i => (i < (b.mouse[a]?.length || 0) + 1 ? mouseChip(a, i) : null))}</div>}</td>
+              <td>{MOVE_ACTIONS.includes(a) ? <span className="tiny muted">{t("controls.leftStick")}</span> : KEY_ONLY_ACTIONS.includes(a) ? <span className="tiny muted">—</span> : <div className="bind-chips">{[0, 1].map(i => (i < (b.pad[a]?.length || 0) + 1 ? padChip(a, i) : null))}</div>}</td>
             </tr>))}</tbody>
         </table>
-      </div>
+      </TableWrap>
       <p className="tiny muted">{t("ctl.bindHelp")}</p>
       {!b.mouseCamera && <p className="tiny muted">{t("ctl.mouseOff")}</p>}
-      {shiftBound && <p className="tiny muted">ℹ {t("ctl.stickyNote", { key: L("ShiftLeft") })}</p>}
+      {shiftBound && <p className="tiny muted note"><Icon name="info" />{t("ctl.stickyNote", { key: L("ShiftLeft") })}</p>}
 
       <div className="label mt16">{t("ctl.mouse")}</div>
       <Seg value={c.mouseCamera == null ? "auto" : c.mouseCamera ? "on" : "off"} onChange={v => set({ mouseCamera: v === "auto" ? null : v === "on" })} options={["auto", "on", "off"].map(v => ({ value: v, label: t("ctl.mouse." + v) }))} />
@@ -207,8 +209,8 @@ export function ControlsPanel() {
       <Seg value={c.autoSwitch} onChange={v => set({ autoSwitch: v })} options={["off", "pass", "assist"].map(v => ({ value: v, label: t("settings.autoSwitch." + v) }))} />
       <p className="tiny muted mt8">{t("settings.autoSwitch.note")}</p>
 
-      <div className="label mt16">🎮 {t("ctl.gamepad")}</div>
-      <p className="small" style={{ color: padInfo ? (padInfo.standard ? "var(--lime)" : "var(--gold)") : "var(--muted)" }}>{padInfo ? (padInfo.standard ? t("ctl.padFound", { name: padInfo.name }) : t("ctl.padNonStandard", { name: padInfo.name })) : t("ctl.padNone")}</p>
+      <div className="label mt16"><Icon name="gamepad" />{t("ctl.gamepad")}</div>
+      <p className={"small " + (padInfo ? (padInfo.standard ? "t-lime" : "t-gold") : "t-muted")}>{padInfo ? (padInfo.standard ? t("ctl.padFound", { name: padInfo.name }) : t("ctl.padNonStandard", { name: padInfo.name })) : t("ctl.padNone")}</p>
       <Seg value={c.padStyle} onChange={v => set({ padStyle: v })} options={[{ value: "xbox", label: "Xbox" }, { value: "ps", label: "PlayStation" }]} />
       <label className="label mt16" htmlFor="deadzone">{t("ctl.deadzone", { pct: Math.round(b.deadzone * 100) })}</label>
       <input id="deadzone" className="range" type="range" min={DEADZONE_RANGE[0]} max={DEADZONE_RANGE[1]} step="0.01" value={b.deadzone} onChange={e => set({ deadzone: +e.target.value })} />
@@ -216,7 +218,7 @@ export function ControlsPanel() {
       <div className="row mt8"><label className="row small"><input type="checkbox" checked={b.analogSprint} onChange={e => set({ analogSprint: e.target.checked })} /> {t("ctl.analogSprint", { pad: b.pad.sprint.map(P).join(" / ") || "—" })}</label></div>
       <div className="row mt8">
         <label className="row small"><input type="checkbox" checked={b.vibration} onChange={e => set({ vibration: e.target.checked })} /> {t("ctl.vibration")}</label>
-        <button className="btn small ghost" disabled={!padInfo?.standard} onClick={testVibration}>📳 {t("ctl.testVibration")}</button>
+        <button className="btn small ghost" disabled={!padInfo?.standard} onClick={testVibration}><Icon name="vibrate" />{t("ctl.testVibration")}</button>
       </div>
       <label className="label mt8" htmlFor="vibint">{t("ctl.vibrationIntensity", { pct: Math.round(b.vibrationIntensity * 100) })}</label>
       <input id="vibint" className="range" type="range" min="0" max="1" step="0.1" value={b.vibrationIntensity} disabled={!b.vibration} onChange={e => set({ vibrationIntensity: +e.target.value })} />

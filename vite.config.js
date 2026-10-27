@@ -21,4 +21,6 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(info.version), __APP_COMMIT__: JSON.stringify(info.commit), __APP_BUILT_AT__: JSON.stringify(info.builtAt) },
   server: { port: 5173, proxy: { "/api": "http://localhost:8787", "/ws": { target: "ws://localhost:8787", ws: true } } },
   build: { outDir: "dist", chunkSizeWarningLimit: 1200 },
+  // workers en modules ES (portraits de carte rendus hors du fil principal, src/ui/headshotWorker.js — W-062 A5)
+  worker: { format: "es" },
 });

@@ -171,7 +171,8 @@ function goBack(doc, win, root) {
 
 export function applyPadAction(a, { doc = globalThis.document, win = globalThis.window } = {}) {
   if (a.type === "scroll") { win.scrollBy?.(0, a.dy); return "scroll"; } // sans parcourir la page (jusqu'à 60 fois par seconde)
-  if (a.type === "menu") { setEditing(doc, null); const n = doc.querySelector(".nav button.active") || doc.querySelector(".nav button"); return n && focusEl(doc, n) ? "focus" : null; }
+  // Start : page active de la navigation visible (barre de l'en-tête ou barre d'onglets du téléphone), sinon sa première page
+  if (a.type === "menu") { setEditing(doc, null); const n = [...doc.querySelectorAll('.nav [aria-current="page"], .tabbar [aria-current="page"], .nav a, .tabbar a, .nav button')].find(visible); return n && focusEl(doc, n) ? "focus" : null; }
   const root = scopeRoot(doc); const list = focusables(root);
   const active = doc.activeElement && doc.activeElement !== doc.body && root.contains(doc.activeElement) && list.includes(doc.activeElement) ? doc.activeElement : null;
   if (editing && editing !== active) setEditing(doc, null);

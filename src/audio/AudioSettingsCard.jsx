@@ -4,7 +4,7 @@
 // des voix), répliques des joueurs. Tout est persisté dans ll.settings (valeurs par défaut rétrocompatibles).
 import { useI18n } from "../i18n/index.jsx";
 import { useSession } from "../store/session.jsx";
-import { Kicker, Seg } from "../ui/components.jsx";
+import { Kicker, Seg, Icon } from "../ui/components.jsx";
 import { getAudioEngine } from "./engine.js";
 import { getVoiceChannel } from "./commentator.js";
 import { useSpeechVoices, useMuteKey } from "./useAudio.js";
@@ -50,13 +50,13 @@ export function AudioSettingsCard() {
 
   return (
     <>
-      <Kicker>🔊 {t("settings.audio")}</Kicker>
+      <Kicker icon="volume">{t("settings.audio")}</Kicker>
       <label className="label" htmlFor="vol">{t("settings.volume")} — {pct(master)}</label>
       <input id="vol" className="range" type="range" min="0" max="1" step="0.05" value={master} onChange={e => setSettings({ volume: +e.target.value })} />
       <div className="row mt8" style={{ flexWrap: "wrap", gap: 12 }}>
         <label className="row small"><input type="checkbox" checked={!!settings.muted} onChange={e => setSettings({ muted: e.target.checked })} /> {t("settings.mute")}</label>
         <span className="tiny muted">{muteKey.text}</span>
-        <button type="button" className="btn small ghost" onClick={test}>▶ {t("settings.audioTest")}</button>
+        <button type="button" className="btn small ghost" onClick={test}><Icon name="play" />{t("settings.audioTest")}</button>
       </div>
       <div className="grid g2 mt8">
         {BUS_ORDER.map(k => (
@@ -72,7 +72,7 @@ export function AudioSettingsCard() {
         options={["auto", "on", "off"].map(v => ({ value: v, label: t("settings.reducedAudio." + v) }))} />
       <p className="tiny muted mt8">{t("settings.reducedAudioNote")}</p>
 
-      <div className="label mt16">🎙 {t("settings.commentary")}</div>
+      <div className="label mt16 row nowrap gap-1"><Icon name="mic" />{t("settings.commentary")}</div>
       <div className="row" style={{ flexWrap: "wrap", gap: 12 }}>
         <label className="row small"><input type="checkbox" checked={vs.voice} onChange={e => setSettings({ voice: e.target.checked })} /> {t("settings.voice")}</label>
         <label className="row small"><input type="checkbox" checked={vs.subtitles} onChange={e => setSettings({ subtitles: e.target.checked })} /> {t("settings.subtitles")}</label>

@@ -30,7 +30,12 @@ export class ManagerRoom extends BaseRoom {
     const season = this.opts.season && typeof this.opts.season === "object" ? { id: Number(this.opts.season.id) || 0, day: Number(this.opts.season.day) || 0 } : null;
     // club adverse imposé (championnat) : nettoyé dès la création et jamais rediffusé dans les options publiques (B13)
     this.botClub = this.opts.botClub && typeof this.opts.botClub === "object" ? sanitizeClub(this.opts.botClub, defaultClub("away")) : null;
-    this.opts = { season, autostart: !!this.opts.autostart, bot: DIFFICULTIES[b] ? b : null, speed: [1, 2, 4].includes(this.opts.speed) ? this.opts.speed : 1, halfTicks: Math.min(2400, Math.max(300, this.opts.halfTicks || DEFAULT_HALF_TICKS)), public: !!this.opts.public, quick: !!this.opts.quick };
+    // Match instantané (W-062 A6) : draft automatique des deux camps, composition automatique (autoLineup) et coup
+    // d'envoi sans autre clic ; salle privée seulement. Formation et stratégie préférées du club : validées ici, gardées
+    // hors des options publiques.
+    const instant = !!this.opts.instant && !this.opts.public && !this.opts.quick;
+    this.prefs = instant ? { formation: own(FORMATIONS, this.opts.formation) ? this.opts.formation : null, strategy: own(STRATEGY_BY_ID, this.opts.strategy) ? this.opts.strategy : null } : null;
+    this.opts = { season, autostart: !!this.opts.autostart || instant, instant, bot: DIFFICULTIES[b] ? b : null, speed: [1, 2, 4].includes(this.opts.speed) ? this.opts.speed : 1, halfTicks: Math.min(2400, Math.max(300, this.opts.halfTicks || DEFAULT_HALF_TICKS)), public: !!this.opts.public, quick: !!this.opts.quick };
     this.rng = makeRng(randomSeed());
     this.seats = Object.fromEntries(SIDES.map(s => [s, { side: s, memberId: null, identity: null, pseudo: null, userId: null, elo: null, bot: null, club: defaultClub(s), picks: [], lineup: [], bench: [], formation: "2-2", strategy: "equilibre", ready: false, connected: false, left: false, loadouts: {}, looks: {}, stats: {} }]));
     this.draft = null; this.engine = null; this.bots = {}; this.evSent = 0; this.aevSent = 0; this.paused = false; this.report = null;
@@ -144,8 +149,16 @@ export class ManagerRoom extends BaseRoom {
     if (Aw.name === H.name) Aw.name = (Aw.name + " B").slice(0, 24);
     this.phase = "draft";
     this.draft = { order: DRAFT_ORDER, turn: 0, available: PLAYERS.map(p => p.id), deadline: Date.now() + PICK_MS };
+    if (this.opts.instant) return this.instantDraft();
     this.broadcastState();
     this.scheduleDraftTurn();
+  }
+
+  // Match instantané : les 16 choix du serpentin d'un coup (le même choix que la draft automatique), puis composition.
+  instantDraft() {
+    const d = this.draft;
+    while (d.turn < d.order.length) { const side = d.order[d.turn]; const id = this.autoPickFor(side); this.seats[side].picks.push(id); d.available = d.available.filter(x => x !== id); d.turn++; }
+    this.startSetup();
   }
 
   scheduleDraftTurn() {
@@ -180,10 +193,12 @@ export class ManagerRoom extends BaseRoom {
     this.phase = "setup"; this.setupDeadline = free ? null : Date.now() + SETUP_MS;
     for (const side of SIDES) {
       const s = this.seats[side];
-      const formation = s.bot ? Object.keys(FORMATIONS).map(f => ({ f, v: teamValue(s.picks, f) })).sort((a, b) => b.v - a.v)[0].f : "2-2";
+      const best = () => Object.keys(FORMATIONS).map(f => ({ f, v: teamValue(s.picks, f) })).sort((a, b) => b.v - a.v)[0].f;
+      const instant = this.opts.instant && !s.bot; // manager humain d'un match instantané : préférences du club, sinon le meilleur
+      const formation = s.bot ? best() : instant ? this.prefs?.formation || best() : "2-2";
       const owner = this.members.get(s.memberId)?.client; // composition automatique selon SES répartitions
       const { lineup, bench } = autoLineup(s.picks, formation, id => withStats(getPlayer(id), owner?.statAlloc?.[id]));
-      Object.assign(s, { formation, lineup, bench, strategy: s.bot === "stagiaire" ? this.rng.pick(Object.keys(STRATEGY_BY_ID)) : "equilibre", ready: !!s.bot || !s.connected });
+      Object.assign(s, { formation, lineup, bench, strategy: s.bot === "stagiaire" ? this.rng.pick(Object.keys(STRATEGY_BY_ID)) : instant && this.prefs?.strategy ? this.prefs.strategy : "equilibre", ready: !!s.bot || !s.connected || instant });
       // power-ups emportés : préférences du manager, sinon les 2 premiers ; les bots varient
       const client = this.members.get(s.memberId)?.client;
       s.loadouts = Object.fromEntries(s.picks.map(id => {
@@ -322,6 +337,8 @@ export function sanitizeClub(c, fallback) {
   const colors = Array.isArray(c.colors) ? c.colors.map(hex) : [];
   return { name: name || fallback.name, colors: [colors[0] || fallback.colors[0], colors[1] || fallback.colors[1]], crest: typeof c.crest === "string" ? [...c.crest].slice(0, 2).join("") : fallback.crest };
 }
+
+const own = (o, k) => typeof k === "string" && Object.hasOwn(o, k); // pas de clé héritée (« __proto__ », « constructor »)
 
 function sanitizeCmd(c) {
   if (!c || typeof c !== "object") return { type: "none" };

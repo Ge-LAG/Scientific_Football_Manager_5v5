@@ -50,9 +50,9 @@ const footer = html => html.match(/<footer class="footer">([^<]*)/)?.[1]?.replac
 
 test("en-tête : logo complet 44 px (« PRO » lisible) et marque seule pour les petits écrans, nom accessible", () => {
   const html = page();
-  const brand = html.match(/<div class="brand"[^>]*>([\s\S]*?)<\/div><nav/);
+  const brand = html.match(/<a class="brand"[^>]*>([\s\S]*?)<\/a><nav/); // vrai lien vers l'accueil (W-062 A3)
   assert.ok(brand, "bloc de marque de l'en-tête");
-  assert.match(brand[0], /role="link" tabindex="0" aria-label="Pro Scientific Soccer" title="Pro Scientific Soccer"/);
+  assert.match(brand[0], /^<a class="brand" href="#\/" aria-label="Pro Scientific Soccer" title="Pro Scientific Soccer">/);
   const [full, mark] = svgs(brand[1]);
   assert.match(full, new RegExp(`aria-hidden="true" focusable="false" class="pss-logo pss-logo--full" height="44" width="${Math.round((44 * LAYOUT.fullSmall.W) / 128)}"`));
   assert.match(mark, /class="pss-logo pss-logo--mark" height="38" width="38"/);

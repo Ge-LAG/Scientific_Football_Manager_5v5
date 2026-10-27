@@ -3,7 +3,8 @@
 // Route prévue : #/bench (chargée à la demande, elle embarque three.js).
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { useI18n } from "../i18n/index.jsx";
+import { useI18n, translate } from "../i18n/index.jsx";
+import { Icon } from "../ui/icons.jsx";
 import { useSession } from "../store/session.jsx";
 import { createStadium } from "../three/visual/stadium.js";
 import { createAvatar } from "../three/visual/avatar.js";
@@ -19,27 +20,7 @@ const MEASURE = 5.0;  // s mesurées par niveau
 const TARGET_FPS = 55, MAX_P95 = 25, MAX_GPU = 13.5;
 const HOME = "#FF3366", AWAY = "#00F0FF";
 
-const TXT = {
-  fr: {
-    title: "Banc d'essai graphique", running: "Mesure en cours", warmup: "Préparation", level: "Niveau",
-    results: "Résultats", fps: "i/s moy.", p95: "95e centile", gpu: "GPU", recommended: "Recommandé",
-    apply: q => `Appliquer « ${q} »`, applied: "Réglage enregistré ✓", rerun: "Relancer", back: "Retour", cancel: "Annuler",
-    detected: "Détection automatique", gpuName: "Carte graphique", note: "Le niveau recommandé est le plus élevé qui tient ≥ 55 i/s sans à-coups. Le jeu ajuste ensuite la qualité en direct si besoin.",
-    hint: "F3 : panneau de performances · Échap : retour", error: "WebGL indisponible sur ce navigateur : le banc d'essai ne peut pas démarrer.",
-    hidden: "Onglet masqué : mesure reprise pour ce niveau.",
-    q: { low: "Basse", medium: "Moyenne", high: "Élevée", ultra: "Ultra" },
-  },
-  en: {
-    title: "Graphics benchmark", running: "Measuring", warmup: "Warming up", level: "Level",
-    results: "Results", fps: "avg fps", p95: "95th pct", gpu: "GPU", recommended: "Recommended",
-    apply: q => `Apply “${q}”`, applied: "Setting saved ✓", rerun: "Run again", back: "Back", cancel: "Cancel",
-    detected: "Auto-detection", gpuName: "Graphics card", note: "The recommended level is the highest one holding ≥ 55 fps without stutter. In game, quality still adapts live if needed.",
-    hint: "F3: performance panel · Esc: back", error: "WebGL is not available in this browser: the benchmark cannot start.",
-    hidden: "Tab hidden: measurement restarted for this level.",
-    q: { low: "Low", medium: "Medium", high: "High", ultra: "Ultra" },
-  },
-};
-
+// textes : catalogues FR / EN (clés bench.*, niveaux settings.q.*), plus de dictionnaire propre à la page (A7)
 function stats(level, frames, gpu) {
   const n = frames.length;
   if (!n) return { level, fps: 0, p95: 0, gpu: null };
@@ -84,8 +65,9 @@ function createGpuTimer(gl) {
 }
 
 export default function Bench({ navigate }) {
-  const lang = useI18n()?.lang || "fr";
-  const T = TXT[lang] || TXT.fr;
+  const i18n = useI18n(); const lang = i18n?.lang || "fr";
+  const t = i18n?.t || ((k, p) => translate(lang, k, p));
+  const qName = q => (q ? t("settings.q." + q) : "?");
   const session = useSession();
   const hostRef = useRef(null);
   const [runId, setRunId] = useState(0);
@@ -159,7 +141,7 @@ export default function Bench({ navigate }) {
     setLevel(0);
     resize();
 
-    const onVis = () => { if (document.hidden && !done) { phaseT = 0; frames = []; gpu = []; setNote(T.hidden); } };
+    const onVis = () => { if (document.hidden && !done) { phaseT = 0; frames = []; gpu = []; setNote(t("bench.hidden")); } };
     document.addEventListener("visibilitychange", onVis);
     const onKey = e => {
       if (e.key === "F3") { e.preventDefault(); overlay.toggle(); }
@@ -270,73 +252,69 @@ export default function Bench({ navigate }) {
   const progress = Math.min(1, (live.idx + Math.min(1, live.t / (WARMUP + MEASURE))) / QUALITY_LEVELS.length);
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 100, background: "#050508", overflow: "hidden" }}>
-      <div ref={hostRef} style={{ position: "absolute", inset: 0 }} />
+    <div className="bench">
+      <div ref={hostRef} className="bench-host" />
 
       {phase === "run" && (
-        <div style={{ position: "absolute", top: 14, left: "50%", transform: "translateX(-50%)", width: "min(520px, calc(100% - 32px))", pointerEvents: "none" }}>
-          <div className="card tight" style={{ padding: "10px 14px" }}>
-            <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-              <div className="kicker" style={{ margin: 0 }}>🧪 {T.title}</div>
-              <div className="num" style={{ fontSize: 13, color: "var(--muted)" }}>{live.idx + 1}/{QUALITY_LEVELS.length}</div>
+        <div className="bench-top">
+          <div className="card tight bench-live">
+            <div className="row between nowrap">
+              <div className="kicker m0"><Icon name="flask" />{t("bench.title")}</div>
+              <div className="num small muted">{live.idx + 1}/{QUALITY_LEVELS.length}</div>
             </div>
-            <div className="row" style={{ justifyContent: "space-between", marginTop: 6, gap: 12 }}>
-              <div style={{ fontWeight: 700 }}>{T.level} : <span style={{ color: "var(--cyan)" }}>{T.q[live.level]}</span> · <span className="muted">{live.warm ? T.warmup : T.running}</span></div>
-              <div className="num" style={{ color: "var(--lime)" }}>{live.warm ? "—" : `${live.fps.toFixed(0)} i/s`}</div>
+            <div className="row between nowrap mt8">
+              <div className="fw-700">{t("bench.level")} : <span className="t-cyan">{qName(live.level)}</span> · <span className="muted">{live.warm ? t("bench.warmup") : t("bench.running")}</span></div>
+              <div className="num t-lime">{live.warm ? "—" : t("bench.fpsLive", { n: live.fps.toFixed(0) })}</div>
             </div>
-            <div style={{ height: 4, borderRadius: 4, background: "rgba(255,255,255,.08)", marginTop: 8, overflow: "hidden" }}>
-              <div style={{ width: `${(progress * 100).toFixed(1)}%`, height: "100%", background: "linear-gradient(90deg, var(--cyan), var(--magenta))", transition: "width .25s linear" }} />
-            </div>
-            {note && <div className="tiny muted" style={{ marginTop: 6 }}>{note}</div>}
+            <div className="progress sm mt8" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)} aria-label={t("bench.title")}><div style={{ "--p": `${(progress * 100).toFixed(1)}%` }} /></div>
+            {note && <div className="tiny muted mt8">{note}</div>}
           </div>
         </div>
       )}
       {phase === "run" && (
-        <div style={{ position: "absolute", bottom: 16, left: 0, right: 0, display: "flex", justifyContent: "center", gap: 12, alignItems: "center" }}>
-          <span className="tiny muted" style={{ background: "rgba(5,8,20,.6)", padding: "4px 10px", borderRadius: 8 }}>{T.hint}</span>
-          <button className="btn small ghost" onClick={back}>{T.cancel}</button>
+        <div className="bench-foot">
+          <span className="tiny muted bench-hint">{t("bench.hint")}</span>
+          <button className="btn small ghost" data-pad-back onClick={back}>{t("common.cancel")}</button>
         </div>
       )}
 
       {phase === "done" && best && (
-        <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", padding: 16, background: "radial-gradient(circle at 50% 50%, rgba(5,5,8,.35), rgba(5,5,8,.75))" }}>
-          <div className="card elevated" style={{ width: "min(560px, 100%)", maxHeight: "calc(100vh - 32px)", overflowY: "auto" }}>
-            <div className="kicker">🧪 {T.title}</div>
-            <h2 className="h2" style={{ marginBottom: 14 }}>{T.results}</h2>
-            <div style={{ display: "grid", gap: 8 }}>
+        <div className="bench-overlay">
+          <div className="card elevated bench-results">
+            <div className="kicker"><Icon name="flask" />{t("bench.title")}</div>
+            <h2 className="h2">{t("bench.results")}</h2>
+            <div className="bench-rows">
               {results.map(r => {
                 const isBest = r.level === best;
                 return (
-                  <div key={r.level} style={{ display: "grid", gridTemplateColumns: "92px 1fr auto", gap: 10, alignItems: "center", padding: "8px 10px", borderRadius: 10, border: `1px solid ${isBest ? "var(--cyan)" : "rgba(255,255,255,.08)"}`, background: isBest ? "rgba(0,240,255,.08)" : "rgba(255,255,255,.02)" }}>
-                    <div style={{ fontWeight: 800 }}>{T.q[r.level]}{isBest && <div className="tiny" style={{ color: "var(--cyan)", fontWeight: 700 }}>★ {T.recommended}</div>}</div>
+                  <div key={r.level} className={"bench-row" + (isBest ? " best" : "")}>
+                    <div className="fw-800">{qName(r.level)}{isBest && <div className="tiny t-cyan fw-700"><Icon name="star" />{t("bench.recommended")}</div>}</div>
                     <div>
-                      <div style={{ height: 8, borderRadius: 6, background: "rgba(255,255,255,.07)", overflow: "hidden" }}>
-                        <div style={{ width: `${Math.min(100, (r.fps / maxFps) * 100).toFixed(1)}%`, height: "100%", background: r.fps >= TARGET_FPS ? "var(--lime)" : r.fps >= 40 ? "var(--gold)" : "var(--coral)" }} />
-                      </div>
-                      <div className="tiny muted" style={{ marginTop: 4 }}>{T.p95} {r.p95.toFixed(1)} ms{r.gpu != null ? ` · ${T.gpu} ${r.gpu.toFixed(1)} ms` : ""}</div>
+                      <div className="bench-bar"><div className={r.fps >= TARGET_FPS ? "ok" : r.fps >= 40 ? "mid" : "low"} style={{ width: `${Math.min(100, (r.fps / maxFps) * 100).toFixed(1)}%` }} /></div>
+                      <div className="tiny muted mt4">{t("bench.p95")} {r.p95.toFixed(1)} ms{r.gpu != null ? ` · ${t("bench.gpu")} ${r.gpu.toFixed(1)} ms` : ""}</div>
                     </div>
-                    <div className="num" style={{ fontSize: 20, textAlign: "right" }}>{r.fps.toFixed(0)}<span className="tiny muted"> {T.fps}</span></div>
+                    <div className="num bench-fps">{r.fps.toFixed(0)}<span className="tiny muted"> {t("bench.fps")}</span></div>
                   </div>
                 );
               })}
             </div>
-            <p className="tiny muted" style={{ marginTop: 12 }}>{T.note}</p>
-            <p className="tiny muted" style={{ marginTop: 6 }}>{T.gpuName} : {meta.gpu || "?"} · {T.detected} : {T.q[meta.detected] || "?"}</p>
-            <div className="row" style={{ gap: 10, marginTop: 16, flexWrap: "wrap" }}>
-              <button className="btn primary" onClick={apply} disabled={saved}>{saved ? T.applied : T.apply(T.q[best])}</button>
-              <button className="btn ghost" onClick={() => setRunId(n => n + 1)}>{T.rerun}</button>
-              <button className="btn ghost" onClick={back}>{T.back}</button>
+            <p className="tiny muted mt12">{t("bench.note")}</p>
+            <p className="tiny muted mt4">{t("bench.gpuName")} : {meta.gpu || "?"} · {t("bench.detected")} : {qName(meta.detected)}</p>
+            <div className="row mt16">
+              <button className="btn primary" onClick={apply} disabled={saved}>{saved ? t("bench.applied") : t("bench.apply", { q: qName(best) })}</button>
+              <button className="btn ghost" onClick={() => setRunId(n => n + 1)}><Icon name="cycle" />{t("bench.rerun")}</button>
+              <button className="btn ghost" data-pad-back onClick={back}><Icon name="arrow-left" />{t("bench.back")}</button>
             </div>
           </div>
         </div>
       )}
 
       {phase === "error" && (
-        <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", padding: 16 }}>
-          <div className="card" style={{ width: "min(480px, 100%)" }}>
-            <div className="kicker">🧪 {T.title}</div>
-            <p style={{ margin: "8px 0 16px" }}>{T.error}</p>
-            <button className="btn ghost" onClick={back}>{T.back}</button>
+        <div className="bench-overlay">
+          <div className="card bench-error">
+            <div className="kicker"><Icon name="flask" />{t("bench.title")}</div>
+            <p className="mt8 mb16">{t("bench.error")}</p>
+            <button className="btn ghost" data-pad-back onClick={back}><Icon name="arrow-left" />{t("bench.back")}</button>
           </div>
         </div>
       )}

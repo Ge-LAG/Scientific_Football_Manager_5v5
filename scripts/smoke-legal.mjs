@@ -5,7 +5,7 @@
 //    vraiment chargé, sommaire qui fait défiler la page sans changer de route ;
 //  - Licences : une ligne par page source du registre CC0 (src/audio/assets/CREDITS.json), polices, bibliothèques MIT,
 //    registre complet (LICENCES.md) dépliable ;
-//  - anglais ; 390 px sans débordement horizontal ; ressources tierces chargées ; aucune erreur console.
+//  - anglais ; 390 px sans débordement horizontal ; aucune ressource tierce (polices auto-hébergées) ; aucune erreur console.
 // Usage : node scripts/smoke-legal.mjs [url=SMOKE_URL|http://localhost:8791 (serveur de test ; jamais la recette 8787)] [dossier=smoke-out/legal]
 //         (après npm run build ; serveur jetable : PORT=<port> node scripts/test-server.mjs, ou scripts/ci-local.mjs)
 import { spawn } from "node:child_process";
@@ -161,13 +161,12 @@ try {
     return "notice, privacy, licences";
   });
 
-  await step("Ressources tierces : aucune hors polices Google (auto-hébergement en cours, W-062)", async () => {
+  // polices auto-hébergées (W-062) : plus aucune ressource tierce, polices Google comprises
+  await step("Ressources tierces : aucune (polices auto-hébergées, W-062)", async () => {
     const own = new URL(BASE).host;
     const third = [...requests].filter(u => /^https?:/.test(u)).map(u => new URL(u)).filter(u => u.host !== own);
-    const fonts = third.filter(u => /^fonts\.(googleapis|gstatic)\.com$/.test(u.host));
-    const other = third.filter(u => !fonts.includes(u));
-    if (other.length) throw new Error([...new Set(other.map(u => u.host))].join(", "));
-    return fonts.length ? `polices Google chargées (${[...new Set(fonts.map(u => u.host))].join(", ")}) : la page Confidentialité le dit` : "aucune";
+    if (third.length) throw new Error([...new Set(third.map(u => u.host))].join(", "));
+    return "aucune";
   });
 
   await step("Aucune erreur dans la console ni exception", async () => {

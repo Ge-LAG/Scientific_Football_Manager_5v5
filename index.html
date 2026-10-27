@@ -26,9 +26,11 @@
   <link rel="icon" href="/favicon.ico" sizes="32x32" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=Chakra+Petch:wght@500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Polices auto-hébergées (src/assets/fonts/, publiées par Vite sous /assets/ avec empreinte ; licence OFL,
+       LICENCES.md) : aucune requête vers un service tiers. Préchargement des deux fichiers du premier écran (texte
+       courant, interface) ; les autres suivent unicode-range. -->
+  <link rel="preload" href="/src/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/src/assets/fonts/saira-condensed-latin.woff2" as="font" type="font/woff2" crossorigin />
   <style>
     /* Avant le démarrage de React (qui remplace le contenu de #root au premier rendu) : écran d'attente animé.
        Fond de nuit sur body seulement : html reste transparent, le fond de body passe donc au canevas et le décor

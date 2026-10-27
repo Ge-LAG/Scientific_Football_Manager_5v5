@@ -1,8 +1,10 @@
 // Barre de caméras de la vue 3D (match Manager, spectateurs de l'Arène).
 import { useI18n } from "../i18n/index.jsx";
 import { getPlayer } from "../../shared/data/content.js";
+import { Icon } from "./icons.jsx";
 
-export const CAM_ICONS = { auto: "🎬", tv: "📺", tactical: "🛰️", goal: "🥅", ball: "⚽", player: "🏃", free: "🕹️" };
+// icônes SVG des caméras (src/ui/icons.jsx) : mêmes sur tous les systèmes
+export const CAM_ICONS = { auto: "clapper", tv: "tv", tactical: "pitch", goal: "goal", ball: "ball", player: "runner", free: "move" };
 
 export function CamBar({ mode, follow = -1, slots = [], onMode, onFollow, fullscreen, onFullscreen, onZoom }) {
   const { t } = useI18n();
@@ -10,7 +12,7 @@ export function CamBar({ mode, follow = -1, slots = [], onMode, onFollow, fullsc
     <div className="cam-bar" role="toolbar" aria-label={t("cam.title")}>
       {Object.keys(CAM_ICONS).map(m => (
         <button key={m} className={mode === m ? "on" : ""} aria-pressed={mode === m} title={t("cam." + m + ".hint")} onClick={() => onMode(m)}>
-          <span aria-hidden="true">{CAM_ICONS[m]}</span><span className="lbl">{t("cam." + m)}</span>
+          <Icon name={CAM_ICONS[m]} /><span className="lbl">{t("cam." + m)}</span>
         </button>
       ))}
       {mode === "player" && (
@@ -20,10 +22,10 @@ export function CamBar({ mode, follow = -1, slots = [], onMode, onFollow, fullsc
         </select>
       )}
       {onZoom && mode !== "free" && <>
-        <button onClick={() => onZoom(+1)} title={t("cam.closer")} aria-label={t("cam.closer")}>🔍+ <span className="lbl">{t("cam.closer")}</span></button>
-        <button onClick={() => onZoom(-1)} title={t("cam.farther")} aria-label={t("cam.farther")}>🔍− <span className="lbl">{t("cam.farther")}</span></button>
+        <button onClick={() => onZoom(+1)} title={t("cam.closer")} aria-label={t("cam.closer")}><Icon name="zoom-in" /><span className="lbl">{t("cam.closer")}</span></button>
+        <button onClick={() => onZoom(-1)} title={t("cam.farther")} aria-label={t("cam.farther")}><Icon name="zoom-out" /><span className="lbl">{t("cam.farther")}</span></button>
       </>}
-      {onFullscreen && <button onClick={onFullscreen} title={t("cam.fullscreen")} aria-label={t("cam.fullscreen")}>{fullscreen ? "🗗" : "⛶"}</button>}
+      {onFullscreen && <button onClick={onFullscreen} title={t("cam.fullscreen")} aria-label={t("cam.fullscreen")}><Icon name={fullscreen ? "shrink" : "expand"} /></button>}
       {mode === "free" && <span className="cam-hint">{t("cam.freeHint")}</span>}
     </div>
   );

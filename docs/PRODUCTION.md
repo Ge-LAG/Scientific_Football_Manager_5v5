@@ -284,9 +284,9 @@ qualité ou les tests).
 Points connus, acceptés pour cette version : les objets de diagnostic `window.__llGame`, `__llLocal`, `__ll3d`
 restent présents en production (sans effet sur le jeu en ligne, le serveur décide de tout ; ils permettent de
 tricher en solo, qui ne rapporte ni XP ni ELO) ; l'XP peut être « cultivée » contre un bot en ligne (à encadrer
-avant la progression RPG) ; la CSP autorise les styles en ligne (`'unsafe-inline'`) ; les polices viennent encore de
-Google Fonts tant que leur auto-hébergement (lot interface, W-062) n'est pas fusionné — la page « Confidentialité »
-le dit d'elle-même tant que c'est le cas.
+avant la progression RPG) ; la CSP autorise les styles en ligne (`'unsafe-inline'`). Les polices sont auto-hébergées (`src/assets/fonts/`, publiées sous `/assets/` avec empreinte et cache d'un an, W-062) :
+plus aucune requête vers Google Fonts et la CSP n'autorise plus ces domaines ; la page « Confidentialité » le détecte
+d'elle-même (variante « serveur du jeu »).
 
 ## 11. Pages légales et données personnelles
 
@@ -312,8 +312,8 @@ aussi vers « Confidentialité ».
   adresse IP en mémoire seulement (limitation des abus), stockage du navigateur strictement nécessaire (clés `ll.*`,
   aucun cookie, donc aucun bandeau de consentement), profil public, absence de traceurs, copies quotidiennes
   (7 jours) et d'avant migration (30 jours) qui gardent un compte supprimé jusqu'à leur effacement, synthèse vocale
-  du navigateur (certaines voix « en ligne » envoient le texte au fournisseur), polices (Google Fonts tant qu'elles ne
-  sont pas auto-hébergées — la page le détecte), droits et réclamation à la CNIL.
+  du navigateur (certaines voix « en ligne » envoient le texte au fournisseur), polices (servies par le jeu lui-même
+  depuis W-062 ; la page détecte une éventuelle police tierce), droits et réclamation à la CNIL.
 - **Licences** : sons CC0 tirés du registre `src/audio/assets/CREDITS.json` (une ligne par page source), polices
   tirées de la section « Polices » de `LICENCES.md` (tenue par le lot interface), bibliothèques MIT (React, React
   DOM, Scheduler, three.js, Vite, ws) avec leurs mentions de droit d'auteur et le texte de la licence MIT (le build

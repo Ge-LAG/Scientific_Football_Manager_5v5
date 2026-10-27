@@ -115,3 +115,49 @@ export function streakOf(st, today) {
   if (!k?.last) return 0;
   return (k.last === today || k.last === prevDay(today)) ? k.count : 0;
 }
+
+// Accès direct à un défi (W-049 A1, bouton « Go » de l'accueil) : mode à ouvrir et pré-sélection éventuelle.
+//   Arène : match instantané ; défis « scientifique » d'un domaine (le jouer, marquer avec) : Arène avec un
+//   scientifique de ce domaine ; Manager : match instantané, niveau du bot à battre (m_beat_bot) ou stratégie
+//   imposée (m_strategy_win) ; « trois domaines » : Manager. Défi terminé ou inconnu : null.
+// done : progression du défi (facultatif) — un défi réussi n'a plus de bouton.
+const MANAGER_LEVELS = new Set(["stagiaire", "chercheur", "nobel"]);
+export function challengeLaunch(def, done = false) {
+  if (!def || done) return null;
+  const k = def.kind;
+  if (ARENA_KINDS.includes(k)) return { mode: "arena" };
+  if (k === "sci_domain_match" || k === "sci_domain_score") return DOMAINS.includes(def.domaine) ? { mode: "arena", domaine: def.domaine } : { mode: "arena" };
+  if (k === "sci_domains3_win") return { mode: "manager" };
+  if (!MANAGER_KINDS.includes(k)) return null;
+  const out = { mode: "manager" };
+  if (k === "m_beat_bot" && MANAGER_LEVELS.has(def.level)) out.level = def.level;
+  if (k === "m_strategy_win" && STRATEGY_IDS.includes(def.strategy)) out.strategy = def.strategy;
+  return out;
+}
+
+// Bilan de fin de match (W-049 A2) — PUR : ce qui a bougé entre l'état du jour avant le match et après.
+//   items  : défis dont la progression a changé — { id, def, from, to, target, done, completed } (completed : validé
+//            pendant CE match) ; un changement de date entre les deux états compte comme un départ de zéro ;
+//   streak : série affichable avant / après (streakOf à la date de l'état « après ») et extended (elle a progressé) ;
+//   remaining : défis du jour encore à relever après le match.
+export function diff(before, after) {
+  const out = { items: [], streak: { before: 0, after: 0, extended: false }, remaining: 0 };
+  if (!after || !Array.isArray(after.defs)) return out;
+  const prev = before && before.date === after.date && before.progress && typeof before.progress === "object" ? before.progress : {};
+  const now = after.progress && typeof after.progress === "object" ? after.progress : {};
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  for (const def of after.defs) {
+    if (!def || typeof def.id !== "string") continue;
+    const a = own(now, def.id) ? now[def.id] : { n: 0, done: false };
+    const b = own(prev, def.id) ? prev[def.id] : { n: 0, done: false };
+    const target = def.n || 1;
+    if (!a.done) out.remaining++;
+    if ((a.n | 0) === (b.n | 0) && !!a.done === !!b.done) continue;
+    out.items.push({ id: def.id, def, from: Math.max(0, b.n | 0), to: Math.max(0, a.n | 0), target, done: !!a.done, completed: !!a.done && !b.done });
+  }
+  const today = after.date;
+  const sb = before ? streakOf(before, today) : 0, sa = streakOf(after, today);
+  out.streak = { before: sb, after: sa, extended: sa > sb };
+  return out;
+}
+export { diff as challengeDiff };

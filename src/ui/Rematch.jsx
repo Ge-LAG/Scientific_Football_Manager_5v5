@@ -1,13 +1,14 @@
 // Vote « Revanche » en fin de match en ligne : bouton + compteur de voix, puis le code de la nouvelle salle.
 import { useI18n } from "../i18n/index.jsx";
+import { Icon } from "./icons.jsx";
 
 export function Rematch({ rematch, onVote, onJoin }) {
   const { t } = useI18n();
   if (!rematch) return null;
   if (rematch.code) return (
-    <span className="chip" style={{ color: "var(--gold)", fontSize: 15, padding: "8px 12px" }}>
-      ⚔ {t("rematch.ready", { code: rematch.code })}
-      <button className="btn small cyan" style={{ marginLeft: 10 }} onClick={() => onJoin(rematch.code)}>{t("rematch.join")}</button>
+    <span className="chip lg t-gold">
+      <Icon name="swords" /> {t("rematch.ready", { code: rematch.code })}
+      <button type="button" className="btn small primary rematch-join" onClick={() => onJoin(rematch.code)}>{t("rematch.join")}</button>
     </span>
   );
   return (

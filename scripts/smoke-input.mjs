@@ -65,7 +65,11 @@ const size = (width, height, mobile = false) => cmd("Emulation.setDeviceMetricsO
 const mouse = (type, x, y, button = "left", extra = {}) => cmd("Input.dispatchMouseEvent", { type, x, y, button, clickCount: 1, ...extra });
 const mouseAt = async (x, y, button = "left") => { await cmd("Input.dispatchMouseEvent", { type: "mouseMoved", x, y }); for (const type of ["mousePressed", "mouseReleased"]) await mouse(type, x, y, button); };
 const centerOf = async sel => evaluate(`(() => { const e = ${sel}; if (!e) return null; e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+// animations d'entrée finies (cartes en cascade, transitions de page) : sinon le centre calculé glisse avant le clic et le
+// clic tombe à côté (module d'entraînement non choisi, bouton manqué) ; les animations infinies (pulsations) restent
+const settled = () => waitFor(`document.getAnimations().every(a => a.playState !== "running" || a.effect?.getComputedTiming?.().iterations === Infinity)`, 3000).catch(() => false);
 const realClickText = async text => {
+  await settled();
   const c = await centerOf(`[...document.querySelectorAll("button")].find(b => b.textContent.toLowerCase().includes(${JSON.stringify(text.toLowerCase())}) && !b.disabled)`);
   if (!c) throw new Error("bouton introuvable : " + text);
   await sleep(150); await mouseAt(c.x, c.y);
@@ -648,7 +652,8 @@ if (run("hud")) {
     await prefs({ controls: { preset: "wasd" } });
     await go("#/arena"); await waitFor(has("Niveau des bots"));
     await realClickText("Coups arrêtés"); await realClickText("Entraînement guidé");
-    await waitFor(`!!document.querySelector(".arena-root canvas") || [...document.querySelectorAll("button")].some(b => b.textContent.includes("Coup d'envoi"))`, 30000);
+    await waitFor(`!!document.querySelector(".arena-root canvas") || [...document.querySelectorAll("button")].some(b => b.textContent.includes("Coup d'envoi"))`, 30000)
+      .catch(async e => { await shot("m12-depart-absent"); throw e; });
     if (!(await evaluate(`!!document.querySelector(".arena-root canvas")`))) { await sleep(300); await realClickText("Coup d'envoi"); }
     await waitFor(`!!document.querySelector(".arena-root canvas") && !!window.__ll3d?.latest`, 40000);
     await waitFor(`window.__ll3d.latest.ph === "play" || window.__ll3d.latest.ph === "kickoff"`, 40000);
@@ -764,9 +769,13 @@ if (run("nav")) {
     const f0 = await evaluate(`({ ...window.__firstFocus, ring: document.documentElement.hasAttribute("data-padnav") })`);
     info(`accueil : premier focus « ${f0.text} » (contenu principal : ${f0.main}, anneau : ${f0.ring})`);
     check(f0.main && f0.ring, "pas de focus initial dans le contenu");
-    // croix jusqu'au bouton « Jouer contre les bots » du Labo Tactique, puis A
-    check(await driveTo(`document.querySelector("main .btn.primary")`), `la croix n'atteint pas « Jouer » (focus : ${await evaluate(ACTIVE)})`);
-    await holdUntil(0, `location.hash.includes("/manager/play")`, 15000); // A : active l'élément sélectionné
+    // croix jusqu'au lien « Plus d'options » de l'affiche du Labo Tactique, A ; puis jusqu'à « Lancer la draft complète »
+    // (le match instantané, bouton principal, sauterait la draft), A — accueil et hub refondus (W-062 A4, A6)
+    check(await driveTo(`document.querySelector('main [data-nav="manager"]')`), `la croix n'atteint pas « Plus d'options » du Labo Tactique (focus : ${await evaluate(ACTIVE)})`);
+    await holdUntil(0, `location.hash === "#/manager"`, 15000); // A : active l'élément sélectionné (lien)
+    await waitFor(`!!document.querySelector('main [data-flow="draft"]')`, 15000); await sleep(300);
+    check(await driveTo(`document.querySelector('main [data-flow="draft"]')`), `la croix n'atteint pas « Lancer la draft complète » (focus : ${await evaluate(ACTIVE)})`);
+    await holdUntil(0, `location.hash.includes("/manager/play")`, 15000);
     // draft : à chaque tour, croix jusqu'à une carte jouable, A ; jusqu'à l'écran de composition
     let picks = 0, firstPick = null;
     for (let r = 0; r < 12; r++) {

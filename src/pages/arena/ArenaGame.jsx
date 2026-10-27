@@ -1,11 +1,11 @@
 // Match de l'Arène en 3D plein écran + interface (score, chrono, endurance, power-up, fil d'actions, menu, fin de match).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../../i18n/index.jsx";
 import { useSession, useConnMessages } from "../../store/session.jsx";
 import { useGame } from "../../game/GameProvider.jsx";
 import { Card, Kicker, Avatar, fmtSec, Seg, useToast } from "../../ui/components.jsx";
 import { createArenaView } from "../../three/arenaView.js";
-import { getPlayer, getPowerUp, narrText, puText } from "../../../shared/data/content.js";
+import { getPlayer, getPowerUp, narrText, puText, withStats } from "../../../shared/data/content.js";
 import { CamBar } from "../../ui/CamBar.jsx";
 import { useBindings } from "../../ui/bindings.js";
 import { ACHIEVEMENTS } from "../../../shared/progression.js";
@@ -17,6 +17,14 @@ import { getAudioEngine } from "../../audio/engine.js";
 import { useMuteKey, useMatchCrowd } from "../../audio/useAudio.js";
 import { reducedFxOn } from "../../ui/reducedFx.js";
 import { Rematch } from "../../ui/Rematch.jsx";
+import { ScoreBug } from "../../ui/ScoreBug.jsx";
+import { ScientistCard } from "../../ui/ScientistCard.jsx";
+import { ChallengeRecap } from "../../ui/ChallengeRecap.jsx";
+import { Icon } from "../../ui/icons.jsx";
+import { TouchControls, RotatePrompt } from "./TouchControls.jsx";
+import { touchSizeOf, touchVibrateOn } from "./touchModel.js";
+import { adaptTeams } from "../../../shared/colors.js";
+import { colorBlindOn } from "../../ui/a11yPrefs.js";
 
 // écran de fin : boutons inactifs pendant 1 s après le coup de sifflet final (A, Espace ou clic martelés en jeu)
 const END_GRACE_MS = 1000;
@@ -37,6 +45,10 @@ export function ArenaGame({ room, init, end, onLeave }) {
   const slots = room.slots; const mySlot = room.you.slot;
   const mySlotRef = useRef(mySlot); mySlotRef.current = mySlot;
   const isTouch = typeof window !== "undefined" && matchMedia("(pointer: coarse)").matches;
+  // option daltonisme (W-045) : couleur de secours de l'équipe 2 si les couleurs se confondent, motifs au sol et sur la
+  // mini-carte ; désactivée par défaut (couleurs et rendu inchangés)
+  const cb = colorBlindOn(settings);
+  const T = useMemo(() => adaptTeams(init.teams, cb), [init.teams, cb]);
   const keys = useBindings();
   const spectator = mySlot == null;
   const muteKey = useMuteKey(); // raccourci « couper le son » d'après les commandes réelles
@@ -56,7 +68,7 @@ export function ArenaGame({ room, init, end, onLeave }) {
 
   useEffect(() => {
     const v = createArenaView(hostRef.current, {
-      slots: init.slots, teams: init.teams, mySlot, settings: { ...settings, specCam }, interactive: !spectator,
+      slots: init.slots, teams: adaptTeams(init.teams, colorBlindOn(settings)), mySlot, settings: { ...settings, specCam }, interactive: !spectator,
       onInput: m => conn?.send({ t: "a.in", ...m }),
       onSwitch: to => conn?.send({ t: "a.switch", to }),
       onMenu: open => conn?.send({ t: "a.pause", on: open }), // le serveur ne suspend qu'en solo contre les bots
@@ -74,6 +86,7 @@ export function ArenaGame({ room, init, end, onLeave }) {
       },
     });
     viewRef.current = v;
+    if (colorBlindOn(settings)) v.setTeamPatterns?.(true);
     const unlock = () => v.unlockAudio(); window.addEventListener("pointerdown", unlock); window.addEventListener("keydown", unlock);
     return () => { window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); v.dispose(); viewRef.current = null; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -87,6 +100,8 @@ export function ArenaGame({ room, init, end, onLeave }) {
   const firstSlot = useRef(mySlot);
   useEffect(() => { viewRef.current?.setMySlot(mySlot); if (mySlot !== firstSlot.current) done("switch"); }, [mySlot]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { viewRef.current?.setSettings(settings); }, [settings]);
+  const firstCb = useRef(cb);
+  useEffect(() => { if (cb === firstCb.current) return; firstCb.current = cb; viewRef.current?.setTeams?.(T); viewRef.current?.setTeamPatterns?.(cb); }, [cb]); // eslint-disable-line react-hooks/exhaustive-deps
   useConnMessages(conn, m => {
     if (m.t === "a.snap") viewRef.current?.pushSnapshot(m.s, m.ev);
     if (m.t === "emote") { setEmote(m); setTimeout(() => setEmote(null), 1800); }
@@ -114,7 +129,6 @@ export function ArenaGame({ room, init, end, onLeave }) {
   // montée directement sur l'écran de fin (rechargement, spectateur tardif) ; menu ouvert : son étouffé
   useMatchCrowd(ended);
   useEffect(() => { const a = getAudioEngine(); a.setMenuMuffle(!!menu && !ended); return () => a.setMenuMuffle(false); }, [menu, ended]);
-  const T = init.teams;
   // coéquipiers pilotés par un bot : on peut en prendre le contrôle
   const mates = mySlot != null ? slots.filter(s => s.team === slots[mySlot].team) : [];
   const canSwitch = mates.some(s => !s.human && !s.left);
@@ -124,18 +138,14 @@ export function ArenaGame({ room, init, end, onLeave }) {
   return (
     <div className="arena-root">
       <div ref={hostRef} style={{ position: "absolute", inset: 0 }} />
-      <div className="hud">
-        <div className="hud-top" role="status">
-          <div className="t" style={{ color: T[0].color }}>{T[0].name}</div>
-          <div className="s">{hud?.score?.[0] ?? 0}</div>
-          <div className="c">{hud ? (hud.phase === "halftime" ? t("mr.halftime") : fmtSec(hud.clock)) : "--"}</div>
-          <div className="s">{hud?.score?.[1] ?? 0}</div>
-          <div className="t" style={{ color: T[1].color }}>{T[1].name}</div>
-          {settings.muted && <div className="c" role="img" title={t("arena.muted")} aria-label={t("arena.muted")}>🔇</div>}
-        </div>
+      <div className={"hud" + (isTouch ? " touch" : "") + (room.opts.training ? " training-on" : "")}>
+        <ScoreBug variant="hud" home={{ name: T[0].name, color: T[0].color }} away={{ name: T[1].name, color: T[1].color }} score={[hud?.score?.[0] ?? 0, hud?.score?.[1] ?? 0]}
+          clock={hud ? (hud.phase === "halftime" ? t("mr.halftime") : fmtSec(hud.clock)) : "--"}>
+          {settings.muted && <div className="sb-mute" role="img" title={t("arena.muted")} aria-label={t("arena.muted")}>🔇</div>}
+        </ScoreBug>
         {me && myChar && (
           <div className="hud-me">
-            <div className="row nowrap"><Avatar player={myChar} size={40} /><div className="grow"><div style={{ fontWeight: 800 }}>{myChar.nom} {me.hasBall && "⚽"}</div><div className="tiny muted">{t("arena.stamina")}</div><div className="hud-bar"><div style={{ width: `${me.stamina}%`, background: me.stamina > 50 ? "var(--lime)" : me.stamina > 25 ? "var(--gold)" : "var(--coral)" }} /></div></div></div>
+            <div className="row nowrap"><Avatar player={myChar} size={40} /><div className="grow"><div className="hud-me-name">{myChar.nom} {me.hasBall && <Icon name="ball" label={t("arena.hasBall")} />}</div><div className="tiny muted">{t("arena.stamina")}</div><div className="hud-bar"><div style={{ width: `${me.stamina}%`, background: me.stamina > 50 ? "var(--lime)" : me.stamina > 25 ? "var(--gold)" : "var(--coral)" }} /></div></div></div>
           </div>
         )}
         {me && myChar && (
@@ -143,7 +153,7 @@ export function ArenaGame({ room, init, end, onLeave }) {
             {me.skill && (() => { const cd = me.skill.cd || 0; const ready = cd <= 0.05; // anneau de recharge du geste technique
               return (
                 <div className={"hud-skill" + (ready ? " ready" : "") + (me.skill.pending ? " pending" : "")} style={{ "--pc": myChar.color, "--pct": ready || !me.skill.max ? 1 : Math.max(0, 1 - cd / me.skill.max) }} title={t("controls.skill")} aria-hidden="true">
-                  <span className="hud-skill-icon">🌀</span>
+                  <Icon name="spiral" className="hud-skill-icon" />
                   <span className="num hud-pu-state">{ready ? "" : cd.toFixed(1)}</span>
                   {!isTouch && <span className="kbd hud-pu-key">{hud?.usingPad ? keys.padOf("skill") : keys.kbmOf("skill")}</span>}
                 </div>
@@ -152,7 +162,7 @@ export function ArenaGame({ room, init, end, onLeave }) {
               return (
                 <button key={u.id} type="button" className={"hud-pu" + (ready ? " ready" : "") + (u.active ? " active" : "")} style={{ "--pc": myChar.color, "--pct": u.active ? 1 : ready ? 1 : 1 - u.cd / cdMax }} title={puText(pu, lang).arena} onClick={() => viewRef.current?.touch.btn.add(k === 0 ? "pu1" : "pu2")}>
                   <span className="hud-pu-name">{puText(pu, lang).nom}</span>
-                  <span className="num hud-pu-state">{u.active ? t("mr.active") : u.cd > 0 ? `${Math.ceil(u.cd)}s` : "⚡"}</span>
+                  <span className="num hud-pu-state">{u.active ? t("mr.active") : u.cd > 0 ? `${Math.ceil(u.cd)}s` : <Icon name="bolt" />}</span>
                   {!isTouch && <span className="kbd hud-pu-key">{hud?.usingPad ? keys.padOf(k === 0 ? "pu1" : "pu2") : puKeys[k]}</span>}
                 </button>
               ); })}
@@ -165,33 +175,37 @@ export function ArenaGame({ room, init, end, onLeave }) {
                 <button key={s.slot} type="button" className={"hud-mate" + (cur ? " cur" : "") + (s.human && !cur ? " human" : "")} disabled={s.human || s.left} title={s.human && !cur ? `👤 ${s.pseudo}` : s.left ? t("arena.reserved") : cur ? t("arena.youControl") : t("arena.switchTo", { name: p.nom })} onClick={() => viewRef.current?.switchTo(s.slot)} style={{ "--pc": p.color }}>
                   <Avatar player={p} size={30} showNum={false} ring={cur ? "#fff" : undefined} />
                   <span className="hud-mate-bar"><span style={{ width: `${st?.stamina ?? 100}%` }} /></span>
-                  {hud?.owner === s.slot && <span className="hud-mate-ball">⚽</span>}
+                  {hud?.owner === s.slot && <Icon name="ball" className="hud-mate-ball" />}
                 </button>
               ); })}
             {!isTouch && <span className="tiny muted hud-team-hint"><span className="kbd">{kbm("switch")}</span> {t("arena.switchHint")}</span>}
           </div>
         )}
         {spectator && !ended && <CamBar mode={specCam} follow={follow} slots={slots} onMode={m => { setSpecCam(m); viewRef.current?.setCam(m); setSettings({ specCam: m }); }} onFollow={s => { setFollow(s); viewRef.current?.setFollow(s); if (s >= 0) setSpecCam("player"); }} onZoom={d => viewRef.current?.zoomCam(d)} />}
-        {hud && <MiniMap hud={hud} slots={slots} teams={T} mySlot={mySlot} />}
-        {room.opts.training && !ended && <Training module={mod} goals={goals} t={t} keys={keys} pad={hud?.usingPad} onDrill={d => conn?.send({ t: "a.drill", ...d })} />}
+        {hud && <MiniMap hud={hud} slots={slots} teams={T} mySlot={mySlot} patterns={cb} />}
+        {/* colonne de gauche (A7 §5.4) : aide des commandes en haut, panneau d'entraînement en bas, empilés sans jamais se
+            recouvrir, au-dessus de la mini-carte ; en tactile (pas d'aide), le panneau garde sa place (display: contents) */}
+        <div className="hud-left">
+          {settings.showHelp && hud && (keys.mouse ? !hud.locked || helpOn : helpOn) && !menu && !ended && !isTouch && !spectator && (
+            <div className="hud-help">
+              <div className="hud-help-title"><Icon name={hud.usingPad ? "gamepad" : keys.mouse ? "mouse" : "keyboard"} />{hud.usingPad ? t("controls.padTitle") : keys.mouse ? t("arena.clickToPlay") : t("controls.kbTitle")}</div>
+              <div><span className="kbd">{hud.usingPad ? t("controls.leftStick") : keys.moveKeys}</span> {t("controls.move")}</div>
+              {["sprint", "shoot", "pass", "lob", "skill", "tackle", "press", "switch", "call", "pu1", "pu2", "cam"].map(k => <div key={k}><span className="kbd">{hud.usingPad ? keys.padOf(k) : keys.kbmOf(k)}</span> {t("controls." + k)}</div>)}
+              {keys.controls.contextKeys && <div className="tiny muted hud-help-note"><Icon name="shield" />{t("controls.contextHint", { pass: kbm("pass"), shoot: kbm("shoot") })}</div>}
+              <div className="tiny muted">{t("controls.helpToggle")}</div>
+            </div>
+          )}
+          {room.opts.training && !ended && <Training module={mod} goals={goals} t={t} keys={keys} pad={hud?.usingPad} onDrill={d => conn?.send({ t: "a.drill", ...d })} />}
+        </div>
         {me?.charging && <div className="hud-charge" aria-label={t("arena.power")}><div style={{ width: `${me.charge * 100}%` }} /></div>}
         <div className="hud-feed" aria-live="polite">
           {feed.map(ev => <div key={ev.key} className="feed-item" style={{ borderLeftColor: ev.type === "GOAL" ? "var(--lime)" : ev.type === "POWERUP" ? "var(--gold)" : "var(--cyan)" }}><div className="meta"><span>{t("evtype." + ev.type)}</span><span className="muted">{ev.slot >= 0 ? nameOf(ev.slot) : ""}</span></div>{evText(ev)}</div>)}
         </div>
-        {settings.showHelp && hud && (keys.mouse ? !hud.locked || helpOn : helpOn) && !menu && !ended && !isTouch && !spectator && (
-          <div className="hud-help">
-            <div style={{ fontWeight: 800, color: "var(--cyan)" }}>{hud.usingPad ? "🎮 " + t("controls.padTitle") : keys.mouse ? "🖱️ " + t("arena.clickToPlay") : "⌨️ " + t("controls.kbTitle")}</div>
-            <div><span className="kbd">{hud.usingPad ? t("controls.leftStick") : keys.moveKeys}</span> {t("controls.move")}</div>
-            {["sprint", "shoot", "pass", "lob", "skill", "tackle", "press", "switch", "call", "pu1", "pu2", "cam"].map(k => <div key={k}><span className="kbd">{hud.usingPad ? keys.padOf(k) : keys.kbmOf(k)}</span> {t("controls." + k)}</div>)}
-            {keys.controls.contextKeys && <div className="tiny muted" style={{ lineHeight: 1.4, maxWidth: 260 }}>🛡️ {t("controls.contextHint", { pass: kbm("pass"), shoot: kbm("shoot") })}</div>}
-            <div className="tiny muted">{t("controls.helpToggle")}</div>
-          </div>
-        )}
         {hud?.locked && <div className="crosshair" />}
-        {hud?.replay && <div className="replay-badge">▶ {t("arena.replay")} <span className="tiny muted">{t("arena.replaySkip", { pass: kbm("pass"), menu: kbm("menu") })}</span></div>}
+        {hud?.replay && <div className="replay-badge"><Icon name="play" /> {t("arena.replay")} <span className="tiny muted">{t("arena.replaySkip", { pass: kbm("pass"), menu: kbm("menu") })}</span></div>}
         {hud?.phase === "setpiece" && hud.sp && !hud.replay && (
           <div className="setpiece-banner" style={{ borderColor: T[hud.sp.tm].color }}>
-            <div className="h2" style={{ margin: 0, color: hud.sp.k === "penalty" ? "var(--coral)" : "var(--gold)" }}>{hud.sp.k === "penalty" ? "🎯 " + t("arena.penalty") : "🚩 " + t("arena.freekick")}</div>
+            <div className={"h2 sp-title " + (hud.sp.k === "penalty" ? "t-coral" : "t-gold")}><Icon name={hud.sp.k === "penalty" ? "target" : "flag"} />{hud.sp.k === "penalty" ? t("arena.penalty") : t("arena.freekick")}</div>
             <div className="small">{nameOf(hud.sp.p)} · <span className="num">{Math.ceil(hud.sp.r)}s</span></div>
             {hud.sp.p === mySlot && <div className="tiny">{t("arena.spHint", { move: hud.usingPad ? t("controls.leftStick") : keys.moveKeys, shoot: kbm("shoot"), pass: kbm("pass") })}</div>}
             {hud.sp.k === "penalty" && mySlot != null && slots[mySlot].slot % 5 === 0 && slots[mySlot].team !== hud.sp.tm && <div className="tiny">{t("arena.penaltyKeeper", { dive: kbm("tackle") })}</div>}
@@ -202,16 +216,17 @@ export function ArenaGame({ room, init, end, onLeave }) {
         {hud?.phase === "kickoff" && hud.clock >= room.opts.halfSeconds - 1 && <div className="hud-center"><div className="h1" style={{ animation: "pop .5s" }}>{t("arena.kickoff")}</div></div>}
         {emote && <div className="emote-float">{emote.e} <span className="small">{emote.from}</span></div>}
         {hud?.board && <Scoreboard slots={slots} hud={hud} teams={T} keyBoard={kbm("board")} />}
-        {isTouch && viewRef.current && !ended && !spectator && <TouchControls touch={viewRef.current.touch} t={t} canSwitch={canSwitch} onMenu={() => viewRef.current?.setMenu(true)} />}
+        {isTouch && viewRef.current && !ended && !spectator && <TouchControls touch={viewRef.current.touch} t={t} lang={lang} hud={hud} slots={slots} mySlot={mySlot} contextKeys={keys.controls.contextKeys !== false} canSwitch={canSwitch} size={touchSizeOf(settings)} vibrate={touchVibrateOn(settings, reducedFxOn(settings))} color={myChar?.color} onMenu={() => viewRef.current?.setMenu(true)} />}
+        {isTouch && !ended && !spectator && <RotatePrompt t={t} />}
         <Subtitles sub={comm.subtitle} label={t("comm.region")} concealed={!!menu || ended} />
         {(menu || ended) && (
           <div className="hud-menu">
             {ended && end ? <EndScreen end={end} slots={slots} mySlot={mySlot} training={room.opts.training} roomCode={room.code} onLeave={onLeave} again={() => { const kind = game.joined?.kind; const o = room.opts; onLeave(); if (kind === "local") setTimeout(() => game.create("local", "arena", { botLevel: o.botLevel, halfSeconds: o.halfSeconds, training: o.training, module: o.module }), 50); }} rematch={game.joined?.kind === "online" ? room.rematch : null} onRematch={() => game.send({ t: "a.rematch" })} onJoinRematch={code => game.send({ t: "room.join", code })} />
               : ended ? <Card elevated><p>{t("common.loading")}</p></Card> : (
-              <Card elevated style={{ width: "min(440px, 92vw)", maxHeight: "calc(100% - 16px)", overflowY: "auto" }}>
-                <div className="h2">{room.canPause ? "⏸ " + t("arena.menu") : "☰ " + t("arena.menuLive")}</div>
+              <Card elevated className="hud-menu-card">
+                <div className="h2 row nowrap"><Icon name={room.canPause ? "pause" : "more"} />{room.canPause ? t("arena.menu") : t("arena.menuLive")}</div>
                 <p className={"small mb8" + (room.paused ? "" : " muted")} role="status">{room.paused ? t("arena.pausedNote") : room.canPause ? t("arena.pausing") : t("arena.liveNote")}</p>
-                <button className="btn primary block mb8" autoFocus onClick={() => viewRef.current?.setMenu(false)}>▶ {t("arena.resume")}</button>
+                <button className="btn primary block mb8" autoFocus onClick={() => viewRef.current?.setMenu(false)}><Icon name="play" />{t("arena.resume")}</button>
                 {/* entraînement : mises en situation au clavier / à la manette (le panneau d'objectifs est à la souris) */}
                 {room.opts.training && drillMenu(mod).length > 0 && (
                   <div className="mt8" role="group" aria-label={t("training.title")}>
@@ -226,7 +241,7 @@ export function ArenaGame({ room, init, end, onLeave }) {
                 <div className="label mt16">{t("settings.volume")}</div>
                 <input className="range" type="range" min="0" max="1" step="0.05" value={settings.volume} onChange={e => setSettings({ volume: +e.target.value })} />
                 <div className="row mt8"><label className="row small"><input type="checkbox" checked={!!settings.muted} onChange={e => setSettings({ muted: e.target.checked })} /> {t("settings.mute")}</label><span className="tiny muted">{muteKey.text}</span></div>
-                <div className="row mt8" style={{ flexWrap: "wrap", gap: 12 }}><label className="row small"><input type="checkbox" checked={settings.voice !== false} onChange={e => setSettings({ voice: e.target.checked })} /> {t("settings.voice")}</label><label className="row small"><input type="checkbox" checked={settings.subtitles !== false} onChange={e => setSettings({ subtitles: e.target.checked })} /> {t("settings.subtitles")}</label></div>
+                <div className="row mt8 gap-3"><label className="row small"><input type="checkbox" checked={settings.voice !== false} onChange={e => setSettings({ voice: e.target.checked })} /> {t("settings.voice")}</label><label className="row small"><input type="checkbox" checked={settings.subtitles !== false} onChange={e => setSettings({ subtitles: e.target.checked })} /> {t("settings.subtitles")}</label></div>
                 <div className="row mt8"><label className="row small"><input type="checkbox" checked={reducedFxOn(settings)} onChange={e => setSettings({ reducedFx: e.target.checked })} /> {t("settings.reducedFx")}</label></div>
                 <div className="label mt16">{t("settings.camera")}</div>
                 <Seg value={hud?.cam || "near"} onChange={v => viewRef.current?.setCam(v)} options={[{ value: "near", label: t("settings.cam.near") }, { value: "far", label: t("settings.cam.far") }, { value: "broadcast", label: t("settings.cam.broadcast") }]} />
@@ -234,7 +249,7 @@ export function ArenaGame({ room, init, end, onLeave }) {
                 <div className="label mt16">{t("settings.autoSwitch")}</div>
                 <Seg value={keys.controls.autoSwitch} onChange={v => setSettings({ controls: { ...keys.controls, autoSwitch: v } })} options={["off", "pass", "assist"].map(v => ({ value: v, label: t("settings.autoSwitch." + v) }))} />
                 <div className="row mt16">{["👏", "🔥", "😱", "😂", "GG"].map(e => <button key={e} className="btn small ghost" onClick={() => game.send({ t: "emote", e })}>{e}</button>)}</div>
-                <button className="btn danger block mt16" onClick={onLeave}>✕ {t("mr.leave")}</button>
+                <button className="btn danger block mt16" onClick={onLeave}><Icon name="close" />{t("mr.leave")}</button>
               </Card>
             )}
           </div>
@@ -269,26 +284,35 @@ function Training({ module, goals, t, keys, pad, onDrill }) {
   );
 }
 
-// mini-carte radar de l'arène (vue du dessus)
-function MiniMap({ hud, slots, teams, mySlot }) {
+// mini-carte radar de l'arène (vue du dessus) ; option daltonisme (W-045) : équipe 1 en ronds, équipe 2 en carrés
+export function MiniMap({ hud, slots, teams, mySlot, patterns = false }) {
   const W = 168, H = 101, sx = x => ((x + 20) / 40) * W, sz = z => ((z + 12) / 24) * H;
+  const dot = (p, i) => {
+    const team = slots[i]?.team ?? 0, me = i === mySlot, r = me ? 4.5 : 3.2;
+    const paint = { fill: teams[team].color, stroke: me ? "#fff" : "rgba(0,0,0,.6)", strokeWidth: me ? 2 : 1 };
+    if (patterns && team === 1) { const a = r * 0.9; return <rect key={i} className="mm-square" x={sx(p.x) - a} y={sz(p.z) - a} width={a * 2} height={a * 2} {...paint} />; }
+    return <circle key={i} className="mm-dot" cx={sx(p.x)} cy={sz(p.z)} r={r} {...paint} />;
+  };
   return (
-    <svg className="minimap" width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+    <svg className={"minimap" + (patterns ? " patterned" : "")} width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
       <rect x="0.5" y="0.5" width={W - 1} height={H - 1} rx="6" fill="rgba(5,8,20,.72)" stroke="rgba(0,240,255,.4)" />
       <line x1={W / 2} y1="0" x2={W / 2} y2={H} stroke="rgba(255,255,255,.2)" /><circle cx={W / 2} cy={H / 2} r="12" fill="none" stroke="rgba(255,255,255,.2)" />
       <rect x="0" y={sz(-2.5)} width="3" height={sz(2.5) - sz(-2.5)} fill={teams[0].color} /><rect x={W - 3} y={sz(-2.5)} width="3" height={sz(2.5) - sz(-2.5)} fill={teams[1].color} />
-      {hud.players.map((p, i) => <circle key={i} cx={sx(p.x)} cy={sz(p.z)} r={i === mySlot ? 4.5 : 3.2} fill={teams[slots[i]?.team ?? 0].color} stroke={i === mySlot ? "#fff" : "rgba(0,0,0,.6)"} strokeWidth={i === mySlot ? 2 : 1} />)}
+      {hud.players.map(dot)}
       <circle cx={sx(hud.ball[0])} cy={sz(hud.ball[1])} r="2.6" fill="#fff" />
     </svg>
   );
 }
+
+// colonnes du tableau de fin : buts, passes décisives, tirs cadrés / tirs, arrêts, tacles (icônes avec nom accessible)
+const END_COLS = [["goals", "ball"], ["assists", "pass"], ["shots", "target"], ["saves", "glove"], ["tackles", "shield"]];
 
 function Scoreboard({ slots, hud, teams, keyBoard }) {
   const { t } = useI18n();
   return (
     <div className="hud-center" style={{ pointerEvents: "none" }}>
       <Card elevated style={{ width: "min(700px, 94vw)" }}>
-        <div className="grid g2">{[0, 1].map(team => <div key={team}><Kicker color={teams[team].color}>{teams[team].name}</Kicker>{slots.filter(s => s.team === team).map(s => { const p = getPlayer(s.charId); return <div key={s.slot} className="row nowrap small mb8"><Avatar player={p} size={24} showNum={false} /><span className="grow">{p.nom}</span><span className="tiny muted">{s.human ? "👤 " + s.pseudo : "🤖"}</span><span className="num tiny">{hud.players[s.slot]?.stamina}%</span></div>; })}</div>)}</div>
+        <div className="grid g2">{[0, 1].map(team => <div key={team}><Kicker color={teams[team].color}>{teams[team].name}</Kicker>{slots.filter(s => s.team === team).map(s => { const p = getPlayer(s.charId); return <div key={s.slot} className="row nowrap small mb8"><Avatar player={p} size={24} showNum={false} /><span className="grow">{p.nom}</span><span className="tiny muted row nowrap gap-1">{s.human ? <><Icon name="user" />{s.pseudo}</> : <Icon name="bot" label={t("ah.botSlot")} />}</span><span className="num tiny">{hud.players[s.slot]?.stamina}%</span></div>; })}</div>)}</div>
         <p className="tiny muted center">{t("arena.boardHint", { key: keyBoard })}</p>
       </Card>
     </div>
@@ -296,20 +320,23 @@ function Scoreboard({ slots, hud, teams, keyBoard }) {
 }
 
 function EndScreen({ end, slots, mySlot, training, roomCode, onLeave, again, rematch, onRematch, onJoinRematch }) {
-  const { t, lang } = useI18n();
-  // défis du jour : enregistrer mes stats personnelles de fin de match (spectateur ou entraînement : rien à mesurer)
+  const { t, lang } = useI18n(); const { settings } = useSession();
+  const teams = adaptTeams(end.teams, colorBlindOn(settings)); // mêmes couleurs que pendant le match (option daltonisme)
+  // défis du jour : enregistrer mes stats personnelles de fin de match et afficher le bilan (W-049 A2) — spectateur ou
+  // entraînement : rien à mesurer, pas de bilan
+  const [recap, setRecap] = useState(null);
   useEffect(() => {
     if (mySlot == null || training) return;
     const s = end.slots?.[mySlot], st = end.personal?.[mySlot] || end.stats?.[mySlot];
     if (!s || !st) return;
     const dom = getPlayer(s.charId)?.domaine;
-    recordMatchResult({
+    setRecap(recordMatchResult({
       id: roomCode ? `a:${roomCode}:${mySlot}` : undefined,
       mode: "arena", win: end.score[s.team] > end.score[1 - s.team], mvp: st.mvp ?? (end.mvp === mySlot),
       goals: st.goals, assists: st.assists, saves: st.saves, tackles: st.tackles, powerups: st.powerups,
       domaines: st.domaines?.length ? st.domaines : (dom ? [dom] : []),
       scorerDomaines: st.scorerDomaines?.length ? st.scorerDomaines : (st.goals > 0 && dom ? [dom] : []),
-    });
+    }));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const myTeam = mySlot != null ? slots[mySlot].team : 0;
   const res = end.score[myTeam] > end.score[1 - myTeam] ? "W" : end.score[myTeam] < end.score[1 - myTeam] ? "L" : "D";
@@ -332,49 +359,28 @@ function EndScreen({ end, slots, mySlot, training, roomCode, onLeave, again, rem
   useEffect(() => { const h = setTimeout(() => setArmed(true), END_GRACE_MS); return () => clearTimeout(h); }, []);
   useEffect(() => { if (armed) actions.current?.querySelector("button:not(:disabled)")?.focus(); }, [armed]);
   return (
-    <Card elevated style={{ width: "min(820px, 95vw)", maxHeight: "92vh", overflow: "auto" }}>
+    <Card elevated className="end-screen">
       <div className="center">
-        <div className="kicker" style={{ color: { W: "var(--lime)", L: "var(--coral)", D: "var(--gold)" }[res], fontSize: 16 }}>{mySlot != null ? t("report.result." + res) : t("report.final")}</div>
-        <div className="row" style={{ justifyContent: "center", gap: 18 }}><span className="h2" style={{ color: end.teams[0].color, margin: 0 }}>{end.teams[0].name}</span><span className="num" style={{ fontSize: 52 }}>{end.score[0]} – {end.score[1]}</span><span className="h2" style={{ color: end.teams[1].color, margin: 0 }}>{end.teams[1].name}</span></div>
-        {mvp && <div className="mt8">🏆 {t("report.mvp")} : <b>{getPlayer(mvp.charId).nom}</b>{mvp.pseudo ? ` (${mvp.pseudo})` : ""}</div>}
+        <ScoreBug variant="final" kicker={mySlot != null ? t("report.result." + res) : t("report.final")} tone={{ W: "var(--lime)", L: "var(--coral)", D: "var(--gold)" }[res]}
+          home={{ name: teams[0].name, color: teams[0].color }} away={{ name: teams[1].name, color: teams[1].color }} score={end.score} />
         {!prog && mySlot != null && <p className="tiny muted mt8">{t("report.soloNoXp")}</p>}
-        {prog && <div className="row mt8" style={{ justifyContent: "center" }}><span className="chip" style={{ color: "var(--lime)" }}>+{prog.xpGained} XP</span><span className="chip" style={{ color: "var(--gold)" }}>🎓 {prog.grade[lang]}{prog.gradeUp ? " ⬆" : ""}</span>{prog.newAchievements.map(id => { const a = ACHIEVEMENTS.find(x => x.id === id); return a && <span key={id} className="chip" style={{ color: "var(--magenta)" }}>{a.icon} {a[lang].name}</span>; })}</div>}
+        {prog && <div className="row mt8 center-x"><span className="chip t-lime">+{prog.xpGained} XP</span><span className="chip t-gold"><Icon name="grad" />{prog.grade[lang]}{prog.gradeUp && <Icon name="arrow-up" label={t("arena.gradeUp")} />}</span>{prog.newAchievements.map(id => { const a = ACHIEVEMENTS.find(x => x.id === id); return a && <span key={id} className="chip" style={{ color: "var(--magenta)" }}>{a.icon} {a[lang].name}</span>; })}</div>}
       </div>
-      <table className="table mt16">
-        <thead><tr><th>{t("arena.player")}</th><th>⚽</th><th>🅰️</th><th>🎯</th><th>🧤</th><th>🛡️</th><th>{t("arena.rating")}</th></tr></thead>
-        <tbody>{order.map(s => { const p = getPlayer(s.charId); return <tr key={s.slot} className={s.slot === mySlot ? "me" : ""}><td><span className="dot" style={{ background: end.teams[s.team].color, marginRight: 6 }} />{p.nom} <span className="tiny muted">{s.human ? s.pseudo : "🤖"}</span></td><td className="num">{s.st.goals}</td><td className="num">{s.st.assists}</td><td className="num">{s.st.onTarget}/{s.st.shots}</td><td className="num">{s.st.saves}</td><td className="num">{s.st.tackles}</td><td className="num" style={{ color: s.rating >= 7.5 ? "var(--lime)" : "var(--cyan)" }}>{s.rating.toFixed(1)}</td></tr>; })}</tbody>
-      </table>
-      <fieldset ref={actions} disabled={!armed} className="row mt16" style={{ justifyContent: "center", border: 0, padding: 0, marginLeft: 0, marginRight: 0, minWidth: 0 }}>{rematch ? <Rematch rematch={rematch} onVote={onRematch} onJoin={onJoinRematch} /> : <button className="btn magenta" onClick={again}>🔄 {t("report.again")}</button>}<button className="btn ghost" data-pad-back onClick={onLeave}>🏠 {t("arena.backToMenu")}</button></fieldset>
+      <div className={"end-body" + (mvp || recap ? "" : " solo")}>
+        {(mvp || recap) && (
+          <div className="end-side">
+            {mvp && getPlayer(mvp.charId) && <div className="mvp-col"><div className="mini-head t-gold"><Icon name="trophy" />{t("report.mvp")}{mvp.pseudo ? ` · ${mvp.pseudo}` : ""}</div><ScientistCard player={withStats(getPlayer(mvp.charId), mvp.stats)} look={mvp.look || null} loadout={mvp.loadout} size="S" foil="gold" className="mvp-card" /></div>}
+            {recap && <ChallengeRecap recap={recap} />}
+          </div>
+        )}
+        <div className="table-wrap">
+          <table className="table end-table">
+            <thead><tr><th>{t("arena.player")}</th>{END_COLS.map(([k, icon]) => <th key={k} className="num-col" title={t("arena.col." + k)}><Icon name={icon} label={t("arena.col." + k)} /></th>)}<th>{t("arena.rating")}</th></tr></thead>
+            <tbody>{order.map(s => { const p = getPlayer(s.charId); return <tr key={s.slot} className={s.slot === mySlot ? "me" : ""}><td><span className="dot mr6" style={{ background: teams[s.team].color }} />{p.nom} <span className="tiny muted">{s.human ? s.pseudo : <Icon name="bot" label={t("ah.botSlot")} />}</span></td><td className="num">{s.st.goals}</td><td className="num">{s.st.assists}</td><td className="num">{s.st.onTarget}/{s.st.shots}</td><td className="num">{s.st.saves}</td><td className="num">{s.st.tackles}</td><td className={"num " + (s.rating >= 7.5 ? "t-lime" : "t-cyan")}>{s.rating.toFixed(1)}</td></tr>; })}</tbody>
+          </table>
+        </div>
+      </div>
+      <fieldset ref={actions} disabled={!armed} className="row mt16 end-actions">{rematch ? <Rematch rematch={rematch} onVote={onRematch} onJoin={onJoinRematch} /> : <button className="btn magenta" data-sound="confirm" onClick={again}><Icon name="cycle" />{t("report.again")}</button>}<button className="btn ghost" data-pad-back onClick={onLeave}><Icon name="home" />{t("arena.backToMenu")}</button></fieldset>
     </Card>
-  );
-}
-
-function TouchControls({ touch, t, canSwitch, onMenu }) {
-  const stick = useRef(null); const knob = useRef(null);
-  const move = e => {
-    const r = stick.current.getBoundingClientRect(); const tt = e.targetTouches[0]; if (!tt) return;
-    let x = (tt.clientX - r.left - r.width / 2) / (r.width / 2), y = (tt.clientY - r.top - r.height / 2) / (r.height / 2);
-    const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
-    touch.mx = x; touch.mz = -y; knob.current.style.transform = `translate(${x * 36}px, ${y * 36}px)`;
-  };
-  // fin du contact, y compris interrompu par le système (notification, appel, geste : B13)
-  const endStick = () => { touch.mx = 0; touch.mz = 0; if (knob.current) knob.current.style.transform = ""; };
-  const hold = name => ({ onTouchStart: e => { e.preventDefault(); touch.btn.add(name); }, onTouchEnd: e => { e.preventDefault(); touch.btn.delete(name); }, onTouchCancel: () => touch.btn.delete(name) });
-  const tap = name => ({ onTouchStart: e => { e.preventDefault(); touch.btn.add(name); } });
-  return (
-    <>
-      <button type="button" className="touch-menu" aria-label={t("touch.menu")} onTouchStart={e => { e.preventDefault(); onMenu(); }} onClick={onMenu}>☰</button>
-      <div className="touch-stick" ref={stick} onTouchStart={move} onTouchMove={move} onTouchEnd={endStick} onTouchCancel={endStick}><div className="knob" ref={knob} /></div>
-      <div className="touch-btns">
-        <button {...hold("shoot")} style={{ color: "var(--coral)" }}>{t("touch.shoot")}</button>
-        <button {...tap("pass")} style={{ color: "var(--cyan)" }}>{t("touch.pass")}</button>
-        <button {...hold("sprint")} style={{ color: "var(--lime)" }}>{t("touch.sprint")}</button>
-        <button {...tap("tackle")} style={{ color: "var(--violet)" }}>{t("touch.tackle")}</button>
-        <button {...tap("skill")} style={{ color: "var(--magenta)" }}>{t("touch.skill")}</button>
-        <button {...tap("call")} style={{ color: "var(--gold)" }}>{t("touch.call")}</button>
-        <button {...hold("press")} style={{ color: "var(--cyan)" }}>{t("touch.press")}</button>
-        {canSwitch && <button {...tap("switch")} style={{ color: "var(--white)" }}>{t("touch.switch")}</button>}
-      </div>
-    </>
   );
 }

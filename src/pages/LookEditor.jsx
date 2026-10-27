@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useI18n } from "../i18n/index.jsx";
 import { useSession } from "../store/session.jsx";
-import { Card, Kicker, Avatar, Seg } from "../ui/components.jsx";
+import { Card, Kicker, Avatar, Seg, Tabs, TabPanel, Chip, Icon } from "../ui/components.jsx";
 import { LoadoutPicker } from "../ui/LoadoutPicker.jsx";
 import { StatsEditor } from "../ui/StatsEditor.jsx";
 import { ArchetypeBadge, RoleFit, useMyPlayer } from "../ui/profile.jsx";
@@ -86,8 +86,8 @@ export default function LookEditor({ id, tab: routeTab, navigate }) {
         <div key={f} className="look-field">
           <div className="label">{L("fields", f)}</div>
           <div className="swatches" role="radiogroup" aria-label={L("fields", f)}>
-            {pal.map(c => <button key={c} type="button" role="radio" aria-checked={look[f] === c} className={"swatch" + (look[f] === c ? " on" : "")} style={{ background: c }} title={c} onClick={() => change(f, c)} />)}
-            <label className="swatch custom" title={t("look.customColor")} style={{ background: pal.includes(look[f]) ? undefined : look[f] }}>
+            {pal.map(c => <button key={c} type="button" role="radio" aria-checked={look[f] === c} className={"swatch" + (look[f] === c ? " on" : "")} style={{ "--sw": c }} title={c} onClick={() => change(f, c)} />)}
+            <label className={"swatch custom" + (pal.includes(look[f]) ? "" : " on")} title={t("look.customColor")} style={pal.includes(look[f]) ? undefined : { background: look[f] }}>
               <input type="color" value={look[f]} onChange={e => change(f, e.target.value)} aria-label={t("look.customColor")} />🎨
             </label>
           </div>
@@ -111,10 +111,10 @@ export default function LookEditor({ id, tab: routeTab, navigate }) {
   };
 
   return (
-    <div className="page" style={{ maxWidth: 1320 }}>
-      <div className="row between mb8" style={{ alignItems: "flex-end" }}>
-        <div><h1 className="h1" style={{ marginBottom: 4 }}>🎨 {t("look.title")}</h1><p className="muted small" style={{ margin: 0 }}>{t("look.lead")}</p></div>
-        <span className="chip" style={{ color: "var(--lime)" }}>👁️ {t("look.visible")}</span>
+    <div className="page">
+      <div className="row between end mb8">
+        <div><h1 className="h1 mb4"><Icon name="shirt" />{t("look.title")}</h1><p className="muted small m0">{t("look.lead")}</p></div>
+        <Chip tone="lime" icon="eye">{t("look.visible")}</Chip>
       </div>
       <div className="look-chars" role="tablist" aria-label={t("look.chooseChar")}>
         {PLAYERS.map(x => (
@@ -127,42 +127,42 @@ export default function LookEditor({ id, tab: routeTab, navigate }) {
         <Card elevated className="look-stage">
           <div className="row between"><Kicker color={p.color}>{p.nom} · {pText(p, lang).poste}</Kicker><span className="tiny muted">#{p.numero} · {p.taille.toFixed(2)} m</span></div>
           <div ref={stageRef} className="look-canvas" aria-label={t("look.preview", { name: p.nom })} role="img" />
-          <div className="row mt8" style={{ gap: 4, flexWrap: "wrap" }}>{ACTIONS.map(a => <button key={a} type="button" className={"btn small " + (action === a ? "primary" : "ghost")} onClick={() => setAction(a)}>{t("look.action." + a)}</button>)}</div>
+          <div className="row mt8 gap-1">{ACTIONS.map(a => <button key={a} type="button" aria-pressed={action === a} className={"btn small " + (action === a ? "primary" : "ghost")} onClick={() => setAction(a)}>{t("look.action." + a)}</button>)}</div>
           <div className="row between mt8">
             <Seg value={frame} onChange={setFrame} options={[{ value: "body", label: t("look.frame.body") }, { value: "face", label: t("look.frame.face") }]} />
-            <div className="row" style={{ gap: 4 }} role="radiogroup" aria-label={t("look.team")}><span className="tiny muted">{t("look.team")}</span>{TEAM_COLORS.map(c => <button key={c} type="button" role="radio" aria-checked={team === c} className={"swatch small" + (team === c ? " on" : "")} style={{ background: c }} onClick={() => setTeam(c)} />)}</div>
+            <div className="row gap-1" role="radiogroup" aria-label={t("look.team")}><span className="tiny muted">{t("look.team")}</span>{TEAM_COLORS.map(c => <button key={c} type="button" role="radio" aria-checked={team === c} className={"swatch small" + (team === c ? " on" : "")} style={{ "--sw": c }} onClick={() => setTeam(c)} />)}</div>
           </div>
           <p className="tiny muted mt8">{t("look.teamNote")}</p>
         </Card>
-        <div className="col" style={{ gap: 16 }}>
-          <Seg value={mode} onChange={m => go(charId, m)} options={[{ value: "look", label: "🎨 " + t("look.mode.look") }, { value: "stats", label: "📊 " + t("look.mode.stats") }]} />
+        <div className="col gap-4">
+          <Seg value={mode} onChange={m => go(charId, m)} options={[{ value: "look", icon: "palette", label: t("look.mode.look") }, { value: "stats", icon: "chart", label: t("look.mode.stats") }]} />
           {mode === "stats" ? (
             <>
               <Card>
-                <Kicker color="var(--lime)">📊 {t("stats.title", { name: p.nom })}</Kicker>
+                <Kicker tone="lime" icon="chart">{t("stats.title", { name: p.nom })}</Kicker>
                 <StatsEditor charId={charId} value={statAlloc?.[charId] || null} onChange={v => setCharStats(charId, v)} />
               </Card>
               <Card>
                 <div className="row between mb8"><ArchetypeBadge player={my(charId)} /><span className="tiny muted">{t("profile.roleFit")}</span></div>
                 <RoleFit player={my(charId)} all />
-                <div className="small mt16" style={{ fontStyle: "italic", lineHeight: 1.7 }}>{composeBio(my(charId), my(charId).attributs, lang)}</div>
+                <div className="small mt16 italic lh-relaxed">{composeBio(my(charId), my(charId).attributs, lang)}</div>
                 <p className="tiny muted mt8">{t("stats.bioNote")}</p>
               </Card>
             </>
           ) : (
           <Card>
-            <Seg value={tab} onChange={setTab} options={Object.keys(TABS).map(k => ({ value: k, label: t("look.tab." + k) }))} />
-            <div className="mt16">{TABS[tab].map(field)}</div>
-            <div className="row mt16" style={{ gap: 6, flexWrap: "wrap" }}>
-              <button className="btn small gold" onClick={randomize}>🎲 {t("look.random")}</button>
-              <button className="btn small ghost" disabled={!undo.length} onClick={() => { const prev = undo[undo.length - 1]; setUndo(u => u.slice(0, -1)); setLook(charId, prev); }}>↶ {t("look.undo")}</button>
-              <button className="btn small ghost" disabled={!saved} onClick={() => { setUndo(u => [...u, look]); setLook(charId, null); }}>↺ {t("look.reset")}</button>
-              <span className="tiny muted grow" style={{ textAlign: "right" }}>✓ {t("look.autosave")}</span>
+            <Tabs idBase="look-tab" value={tab} onChange={setTab} label={t("look.title")} items={Object.keys(TABS).map(k => ({ value: k, label: t("look.tab." + k) }))} />
+            <TabPanel idBase="look-tab" value={tab}>{TABS[tab].map(field)}</TabPanel>
+            <div className="row mt16 gap-2">
+              <button className="btn small gold" onClick={randomize}><Icon name="sparkles" />{t("look.random")}</button>
+              <button className="btn small ghost" disabled={!undo.length} onClick={() => { const prev = undo[undo.length - 1]; setUndo(u => u.slice(0, -1)); setLook(charId, prev); }}><Icon name="arrow-left" />{t("look.undo")}</button>
+              <button className="btn small ghost" disabled={!saved} onClick={() => { setUndo(u => [...u, look]); setLook(charId, null); }}><Icon name="reset" />{t("look.reset")}</button>
+              <span className="tiny muted grow right"><Icon name="check" /> {t("look.autosave")}</span>
             </div>
           </Card>
           )}
           <Card>
-            <Kicker color="var(--magenta)">⚡ {t("look.loadout")}</Kicker>
+            <Kicker tone="magenta" icon="bolt">{t("look.loadout")}</Kicker>
             <p className="tiny muted mb8">{t("look.loadoutHelp")}</p>
             <LoadoutPicker charId={charId} value={loadouts[charId]} mode="arena" onChange={ids => setLoadout(charId, sanitizeLoadout(charId, ids))} />
           </Card>

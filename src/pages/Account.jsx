@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useI18n } from "../i18n/index.jsx";
 import { useSession } from "../store/session.jsx";
-import { Card, Seg, useToast } from "../ui/components.jsx";
+import { Card, Seg, useToast, Icon } from "../ui/components.jsx";
 
 export default function Account({ navigate }) {
   const { t } = useI18n();
@@ -35,7 +35,7 @@ export default function Account({ navigate }) {
           {serverUp === false && <div className="error small">{t("home.offline")}</div>}
         </form>
         <div className="divider" />
-        <div className="small muted" style={{ lineHeight: 1.6 }}>🔒 {t("account.privacy")} <a href="#/legal/privacy">{t("legal.privacyMore")}</a></div>
+        <div className="small muted lh-relaxed note"><Icon name="lock" /><span>{t("account.privacy")} <a href="#/legal/privacy">{t("legal.privacyMore")}</a></span></div>
         {mode === "register" && <div className="small muted mt8">{t("account.rules")}</div>}
       </Card>
       <Card className="mt16">

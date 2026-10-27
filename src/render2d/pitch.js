@@ -1,6 +1,7 @@
 // Rendu tactique 2D du match Manager (canvas) : terrain néon, joueurs, ballon interpolé, effets, filigrane de la
 // marque (emblème dans le rond central, nom dans la marge) et bulles des répliques des joueurs (+ journal accessible).
 // Géométrie reprise de l'Arène (même moteur, D-002) : 1 unité = 0,4 m, terrain 40 × 24 m = 100 × 60 unités.
+import { canvasFont } from "../ui/fonts.js"; // polices auto-hébergées (W-062)
 import { getPlayer } from "../../shared/data/content.js";
 import { FIELD, PEN_D } from "../../shared/action/sim.js";
 import { createBubbleMirror } from "../audio/bubbleMirror.js";
@@ -154,6 +155,14 @@ function goal(ctx, x, c) {
   ctx.restore();
 }
 
+// pion : rond, ou carré arrondi pour l'équipe qui porte les motifs de l'option daltonisme (W-045, team.pattern)
+function bodyPath(ctx, X, Y, r, square) {
+  ctx.beginPath();
+  if (!square) { ctx.arc(X, Y, r, 0, Math.PI * 2); return; }
+  const a = r * 0.9;
+  if (typeof ctx.roundRect === "function") ctx.roundRect(X - a, Y - a, a * 2, a * 2, 4); else ctx.rect(X - a, Y - a, a * 2, a * 2);
+}
+
 function drawPlayer(ctx, p, x, y, stamina, team, hasBall, pu, debuff, keeper, now) {
   const X = px(x), Y = py(y), r = 15;
   const tc = team.colors[0], dc = p.color;
@@ -164,15 +173,16 @@ function drawPlayer(ctx, p, x, y, stamina, team, hasBall, pu, debuff, keeper, no
   ctx.save(); ctx.shadowColor = tc; ctx.shadowBlur = hasBall ? 20 : 10;
   const g = ctx.createRadialGradient(X - 4, Y - 5, 2, X, Y, r);
   g.addColorStop(0, hexA(tc, 1)); g.addColorStop(1, hexA(team.colors[1] || "#0a0a12", 1));
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, Y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-  ctx.lineWidth = 3; ctx.strokeStyle = keeper ? "#FFD700" : dc; ctx.beginPath(); ctx.arc(X, Y, r, 0, Math.PI * 2); ctx.stroke();
+  const square = team.pattern === "square";
+  ctx.fillStyle = g; bodyPath(ctx, X, Y, r, square); ctx.fill(); ctx.restore();
+  ctx.lineWidth = 3; ctx.strokeStyle = keeper ? "#FFD700" : dc; bodyPath(ctx, X, Y, r, square); ctx.stroke();
   // endurance
   ctx.lineWidth = 3; ctx.strokeStyle = stamina > 55 ? "#B8FF00" : stamina > 30 ? "#FFD700" : "#FF3366";
   ctx.beginPath(); ctx.arc(X, Y, r + 3.5, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * stamina) / 100); ctx.stroke();
   // texte
-  ctx.fillStyle = "#fff"; ctx.font = "800 12px Rajdhani, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#fff"; ctx.font = canvasFont(800, 12); ctx.textAlign = "center"; ctx.textBaseline = "middle";
   ctx.shadowColor = "#000"; ctx.shadowBlur = 4; ctx.fillText(p.nom.slice(0, 2).toUpperCase(), X, Y + 0.5);
-  ctx.font = "700 11px Rajdhani, sans-serif"; ctx.fillText(p.nom, X, Y + r + 12); ctx.shadowBlur = 0;
+  ctx.font = canvasFont(700, 11); ctx.fillText(p.nom, X, Y + r + 12); ctx.shadowBlur = 0;
 }
 
 function makeBackground() {

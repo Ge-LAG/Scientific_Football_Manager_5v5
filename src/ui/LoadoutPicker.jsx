@@ -2,8 +2,10 @@
 import { useI18n } from "../i18n/index.jsx";
 import { getPlayer, sanitizeLoadout, puText, typeName, LOADOUT_SIZE } from "../../shared/data/content.js";
 import { puSummary } from "../../shared/manager/puInfo.js";
+import { Icon } from "./icons.jsx";
 
-const TYPE_ICON = { attaque: "⚔️", "défense": "🛡️", "contrôle": "🎯", mental: "🧠" };
+// icônes SVG des types de power-up (src/ui/icons.jsx)
+export const TYPE_ICON = { attaque: "swords", "défense": "shield", "contrôle": "crosshair", mental: "brain" };
 
 // mode : "manager" (Labo Tactique : effet en jeu, bonus, malus adverses / énergie, durée et recharge — même moteur
 // que l'Arène, W-055) ou "arena" (effet en jeu d'action)
@@ -24,11 +26,11 @@ export function LoadoutPicker({ charId, value, onChange, mode = "arena", compact
         return (
           <button key={pu.id} type="button" className={"lo-item" + (on ? " on" : "")} aria-pressed={on} disabled={disabled} onClick={() => toggle(pu.id)}
             style={{ "--pc": p.color }} title={`${tx.nom} — ${desc}`}>
-            <span className="lo-key">{on ? (slot === 0 ? t("loadout.k1") : t("loadout.k2")) : TYPE_ICON[pu.type] || "⚡"}</span>
+            <span className="lo-key">{on ? (slot === 0 ? t("loadout.k1") : t("loadout.k2")) : <Icon name={TYPE_ICON[pu.type] || "bolt"} />}</span>
             <span className="lo-body">
               <b>{tx.nom}{i === 0 && <span className="lo-orig" title={t("loadout.original")}> ★</span>}</b>
               {!compact && <span className="lo-desc">{desc}</span>}
-              {!compact && <span className="lo-type">{TYPE_ICON[pu.type]} {typeName(pu.type, lang)}</span>}
+              {!compact && <span className="lo-type"><Icon name={TYPE_ICON[pu.type] || "bolt"} />{typeName(pu.type, lang)}</span>}
             </span>
           </button>
         );

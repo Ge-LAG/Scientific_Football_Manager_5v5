@@ -107,7 +107,7 @@ export const LEGAL_TEXTS = {
           "Avec un compte, votre **pseudo** apparaît dans les parties et dans le **classement**, et votre **page de profil** est publique : pseudo, date d'inscription, club, apparence des scientifiques, XP, succès, statistiques et {historyMax} derniers matchs. Choisissez un pseudo qui ne révèle pas votre identité si vous préférez rester discret.",
         ] },
         { id: "storage", title: "Stockage dans votre navigateur", blocks: [
-          "Le jeu enregistre dans votre navigateur (`localStorage` et `sessionStorage`, **pas de cookie**) uniquement ce qui est nécessaire au service que vous utilisez. Ces informations restent sur votre appareil, sauf la copie de votre profil envoyée au serveur quand vous êtes connecté. Elles sont strictement nécessaires : aucun consentement n'est donc demandé (article 82 de la loi Informatique et Libertés).",
+          "Le jeu enregistre dans votre navigateur (`localStorage`, `sessionStorage` et, pour les portraits des cartes, `IndexedDB` ; **pas de cookie**) uniquement ce qui est nécessaire au service que vous utilisez. Ces informations restent sur votre appareil, sauf la copie de votre profil envoyée au serveur quand vous êtes connecté. Elles sont strictement nécessaires : aucun consentement n'est donc demandé (article 82 de la loi Informatique et Libertés).",
           { table: {
             head: ["Clés", "Contenu"],
             rows: [
@@ -116,8 +116,10 @@ export const LEGAL_TEXTS = {
               ["`ll.club`, `ll.looks`, `ll.loadouts`, `ll.statAlloc`", "votre club, l'apparence, l'équipement et la répartition des points de vos scientifiques"],
               ["`ll.guestName`, `ll.guestId`", "nom et identifiant d'invité"],
               ["`ll.season`, `ll.challenges`, `ll.training`", "carrière Manager, défis du jour, progression de l'entraînement"],
-              ["`ll.lastRoom`, `ll.reloaded` (sessionStorage)", "reprendre une partie en ligne après un rechargement de la page ; recharger une seule fois après une mise à jour du jeu"],
-              ["`ll.tactics` et autres clés `ll.*`", "plans de jeu enregistrés et préférences de jeu de même nature"],
+              ["`ll.lastRoom`, `ll.reloaded`, `ll.setupSync` (sessionStorage)", "reprendre une partie en ligne après un rechargement de la page ; recharger une seule fois après une mise à jour du jeu ; garder la composition déjà envoyée au Labo Tactique"],
+              ["`ll.tactics`, `ll.lastMode`", "plans de jeu enregistrés ; dernier mode joué (bouton « Jouer maintenant »)"],
+              ["`ll.headshots` (IndexedDB)", "portraits des scientifiques dessinés par votre appareil pour les cartes (images seulement, recréées si besoin)"],
+              ["autres clés `ll.*`", "préférences de jeu de même nature"],
             ],
           } },
           "Pour tout effacer : réglages de votre navigateur (données du site). La déconnexion efface le jeton de connexion.",
@@ -278,7 +280,7 @@ export const LEGAL_TEXTS = {
           "With an account, your **nickname** appears in matches and on the **leaderboard**, and your **profile page** is public: nickname, sign-up date, club, the scientists' looks, XP, achievements, statistics and last {historyMax} matches. Pick a nickname that does not reveal who you are if you prefer to stay discreet.",
         ] },
         { id: "storage", title: "Storage in your browser", blocks: [
-          "The game stores in your browser (`localStorage` and `sessionStorage`, **no cookies**) only what the service you use needs. This information stays on your device, except for the copy of your profile sent to the server when you are signed in. It is strictly necessary, so no consent is requested (Article 82 of the French Data Protection Act).",
+          "The game stores in your browser (`localStorage`, `sessionStorage` and, for the card portraits, `IndexedDB`; **no cookies**) only what the service you use needs. This information stays on your device, except for the copy of your profile sent to the server when you are signed in. It is strictly necessary, so no consent is requested (Article 82 of the French Data Protection Act).",
           { table: {
             head: ["Keys", "Content"],
             rows: [
@@ -287,8 +289,10 @@ export const LEGAL_TEXTS = {
               ["`ll.club`, `ll.looks`, `ll.loadouts`, `ll.statAlloc`", "your club, and your scientists' looks, loadouts and stat points"],
               ["`ll.guestName`, `ll.guestId`", "guest name and ID"],
               ["`ll.season`, `ll.challenges`, `ll.training`", "Manager career, daily challenges, training progress"],
-              ["`ll.lastRoom`, `ll.reloaded` (sessionStorage)", "resume an online match after reloading the page; reload only once after a game update"],
-              ["`ll.tactics` and other `ll.*` keys", "saved game plans and game preferences of the same kind"],
+              ["`ll.lastRoom`, `ll.reloaded`, `ll.setupSync` (sessionStorage)", "resume an online match after reloading the page; reload only once after a game update; keep the line-up already sent in the Tactics Lab"],
+              ["`ll.tactics`, `ll.lastMode`", "saved game plans; last mode played (“Play now” button)"],
+              ["`ll.headshots` (IndexedDB)", "scientist portraits drawn by your device for the cards (images only, recreated when needed)"],
+              ["other `ll.*` keys", "game preferences of the same kind"],
             ],
           } },
           "To erase everything: your browser settings (site data). Signing out erases the sign-in token.",

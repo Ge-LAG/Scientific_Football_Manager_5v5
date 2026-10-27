@@ -63,7 +63,7 @@ export function ifRangeAllows(header, lastModified) {
 //    paiement, USB) ; plein écran (vue Stade) et lecture audio restent permis au site lui-même ; la manette n'est pas
 //    restreinte ;
 //  - Cross-Origin-Opener-Policy : la fenêtre du jeu n'est jamais partagée avec une fenêtre d'une autre origine.
-// (La Content-Security-Policy ci-dessous évolue avec les polices auto-hébergées : lot interface.)
+// (La Content-Security-Policy ci-dessous n'autorise que les polices et feuilles de style du site : polices auto-hébergées, W-062.)
 export const POLICY_HEADERS = {
   "permissions-policy": "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), fullscreen=(self), autoplay=(self)",
   "cross-origin-opener-policy": "same-origin",
@@ -81,7 +81,8 @@ const SECURITY_HEADERS = {
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
   "x-frame-options": "SAMEORIGIN",
-  "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+  // polices auto-hébergées (W-062) : plus aucun domaine Google Fonts ; styles en ligne gardés (attributs style de React)
+  "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
 };
 
 // Pages HTML : transformées à chaque requête avant l'envoi — la marque (W-061) y rend absolues les balises de partage

@@ -46,7 +46,7 @@ export function StatsEditor({ charId, value, onChange }) {
         </div>
         <span className="tiny muted">{custom ? "✎ " + t("stats.custom") : "★ " + t("stats.default")}</span>
       </div>
-      <div className="row mb8" style={{ gap: 4, flexWrap: "wrap" }}>
+      <div className="row mb8 gap-1">
         <button type="button" className="btn small ghost" onClick={() => { setDraft({ ...def }); onChange(null); }}>★ {t("stats.presetDefault")}</button>
         {["att", "mid", "def", "gk"].map(r => <button key={r} type="button" className="btn small ghost" onClick={() => commit(rolePreset(r))}>{t("role." + r)}</button>)}
         <button type="button" className="btn small ghost" onClick={() => commit(toObj(fitToBudget(STAT_KEYS.map(() => 68))))}>⚖️ {t("stats.presetBalanced")}</button>

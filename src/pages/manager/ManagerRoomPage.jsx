@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { useI18n } from "../../i18n/index.jsx";
 import { useSession } from "../../store/session.jsx";
 import { useGame } from "../../game/GameProvider.jsx";
-import { Card, Kicker, Crest, Spinner, Seg, useToast } from "../../ui/components.jsx";
+import { Card, Kicker, Crest, Spinner, Seg, useToast, Button, Chip, Icon } from "../../ui/components.jsx";
 import { DraftView } from "./DraftView.jsx";
 import { SetupView } from "./SetupView.jsx";
 import { MatchView } from "./MatchView.jsx";
@@ -34,18 +34,43 @@ export default function ManagerRoomPage({ navigate }) {
 
   if (!room || room.mode !== "manager") return <div className="page"><Spinner label={t("common.joining")} /></div>;
   const leave = (to = "/manager") => { leftTo.current = to; game.leave(); navigate(to); };
+  // match instantané (A6) : la salle fait la draft et la composition ; écran d'attente jusqu'au coup d'envoi
+  const mine = room.you.seat !== "spec" ? room.seats[room.you.seat] : null;
+  const instantWait = !!room.opts.instant && (room.phase === "lobby" || room.phase === "draft" || (room.phase === "setup" && !!mine?.ready));
+  // barre de la salle (mode, code, état, « Quitter ») ; pendant le match elle passe DANS le bandeau de score : le
+  // recadrage du coup d'envoi la garde visible sous l'en-tête collant au lieu de la glisser dessous (A7)
+  const inPlay = room.phase === "playing" && !!init;
+  const bar = (
+    <div className="row between room-bar">
+      <div className="row"><span className="kicker m0"><Icon name="flask" />{t("home.manager.title")}</span>{game.joined?.kind === "online" && <Chip tone="magenta">{t("mr.room")} {room.code}</Chip>}{game.status === "reconnecting" && <Chip tone="coral">{t("common.reconnecting")}</Chip>}<Chip tone="muted">{t("phase." + room.phase)}</Chip></div>
+      <Button size="sm" icon="close" onClick={() => leave()}>{t("mr.leave")}</Button>
+    </div>
+  );
   return (
-    <div className="page" style={{ maxWidth: 1400 }}>
-      <div className="row between mb16">
-        <div className="row"><span className="kicker" style={{ margin: 0 }}>🧪 {t("home.manager.title")}</span>{game.joined?.kind === "online" && <span className="chip" style={{ color: "var(--magenta)" }}>{t("mr.room")} {room.code}</span>}{game.status === "reconnecting" && <span className="chip" style={{ color: "var(--coral)" }}>{t("common.reconnecting")}</span>}<span className="chip" style={{ color: "var(--muted)" }}>{t("phase." + room.phase)}</span></div>
-        <button className="btn small ghost" onClick={leave}>✕ {t("mr.leave")}</button>
-      </div>
-      {room.phase === "lobby" && <LobbyView room={room} />}
-      {room.phase === "draft" && <DraftView room={room} />}
-      {room.phase === "setup" && <SetupView room={room} />}
-      {(room.phase === "playing" || room.phase === "ended") && init && <MatchView room={room} init={init} report={report} navigate={navigate} onLeave={leave} />}
+    <div className="page wide">
+      {!inPlay && <div className="mb16">{bar}</div>}
+      {instantWait ? <InstantKickoff /> : (
+        <>
+          {room.phase === "lobby" && <LobbyView room={room} />}
+          {room.phase === "draft" && <DraftView room={room} />}
+          {room.phase === "setup" && <SetupView room={room} />}
+        </>
+      )}
+      {(room.phase === "playing" || room.phase === "ended") && init && <MatchView room={room} init={init} report={report} navigate={navigate} onLeave={leave} bar={inPlay ? bar : null} />}
       {(room.phase === "playing" || room.phase === "ended") && !init && <Spinner label={t("common.loading")} />}
     </div>
+  );
+}
+
+function InstantKickoff() {
+  const { t } = useI18n();
+  return (
+    <Card elevated className="center instant-card">
+      <div className="instant-ic" aria-hidden="true"><Icon name="rocket" /></div>
+      <h2 className="h2">{t("mr.instantTitle")}</h2>
+      <Spinner label={t("mr.instantBody")} />
+      <p className="small muted note center-x"><Icon name="info" />{t("mr.instantTip")}</p>
+    </Card>
   );
 }
 
@@ -58,30 +83,30 @@ function LobbyView({ room }) {
   return (
     <div className="grid g2 split">
       <Card elevated>
-        <Kicker>{t("mr.lobbyTitle")}</Kicker>
+        <Kicker icon="flask">{t("mr.lobbyTitle")}</Kicker>
         {online && (
           <div className="center mb16">
             <div className="tiny muted">{t("mr.shareCode")}</div>
-            <div className="num" style={{ fontSize: 52, letterSpacing: 12, color: "var(--cyan)", textShadow: "0 0 30px rgba(0,240,255,.4)", cursor: "pointer" }} onClick={copy} title={t("mr.copyLink")}>{room.code}</div>
-            <button className="btn small ghost" onClick={copy}>🔗 {t("mr.copyLink")}</button>
+            <div className="num room-code" aria-label={t("mr.shareCode")}>{room.code}</div>
+            <button className="btn small ghost" onClick={copy}><Icon name="link" />{t("mr.copyLink")}</button>
           </div>
         )}
         <SeatLine seat={home} label={t("mr.home")} you={room.you.seat === "home"} />
         <SeatLine seat={away} label={t("mr.away")} you={room.you.seat === "away"} waiting={!away.pseudo && !away.bot} />
-        {room.opts.quick && !away.pseudo && <p className="small muted mt8" style={{ animation: "pulse 2s infinite" }}>⏳ {t("mr.quickWait")}</p>}
-        {room.spectators?.length > 0 && <p className="tiny muted mt8">👁️ {room.spectators.join(", ")}</p>}
+        {room.opts.quick && !away.pseudo && <p className="small muted mt8 pulse note"><Icon name="hourglass" />{t("mr.quickWait")}</p>}
+        {room.spectators?.length > 0 && <p className="tiny muted mt8 note"><Icon name="eye" />{room.spectators.join(", ")}</p>}
       </Card>
       <Card>
-        <Kicker color="var(--gold)">⚙️ {t("mr.options")}</Kicker>
+        <Kicker tone="gold" icon="settings">{t("mr.options")}</Kicker>
         {!away.pseudo && room.you.host && (
           <>
             <div className="label">{t("mr.botIfAlone")}</div>
             <Seg value={room.opts.bot || "chercheur"} onChange={v => game.send({ t: "m.bot", level: v })} options={Object.entries(DIFFICULTIES).map(([k, d]) => ({ value: k, label: d[lang] }))} />
           </>
         )}
-        <p className="small muted mt16" style={{ lineHeight: 1.6 }}>{t("mr.draftExplain")}</p>
-        {room.you.host ? <button className="btn lime block mt16 big" onClick={() => game.send({ t: "m.start" })}>⚡ {away.pseudo ? t("mr.startDraft") : t("mr.startVsBot")}</button>
-          : <p className="muted mt16" style={{ animation: "pulse 2s infinite" }}>⏳ {t("mr.waitHost")}</p>}
+        <p className="small muted mt16 lh-relaxed">{t("mr.draftExplain")}</p>
+        {room.you.host ? <Button variant="lime" size="lg" block icon="bolt" className="mt16" onClick={() => game.send({ t: "m.start" })}>{away.pseudo ? t("mr.startDraft") : t("mr.startVsBot")}</Button>
+          : <p className="muted mt16 pulse note"><Icon name="hourglass" />{t("mr.waitHost")}</p>}
         <div className="row mt16">{["👏", "🔥", "🧪", "😂", "GG"].map(e => <button key={e} className="btn small ghost" onClick={() => game.send({ t: "emote", e })}>{e}</button>)}</div>
       </Card>
     </div>
@@ -91,10 +116,10 @@ function LobbyView({ room }) {
 function SeatLine({ seat, label, you, waiting }) {
   const { t, lang } = useI18n();
   return (
-    <div className="card tight row nowrap mb8" style={{ borderColor: you ? "var(--cyan)" : undefined }}>
+    <div className={"card tight row nowrap mb8 seat" + (you ? " you" : "")}>
       <Crest club={seat.club} size={42} />
-      <div className="grow"><div style={{ fontWeight: 800 }}>{seat.club?.name}</div><div className="small muted">{waiting ? <span style={{ animation: "pulse 2s infinite" }}>⏳ {t("mr.waitingOpponent")}</span> : seat.bot ? `🤖 ${t("mr.bot")} — ${DIFFICULTIES[seat.bot][lang]}` : `👤 ${seat.pseudo}${you ? ` (${t("mr.you")})` : ""}`}</div></div>
-      <span className="chip" style={{ color: "var(--muted)" }}>{label}</span>
+      <div className="grow"><div className="fw-800">{seat.club?.name}</div><div className="small muted">{waiting ? <span className="pulse note"><Icon name="hourglass" />{t("mr.waitingOpponent")}</span> : seat.bot ? <span className="note"><Icon name="bot" />{t("mr.bot")} — {DIFFICULTIES[seat.bot][lang]}</span> : <span className="note"><Icon name="user" />{seat.pseudo}{you ? ` (${t("mr.you")})` : ""}</span>}</div></div>
+      <Chip tone="muted">{label}</Chip>
     </div>
   );
 }

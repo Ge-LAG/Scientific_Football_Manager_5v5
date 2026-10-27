@@ -46,7 +46,7 @@ export function GameProvider({ children, navigate }) {
     quick: (mode, opts) => start("online", { t: "room.quick", mode, opts }),
     join: code => start("online", { t: "room.join", code }),
     send: m => conn?.send(m),
-    leave: () => { conn?.send({ t: "room.leave" }); if (conn?.kind === "local") closeConnection(); setRoom(null); setJoined(null); setCache({}); store.set(null); },
+    leave: () => { conn?.send({ t: "room.leave" }); if (conn?.kind === "local") closeConnection(); setRoom(null); setJoined(null); setCache({}); setPending(false); store.set(null); },
   }), [room, joined, status, cache, pending, start, conn, closeConnection]);
   if (typeof window !== "undefined") window.__llGame = { room, joined, status, cacheKeys: Object.keys(cache) }; // inspection (diagnostic)
   return <GameCtx.Provider value={api}>{children}</GameCtx.Provider>;

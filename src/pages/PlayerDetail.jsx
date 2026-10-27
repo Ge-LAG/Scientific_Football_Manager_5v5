@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useI18n } from "../i18n/index.jsx";
-import { Card, Kicker, StatBar, RadarChart, Avatar } from "../ui/components.jsx";
+import { Card, Kicker, StatBar, RadarChart, Chip, Icon } from "../ui/components.jsx";
+import { ScientistCard } from "../ui/ScientistCard.jsx";
+import { TYPE_ICON } from "../ui/LoadoutPicker.jsx";
 import { getPlayer, PLAYERS, ATTRS, attrName, pText, puText, domainName, typeName, keeperRating, roleOf } from "../../shared/data/content.js";
 import { SYNERGIES } from "../../shared/data/enrichment.js";
 import { puLines } from "../../shared/manager/puInfo.js";
 import { strengthsOf, weaknessesOf, composeBio } from "../../shared/data/profileText.js";
-import { ArchetypeBadge, RoleFit, useMyPlayer } from "../ui/profile.jsx";
+import { RoleFit, useMyPlayer } from "../ui/profile.jsx";
 import { useSession } from "../store/session.jsx";
 
 const TYPE_COLORS = { attaque: "var(--coral)", "défense": "var(--cyan)", "contrôle": "var(--violet)", mental: "var(--lime)" };
@@ -25,65 +27,64 @@ export default function PlayerDetail({ id, navigate }) {
   return (
     <div className="page mid">
       <div className="row between mb16">
-        <button className="linkbtn" onClick={() => navigate("/roster")}>← {t("player.back")}</button>
-        <div className="row"><button className="btn small ghost" onClick={() => navigate(`/player/${prev.id}`)}>← {prev.nom}</button><button className="btn small ghost" onClick={() => navigate(`/player/${next.id}`)}>{next.nom} →</button></div>
+        <button className="linkbtn" onClick={() => navigate("/roster")}><Icon name="arrow-left" />{t("player.back")}</button>
+        <div className="row gap-2"><button className="btn small ghost" onClick={() => navigate(`/player/${prev.id}`)}><Icon name="chevron-left" />{prev.nom}</button><button className="btn small ghost" onClick={() => navigate(`/player/${next.id}`)}>{next.nom}<Icon name="chevron-right" /></button></div>
       </div>
-      <Card elevated className="mb16" style={{ borderColor: p.color + "66" }}>
-        <div className="row" style={{ alignItems: "flex-start", gap: 28 }}>
-          <div className="center">
-            <Avatar player={p} size={110} />
-            <div className="mt8"><ArchetypeBadge player={p} /></div>
-            <div className="tiny muted mt4">{custom ? "✎ " + t("stats.custom") : "★ " + t("stats.default")}</div>
+      <Card elevated className="mb16 player-hero" style={{ "--pc": p.color }}>
+        <div className="row start gap-6">
+          <div className="player-card-col">
+            <ScientistCard player={p} size="L" />
+            <div className="tiny muted note center-x"><Icon name={custom ? "pencil" : "star"} />{t(custom ? "stats.custom" : "stats.default")}</div>
           </div>
-          <div className="grow" style={{ minWidth: 260 }}>
-            <div className="row"><h1 className="h1" style={{ color: "var(--white)", margin: 0 }}>{p.nom}</h1><span className="chip" style={{ color: p.color }}>#{p.numero}</span><button className="btn small ghost" onClick={() => navigate("/look/" + p.id)}>🎨 {t("look.customize")}</button></div>
-            <div style={{ color: p.color, fontWeight: 700 }}>{domainName(p.domaine, lang)}</div>
+          <div className="grow player-hero-main">
+            <div className="row"><h1 className="h1 t-text m0">{p.nom}</h1><Chip tone={p.color}>#{p.numero}</Chip><button className="btn small ghost" onClick={() => navigate("/look/" + p.id)}><Icon name="palette" />{t("look.customize")}</button></div>
+            <div className="t-pc fw-700">{domainName(p.domaine, lang)}</div>
             <div className="muted mb8">{tx.poste} — « {tx.slogan} » · {p.taille.toFixed(2)} m</div>
-            <div className="row mb16" style={{ gap: 6 }}>{tx.traits.map(x => <span key={x} className="chip" style={{ color: p.color }}>{x}</span>)}<span className="chip" style={{ color: "var(--violet)" }}>{tx.profil}</span></div>
-            <div className="row" style={{ gap: 28 }}>
-              <div><div className="tiny" style={{ color: "var(--lime)", fontWeight: 800 }}>⬆ {t("player.strengths")}</div>{strengthsOf(p.attributs, 3).map(f => <div key={f} className="small">{attrName(f, lang)} : <b>{p.attributs[f]}</b></div>)}</div>
-              <div><div className="tiny" style={{ color: "var(--coral)", fontWeight: 800 }}>⬇ {t("player.weaknesses")}</div>{weaknessesOf(p.attributs, 2).map(f => <div key={f} className="small">{attrName(f, lang)} : <b>{p.attributs[f]}</b></div>)}</div>
-              <div style={{ minWidth: 220 }}><div className="tiny" style={{ color: "var(--cyan)", fontWeight: 800 }}>🎯 {t("player.bestRoles")}</div><RoleFit player={p} all /></div>
+            <div className="row mb16 gap-2">{tx.traits.map(x => <Chip key={x} tone={p.color}>{x}</Chip>)}<Chip tone="violet">{tx.profil}</Chip></div>
+            <div className="row start gap-6">
+              <div><div className="mini-head t-lime"><Icon name="arrow-up" />{t("player.strengths")}</div>{strengthsOf(p.attributs, 3).map(f => <div key={f} className="small">{attrName(f, lang)} : <b>{p.attributs[f]}</b></div>)}</div>
+              <div><div className="mini-head t-coral"><Icon name="arrow-down" />{t("player.weaknesses")}</div>{weaknessesOf(p.attributs, 2).map(f => <div key={f} className="small">{attrName(f, lang)} : <b>{p.attributs[f]}</b></div>)}</div>
+              <div className="role-col"><div className="mini-head t-cyan"><Icon name="target" />{t("player.bestRoles")}</div><RoleFit player={p} all /></div>
             </div>
-            <div className="mt16" style={{ padding: "12px 16px", borderRadius: 12, background: p.color + "0d", border: `1px solid ${p.color}33`, lineHeight: 1.7 }}>
-              <div className="tiny" style={{ color: p.color, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", marginBottom: 4 }}>📋 {t("player.file")}</div>
-              <div className="small" style={{ fontStyle: "italic", opacity: .9 }}>{composeBio(p, p.attributs, lang)}</div>
-              <button className="btn small ghost mt8" onClick={() => navigate("/look/" + p.id + "/stats")}>📊 {t("stats.distribute")}</button>
+            <div className="mt16 bio-box">
+              <div className="kicker t-pc mb4"><Icon name="clipboard" />{t("player.file")}</div>
+              <div className="small italic">{composeBio(p, p.attributs, lang)}</div>
+              <button className="btn small ghost mt8" onClick={() => navigate("/look/" + p.id + "/stats")}><Icon name="chart" />{t("stats.distribute")}</button>
             </div>
           </div>
         </div>
       </Card>
 
       <div className="grid g2 split">
-        <Card>
-          <Kicker>{t("player.stats")}</Kicker>
+        <Card className="pd-stats">
+          <Kicker icon="chart">{t("player.stats")}</Kicker>
           {ATTRS.map(k => <StatBar key={k} label={attrName(k, lang)} value={p.attributs[k]} />)}
           <div className="divider" />
           <StatBar label={`${attrName("Réflexes", lang)} (${t("player.enriched")})`} value={p.attributs["Réflexes"]} color="var(--gold)" />
           <StatBar label={t("player.keeperRating")} value={keeperRating(p)} color="var(--gold)" />
         </Card>
-        <div className="col" style={{ gap: 16 }}>
+        <div className="col gap-4">
           <Card className="center">
-            <div className="row between"><Kicker>{t("player.radar")}</Kicker>
-              <select className="select" style={{ width: "auto", fontSize: 12, padding: "4px 8px" }} value={cmp} onChange={e => setCmp(e.target.value)} aria-label={t("player.compare")}><option value="">{t("player.compare")}</option>{PLAYERS.filter(x => x.id !== p.id).map(x => <option key={x.id} value={x.id}>{x.nom}</option>)}</select></div>
+            <div className="row between"><Kicker icon="target">{t("player.radar")}</Kicker>
+              <select className="select select-sm w-auto" value={cmp} onChange={e => setCmp(e.target.value)} aria-label={t("player.compare")}><option value="">{t("player.compare")}</option>{PLAYERS.filter(x => x.id !== p.id).map(x => <option key={x.id} value={x.id}>{x.nom}</option>)}</select></div>
             <RadarChart player={p} color={p.color} size={240} compare={other} />
-            {other && <div className="tiny" style={{ color: "var(--magenta)" }}>- - {other.nom}</div>}
+            {other && <div className="tiny t-magenta">- - {other.nom}</div>}
           </Card>
           <Card>
-            <Kicker color="var(--magenta)">⚡ {t("player.powerups")}</Kicker>
+            <Kicker tone="magenta" icon="bolt">{t("player.powerups")}</Kicker>
             <p className="tiny muted mb8">{t("player.powerupsNote")}</p>
             {p.powerUps.map((pu, i) => { const put = puText(pu, lang); const ln = puLines(pu, t, lang); return (
               <div key={pu.id} className="pu-detail" style={{ borderColor: TYPE_COLORS[pu.type] }}>
-                <div className="row between"><b>{put.nom}{i === 0 && <span style={{ color: "var(--gold)" }} title={t("loadout.original")}> ★</span>}</b><span className="chip" style={{ color: TYPE_COLORS[pu.type] }}>{typeName(pu.type, lang)}</span></div>
+                <div className="row between"><b>{put.nom}{i === 0 && <span className="t-gold" title={t("loadout.original")}> ★</span>}</b><Chip tone={TYPE_COLORS[pu.type]} icon={TYPE_ICON[pu.type]}>{typeName(pu.type, lang)}</Chip></div>
                 {/* même moteur dans les deux modes (W-055) : effet en jeu + bonus ; puis ce qui est propre à chaque mode */}
-                <div className="small" style={{ color: "var(--cyan)" }}>🏟️ {t("player.arenaEffect")} : {ln.effect}</div>
-                {ln.bonus && <div className="small" style={{ color: "var(--lime)" }}>✦ {ln.bonus}</div>}
-                {ln.manager && <div className="small" style={{ color: "var(--gold)" }}>🧪 {t("player.managerEffect")} : {ln.manager}</div>}
-                {ln.arena && <div className="small" style={{ color: "var(--magenta)" }}>⚡ {t("player.arenaExtra")} : {ln.arena}</div>}
-                <div className="tiny muted">⏱ {ln.timing}</div>
+                <div className="small t-cyan note"><Icon name="stadium" /><span>{t("player.arenaEffect")} : {ln.effect}</span></div>
+                {ln.bonus && <div className="small t-lime note"><Icon name="sparkles" /><span>{ln.bonus}</span></div>}
+                {ln.manager && <div className="small t-gold note"><Icon name="flask" /><span>{t("player.managerEffect")} : {ln.manager}</span></div>}
+                {ln.arena && <div className="small t-magenta note"><Icon name="bolt" /><span>{t("player.arenaExtra")} : {ln.arena}</span></div>}
+                <div className="tiny muted note"><Icon name="timer" /><span>{ln.timing}</span></div>
               </div>); })}
           </Card>
-          {syn.length > 0 && <Card><Kicker color="var(--lime)">🔗 {t("player.synergies")}</Kicker>{syn.map(s => <div key={s.id} className="small mb8"><b>{s[lang]}</b> — {t("player.synergyNeed", { n: s.min })} <span className="muted">({Object.entries(s.bonus).map(([k, v]) => `${attrName(k, lang)} +${v}`).join(", ")})</span></div>)}</Card>}
+          {syn.length > 0 && <Card><Kicker tone="lime" icon="link">{t("player.synergies")}</Kicker>{syn.map(s => <div key={s.id} className="small mb8"><b>{s[lang]}</b> — {t("player.synergyNeed", { n: s.min })} <span className="muted">({Object.entries(s.bonus).map(([k, v]) => `${attrName(k, lang)} +${v}`).join(", ")})</span></div>)}</Card>}
           <div className="small muted">{t("player.roleHint", { role: t("role." + roleOf(p)) })}</div>
         </div>
       </div>

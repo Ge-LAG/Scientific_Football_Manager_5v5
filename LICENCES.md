@@ -88,14 +88,47 @@ Chaque son garde un repli procédural (WebAudio, aucun fichier) : le jeu reste s
 |---|---|---|---|
 | Midnight Drive | congusbongus | https://opengameart.org/content/midnight-drive | `music/menu.mp3` |
 
-## Polices
+## Polices — SIL Open Font License 1.1 uniquement
 
-*Section à compléter par le lot interface (auto-hébergement des polices prévu).* État actuel : les polices sont
-chargées depuis Google Fonts (`index.html`), sans fichier dans le dépôt.
+Politique : les polices de l'interface sont **auto-hébergées** (fichiers WOFF2 dans `src/assets/fonts/`, publiés par
+le build sous `/assets/` avec une empreinte dans le nom et servis par le jeu lui-même) ;
+aucune requête n'est envoyée à Google Fonts ni à un autre service tiers (le pied de page promet « aucune donnée
+personnelle collectée » : l'adresse IP des joueurs ne part plus vers un CDN). Seules des polices sous **SIL Open Font
+License 1.1** ([texte](https://openfontlicense.org)) **sans « Reserved Font Name »** sont retenues, car les fichiers
+publiés sont des versions modifiées (sous-ensembles, axes variables fixés) : l'OFL interdit de garder un nom réservé
+sur une version modifiée. Le texte de licence de chaque famille est publié par le site
+(`public/fonts/OFL-*.txt`, servi sous `/fonts/`) et les noms de copyright et de licence restent dans chaque fichier
+(table `name`).
+Registre machine : `public/fonts/CREDITS.json` (fichier par fichier : source, empreinte SHA-256 du fichier
+téléchargé, axes, plage Unicode, taille) ; un test (`tests/ui-fonts.test.js`) vérifie fichiers, déclarations
+`@font-face`, préchargement, licences et absence de tout domaine tiers.
 
-| Police | Auteur | Licence |
-|---|---|---|
-| Orbitron | Matt McInerney | SIL Open Font License 1.1 |
-| Rajdhani | Indian Type Foundry | SIL Open Font License 1.1 |
-| Chakra Petch | Cadson Demak | SIL Open Font License 1.1 |
-| Inter | Rasmus Andersson | SIL Open Font License 1.1 |
+| Police (rôle) | Auteurs | Copyright | Licence | Source (dépôt officiel Google Fonts, licence lue) |
+|---|---|---|---|---|
+| Unbounded (titres, scores des écrans de résultat) | NaN — The Unbounded Project Authors | Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded) | OFL-1.1 | https://github.com/google/fonts/tree/main/ofl/unbounded |
+| Saira Condensed (interface : navigation, boutons, surtitres) — instance de Saira, largeur 75 | Omnibus-Type — The Saira Project Authors | Copyright 2020 The Saira Project Authors (https://github.com/Omnibus-Type/Saira) | OFL-1.1 | https://github.com/google/fonts/tree/main/ofl/saira |
+| Saira (chiffres tabulaires : HUD, chronos, notes) — instance de Saira, largeur 100 | Omnibus-Type — The Saira Project Authors | Copyright 2020 The Saira Project Authors (https://github.com/Omnibus-Type/Saira) | OFL-1.1 | https://github.com/google/fonts/tree/main/ofl/saira |
+| Inter (texte courant) | Rasmus Andersson — The Inter Project Authors | Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter) | OFL-1.1 | https://github.com/google/fonts/tree/main/ofl/inter |
+
+Téléchargement et lecture des fichiers `OFL.txt` / `METADATA.pb` : 2026-10-20 (fichiers sources :
+`Unbounded[wght].ttf` v1.701, `Saira[wdth,wght].ttf` v1.101, `Inter[opsz,wght].ttf` v4.001). Écartée : la
+famille statique « Saira Condensed » du même dépôt (2016), dont la licence réserve le nom « Saira » — l'interface
+utilise à la place une instance de la Saira variable de 2020, sans nom réservé.
+
+Traitement (outil de développement, jamais exécuté par le jeu) : `scripts/build-fonts.py` (fontTools 4.55) —
+instanciation des axes (Inter : taille optique 14, graisses 400–800 ; Saira : largeur 75 ou 100, graisses 400–800 ;
+Unbounded : graisses 500–900), puis sous-ensembles WOFF2 « latin » (plages de Google Fonts + flèches, ▶ ● ★ ✓) et
+« latin-ext », toutes fonctionnalités OpenType gardées (chiffres tabulaires `tnum`). Le navigateur ne télécharge que
+les fichiers dont il affiche des caractères ; `inter-latin` et `saira-condensed-latin` sont préchargés
+(`index.html`).
+
+| Fichier | Famille | Sous-ensemble | Graisses | Caractères | Taille |
+|---|---|---|---|---|---|
+| `inter-latin.woff2` | Inter | latin | 400–800 | 319 | 52,2 Ko |
+| `inter-latin-ext.woff2` | Inter | latin-ext | 400–800 | 725 | 62,2 Ko |
+| `saira-condensed-latin.woff2` | Saira Condensed | latin | 400–800 | 238 | 42,5 Ko |
+| `saira-condensed-latin-ext.woff2` | Saira Condensed | latin-ext | 400–800 | 269 | 26,8 Ko |
+| `saira-latin.woff2` | Saira | latin | 400–800 | 238 | 43,0 Ko |
+| `saira-latin-ext.woff2` | Saira | latin-ext | 400–800 | 269 | 27,1 Ko |
+| `unbounded-latin.woff2` | Unbounded | latin | 500–900 | 270 | 50,2 Ko |
+| `unbounded-latin-ext.woff2` | Unbounded | latin-ext | 500–900 | 579 | 91,8 Ko |

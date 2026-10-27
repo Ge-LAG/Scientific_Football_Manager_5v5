@@ -8,7 +8,7 @@
 //   node scripts/ci-local.mjs [options]          (ou : npm run ci:local -- [options])
 //     --port <n>          port du serveur de test (défaut : un port libre ; 8787, le serveur réel, est refusé)
 //     --smoke <liste>     parcours navigateur : quick (défaut : legal,browser,online) | full | none
-//                         | liste parmi legal, browser, online, uat2, brand, audio, input
+//                         | liste parmi legal, browser, online, uat2, brand, audio, input, ui, screens (ui et screens : hors préréglages)
 //     --slow <x>          facteur d'attente SMOKE_SLOW des parcours (défaut 2 : Chrome sans GPU, 1 à 3 images/s)
 //     --skip <étapes>     étapes à sauter parmi test, build, method, server, http, smoke (ex. --skip test,build)
 //     --only <étapes>     n'exécuter que ces étapes (le serveur est ajouté si http ou smoke en ont besoin)
@@ -45,6 +45,9 @@ export const SMOKES = Object.freeze({
   brand: { script: "scripts/smoke-brand.mjs", args: (url, out) => [url, out] },
   audio: { script: "scripts/smoke-audio.mjs", args: (url, out) => [url, out, path.join(ROOT, "dist")] },
   input: { script: "scripts/smoke-input.mjs", args: (url, out) => [url, out] },
+  // interface (W-062), sur demande seulement (longs) : parcours U1–U34 et captures A12 (4 tailles, FR / EN, débordements, contraste)
+  ui: { script: "scripts/smoke-ui.mjs", args: (url, out) => [url, out] },
+  screens: { script: "scripts/smoke-screens.mjs", args: (url, out) => [url, out] },
 });
 export const SMOKE_PRESETS = Object.freeze({ quick: ["legal", "browser", "online"], full: ["legal", "browser", "online", "uat2", "brand", "audio", "input"], none: [] });
 export const RESERVED_PORTS = Object.freeze([8787]); // serveur réel (recette locale, production)

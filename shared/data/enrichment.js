@@ -66,6 +66,33 @@ export function activeSynergies(players) {
   return res;
 }
 
+// Repères de synergie pendant la draft (W-052 A1) — fonction PURE. picks : scientifiques déjà recrutés, candidate : un
+// scientifique disponible (objets { domaine } ; un identifiant passe par resolve, ex. getPlayer — pas d'import de
+// content.js ici, qui importe ce module). Résultat : [{ id, kind, synergy }] trié (« activate » d'abord), avec
+//  - kind "activate"   : avec ce candidat, les recrues réunissent pour la première fois de quoi aligner la synergie
+//                        (`min` scientifiques du groupe de domaines) ;
+//  - kind "strengthen" : la synergie est déjà possible, le candidat en devient une doublure (elle survit à un
+//                        remplacement ou à une autre composition) ;
+//  - Pluridisciplinaire : « activate » seulement, quand le candidat apporte le 5e domaine distinct (exactement le même
+//    intitulé, comme activeSynergies) — 5 titulaires aux domaines tous différents deviennent possibles.
+export function potentialSynergies(picks, candidate, resolve = x => x) {
+  const get = x => (typeof x === "string" ? resolve(x) : x);
+  const dom = p => (p && typeof p.domaine === "string" ? p.domaine : null);
+  const c = get(candidate), cd = dom(c);
+  if (!cd) return [];
+  const team = (Array.isArray(picks) ? picks : []).map(get).filter(p => dom(p) && p !== c && (p.id == null || p.id !== c.id));
+  const out = [];
+  for (const s of SYNERGIES) {
+    if (!s.match.some(m => cd.includes(m))) continue;
+    const n = team.filter(p => s.match.some(m => p.domaine.includes(m))).length;
+    if (n >= s.min) out.push({ id: s.id, kind: "strengthen", synergy: s });
+    else if (n + 1 >= s.min) out.push({ id: s.id, kind: "activate", synergy: s });
+  }
+  const distinct = new Set(team.map(dom));
+  if (distinct.size < 5 && !distinct.has(cd) && distinct.size + 1 >= 5) out.push({ id: PLURI.id, kind: "activate", synergy: PLURI });
+  return out.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "activate" ? -1 : 1));
+}
+
 export function synergyBonus(players) {
   const total = {};
   for (const s of activeSynergies(players)) for (const [k, v] of Object.entries(s.bonus)) total[k] = (total[k] || 0) + v;

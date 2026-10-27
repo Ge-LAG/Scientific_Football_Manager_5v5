@@ -22,10 +22,12 @@ import { choreoLocal, dribbleLocal, blendBall } from "./render/ballChoreo.js";
 import { goalReaction, joinRun, stoppageIdle, endReaction } from "./visual/avatar/celebrations.js";
 import { TRAIL_STYLES, classifyShot, classifyPass, shotContext } from "./render/trailStyle.js";
 import { createTurfMarks } from "./visual/turf.js";
+import { createTeamPatternMarkers } from "./visual/teamPatterns.js";
 import { goalReplay, createFeedbackGate, createTouchTracker } from "./render/matchMoments.js";
 import { getPlayer, getPowerUp, defaultLoadout, withStats } from "../../shared/data/content.js";
 import { FIELD, GOAL_PAUSE, statOf, stepMovement } from "../../shared/action/sim.js";
 import { reducedFxOn } from "../ui/reducedFx.js";
+import { canvasFont, fontsReady } from "../ui/fonts.js";
 import { registerPadOwner } from "../ui/padNav.js";
 import { createSkillBuffer, createSlotCooldowns, skillCooldown } from "./skillAssist.js";
 import { createInputLink, inputBits, routeFrameEdges, inputDue } from "./inputLink.js";
@@ -153,8 +155,10 @@ export function createArenaView(container, options) {
     const c = document.createElement("canvas"); c.width = 256; c.height = 48; const g = c.getContext("2d");
     g.fillStyle = "rgba(5,8,20,.8)"; g.beginPath(); g.roundRect?.(2, 4, 252, 40, 12); g.fill?.(); if (!g.roundRect) g.fillRect(2, 4, 252, 40);
     g.strokeStyle = color; g.lineWidth = 3; g.strokeRect(4, 6, 248, 36);
-    g.fillStyle = "#fff"; g.font = "700 24px Rajdhani, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text.slice(0, 18), 128, 25);
+    const label = () => { g.clearRect(8, 10, 240, 28); g.fillStyle = "rgba(5,8,20,.8)"; g.fillRect(8, 10, 240, 28); g.fillStyle = "#fff"; g.font = canvasFont(700, 24); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text.slice(0, 18), 128, 25); };
+    label();
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    fontsReady([canvasFont(700, 24)]).then(ok => { if (ok && tex.image) { label(); tex.needsUpdate = true; } });
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
     sp.scale.set(1.6, 0.3, 1); sp.renderOrder = 10; return sp;
   }
@@ -176,6 +180,7 @@ export function createArenaView(container, options) {
   scene.add(bubbles.mesh);
   const mirror = createBubbleMirror(container, { label: bubbleTexts(jumboLang).label });
   const bubbleLog = []; // diagnostic : dernières bulles { slot, text, ms, w }
+  let patterns = null; // motifs d'équipe de l'option daltonisme (setTeamPatterns)
   // niveau courant appliqué aux avatars : contour masqué en « low », ombre portée en high / ultra, sinon ombre douce
   function applyAvatarQuality(level) {
     let blob = !avatars.length;
@@ -856,6 +861,12 @@ export function createArenaView(container, options) {
       if (s != null) { const q = avatars[s]?.group.position; if (q) effects.ring(new THREE.Vector3(q.x, 0.1, q.z), teams[slots[s].team].color, { radius: 1.6, duration: 0.45 }); }
     },
     setTeams(t) { teams = t; stadium.setTeamColors?.(t[0].color, t[1].color); },
+    // option daltonisme (W-045, lot interface) : anneau au sol en pointillés pour l'équipe 2 (1 appel de dessin en plus)
+    setTeamPatterns(on) {
+      if (on && !patterns) patterns = createTeamPatternMarkers({ max: Math.max(10, slots.length), overlays, scene, source: () => ({ avatars, slots, teams }) });
+      else if (!on && patterns) { patterns.dispose(); patterns = null; }
+      return !!patterns;
+    },
     // langue des libellés de l'écran géant (suivie aussi automatiquement via l'attribut lang du document)
     setLang: l => setLang(l),
     // marque : fn(ctx2d, cx, cy, size) (emblème) ou { mark, wordmark, lockup } ; null = logo Pro Scientific Soccer.
@@ -898,6 +909,7 @@ export function createArenaView(container, options) {
         for (const ev of handoffEvents(timeline.due(Number.MAX_VALUE), { rt: renderClock(), hidden: pageHidden(), visibleFor: visibleFor() })) audio.event(ev);
       }
       gpuTimer.dispose(); renderer.dispose(); canvas.remove();
+      patterns?.dispose(); patterns = null;
       // inspection : libérée seulement si elle désigne encore cette scène (une autre vue a pu la remplacer, B16)
       if (typeof window !== "undefined" && window.__ll3d?.scene === scene) delete window.__ll3d;
     },

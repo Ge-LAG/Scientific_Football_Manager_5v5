@@ -10,7 +10,8 @@ const GAME_KEYS = new Set(["Space", "Tab", "ArrowUp", "ArrowDown", "ArrowLeft", 
 const TEXT_INPUTS = new Set(["", "text", "search", "email", "password", "number", "tel", "url", "date", "time", "datetime-local", "month", "week"]);
 // saisie de texte : les touches restent au champ (curseurs, cases à cocher et boutons ne bloquent rien, B12)
 export const isTyping = t => !!t && (t.tagName === "TEXTAREA" || t.tagName === "SELECT" || !!t.isContentEditable || (t.tagName === "INPUT" && TEXT_INPUTS.has(String(t.type ?? "").toLowerCase())));
-const HELD_TOUCH = ["shoot", "sprint", "press"];
+// boutons tactiles maintenus ; « passHold » = bouton Passe tenu (pressing contextuel en défense, W-044)
+const HELD_TOUCH = ["shoot", "sprint", "press", "passHold"];
 const WHEEL_GAP_MS = 140;   // un cran de molette affecté = une action (pavés tactiles : pas de rafale)
 const ENGAGE = 0.5;         // stick poussé au-delà (ou bouton appuyé) = vraie activité de la manette
 const NOTICE_GAP_MS = 1500; // même avis (branchement, verrouillage refusé…) au plus une fois par 1,5 s
@@ -235,7 +236,7 @@ export function createInput(canvas, { sensitivity = 1, invertY = false, controls
     st.shootWasDown = shoot;
     for (const b of [...st.touch.btn]) if (!HELD_TOUCH.includes(b)) { edges.add(b); st.touch.btn.delete(b); }
     return { fwd, right, shoot, edges, sprint: !!sprint, board: held("board") || !!P?.board,
-      press: held("press") || !!P?.press || st.touch.btn.has("press"), passHeld: held("pass") || !!P?.pass };
+      press: held("press") || !!P?.press || st.touch.btn.has("press"), passHeld: held("pass") || !!P?.pass || st.touch.btn.has("passHold") };
   }
 
   // fermeture d'un menu : ce qui est encore enfoncé (Espace qui a validé « Reprendre », B qui a fermé le menu…)

@@ -52,7 +52,10 @@ const size = (width, height, mobile = false) => cmd("Emulation.setDeviceMetricsO
 // vrai clic souris (test de recouvrement : c'est l'élément au premier plan qui le reçoit)
 const mouse = async (x, y) => { for (const type of ["mouseMoved", "mousePressed", "mouseReleased"]) await cmd("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }); };
 const centerOf = async sel => evaluate(`(() => { const e = ${sel}; if (!e) return null; e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+// animations d'entrée finies (cartes en cascade) avant de viser : les infinies (pulsations) ne comptent pas
+const settled = () => waitFor(`document.getAnimations().every(a => a.playState !== "running" || a.effect?.getComputedTiming?.().iterations === Infinity)`, 3000).catch(() => false);
 const realClickText = async (text, scope = "button") => {
+  await settled();
   const c = await centerOf(`[...document.querySelectorAll(${JSON.stringify(scope)})].find(b => b.textContent.toLowerCase().includes(${JSON.stringify(text.toLowerCase())}) && !b.disabled)`);
   if (!c) throw new Error("bouton introuvable : " + text);
   await sleep(150); await mouse(c.x, c.y);
@@ -63,7 +66,9 @@ const prefs = async ({ lang, settings }) => {
   await evaluate(`(() => { ${lang ? `localStorage.setItem("ll.lang", ${JSON.stringify(lang)});` : ""} ${settings ? `localStorage.setItem("ll.settings", JSON.stringify(Object.assign(JSON.parse(localStorage.getItem("ll.settings") || "{}"), ${JSON.stringify(settings)})));` : ""} })()`);
 };
 // chargement complet (paramètre unique) : la langue et les réglages sont relus depuis le stockage local
-const go = async hash => { await cmd("Page.navigate", { url: `${BASE}/?r=${Date.now()}${hash}` }); await waitFor(`document.readyState === "complete" && !!document.querySelector("header")`, PAGELOAD); await sleep(600); };
+// polices auto-hébergées chargées (premier chargement d'un profil neuf : sans cela, le texte se recompose APRÈS le calcul
+// du centre d'un bouton et le clic tombe à côté — W-062)
+const go = async hash => { await cmd("Page.navigate", { url: `${BASE}/?r=${Date.now()}${hash}` }); await waitFor(`document.readyState === "complete" && !!document.querySelector("header")`, PAGELOAD); await evaluate(`document.fonts.ready.then(() => true)`); await sleep(600); };
 
 const results = [];
 const info = s => { results.push(["ℹ", s]); console.log("ℹ", s); };
@@ -351,12 +356,15 @@ if (run("w033")) {
   });
   await step("W-033 : en salle publique en ligne, ☰ ouvre « Menu — le match continue » (pas de pause)", async () => {
     await size(1024, 768, true); await prefs({ lang: "en" });
+    try {
     await go("#/arena"); await waitFor(has(LBL.en.lvl));
     await realClickText("Quick online match");
     await waitFor(`[...document.querySelectorAll("button")].some(b => b.textContent.includes(${JSON.stringify(LBL.en.kickoff)}))`, 30000);
     await realClickText(LBL.en.kickoff);
     await waitFor(`!!document.querySelector(".arena-root canvas") && !!window.__ll3d?.latest`, 30000);
     await waitFor(`window.__llGame?.room && window.__llGame.room.canPause === false`, 20000);
+    // commandes tactiles montées une fois la vue 3D prête (rendu logiciel lent : ☰ peut arriver après la 1re image)
+    await waitFor(`!!document.querySelector(".touch-menu")`, 20000);
     await tapEl(`document.querySelector(".touch-menu")`);
     await waitFor(has("Menu — the match goes on"), 20000);
     if (await evaluate(`window.__llGame.room.paused`)) throw new Error("salle publique suspendue à tort");
@@ -368,8 +376,12 @@ if (run("w033")) {
     await tapText(LBL.en.resume); await waitFor(`!document.querySelector(".hud-menu")`, 10000);
     await tapEl(`document.querySelector(".touch-menu")`); await waitFor(`!!document.querySelector(".hud-menu")`, 10000);
     await realClickText(LBL.en.quit); await waitFor(has(LBL.en.lvl), 20000);
-    await cmd("Emulation.clearDeviceMetricsOverride");
-    await cmd("Emulation.setTouchEmulationEnabled", { enabled: false });
+    } finally {
+      // échec en cours de route : quitter la salle en ligne, sinon la reprise de session y ramène les étapes suivantes
+      if (await evaluate(`!!document.querySelector(".arena-root")`).catch(() => false)) { await key("Escape").catch(() => {}); await sleep(800); await realClickText(LBL.en.quit).catch(() => {}); await sleep(1500); }
+      await cmd("Emulation.clearDeviceMetricsOverride");
+      await cmd("Emulation.setTouchEmulationEnabled", { enabled: false });
+    }
   });
 }
 
