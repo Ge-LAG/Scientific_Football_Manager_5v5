@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Who may judge a beta test · METHOD V7</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V7</a><span>guide · tester-rules</span></header><main>
+<article data-method data-revision="1" data-owner="Orchestrator" id="tester-rules" data-title="Who may judge a beta test" data-summary="The model and environment that may hold a verdict, explorers and judge, and keeping the model registry current." data-tags="tester model tier registry environment means risk explorer judge testeur modèle niveau" data-kind="guide" data-status="active">
+<p class="eyebrow">guide / tester-rules</p><h1>Who may judge a beta test</h1>
+<h2>Who may test: model and environment</h2>
+<p>A verdict counts only if the tester could really judge. Two separate questions decide it, checked when the cycle is planned and again before the verdict counts. Actually try each means before declaring it: start the product, open it, drive it. Do not declare what you have not tried.</p>
+<p><strong>Can it reach the product?</strong> <code>tester require</code> declares what the product needs, among web-ui, desktop-ui, mobile-ui, cli and api. <code>--tester-means</code> states what this model can really drive where it runs: its tool, whether it is local or in the cloud, whether a browser or computer control is available, whether the product can start there. A strong model in a remote sandbox with no way to open a desktop application cannot test it, and must say so. Sound, real hardware and real payments are not in this list: they stay on a human sheet.</p>
+<p><strong>Is the model strong enough?</strong> testers.json ranks models in three tiers.</p>
+<table><thead><tr><th></th><th>branch</th><th>preprod</th><th>production</th></tr></thead><tbody>
+<tr><td>Tier A</td><td>Accepts</td><td>Accepts</td><td>Accepts</td></tr>
+<tr><td>Tier B</td><td>Accepts, with a warning</td><td>Stops, unless the PO accepts the risk</td><td>Stops, unless the PO accepts the risk</td></tr>
+<tr><td>Tier C or unlisted</td><td>Stops, unless the PO accepts the risk</td><td>Stops, unless the PO accepts the risk</td><td>Refused</td></tr>
+<tr><td>Required means missing</td><td>Stops, unless the PO accepts the risk</td><td>Stops, unless the PO accepts the risk</td><td>Refused</td></tr>
+</tbody></table>
+<p>When it stops, tell the PO in French what is wrong and what you advise, once, for example:</p>
+<pre><code>Attention : je tourne sur GLM-5.3, et ce projet déploie en préproduction. Pour ce beta-test,
+je recommande Claude Opus 5.5. De plus, je ne peux pas ouvrir l'application de bureau depuis
+cet environnement distant : une session locale avec le contrôle de l'ordinateur serait nécessaire.
+Voulez-vous changer de modèle ou d'environnement, ou accepter ce risque ?</code></pre>
+<pre><code>python .method/tools/method.py tester list
+python .method/tools/method.py tester check --model "GLM-5.3" --means web-ui cli
+python .method/tools/method.py tester accept --model "GLM-5.3" --missing desktop-ui --by "Guillaume" --question "the question asked" --quote "exact words"
+python .method/tools/method.py loop advance --by SESSION --tester-model "Claude Opus 5.5" --tester-env "Claude Code, local" --tester-means web-ui cli</code></pre>
+<p>An acceptance covers the model and the means. It never covers independence: the question must say if this session already built or audited the candidate, and such a verdict is reported as not independent. Record the acceptance only if the PO answered a question naming that model and that level: "any model is fine" said about something else does not cover production. An acceptance holds for that model at that level or below, so the PO is not asked twice. What stayed untestable is shown on the status page and reported as unverified. Meanwhile the loop does not start the cycle; other sessions with a suitable tester can.</p>
+<h2>Many small testers, one judge</h2>
+<p>These rules apply to the model that holds the verdict, the one named by <code>--tester-model</code>. They never restrict models that implement, write tests or search code. A strong orchestrator may run many small models as explorers: they walk journeys, take screenshots and add bugs, UI problems and ideas to the backlog, whatever their tier. Exploring and judging are two roles:</p>
+<ul><li><strong>The judge verifies for itself.</strong> A sub-agent's report is a claim. The judge reads the evidence and replays what its verdict rests on: the journeys the cycle touched, and anything that looks severe or doubtful. Its report says what it replayed. Naming a strong model without looking is a breach the tool cannot see.</li>
+<li><strong>Means are those the judge can use or check itself.</strong> If only the explorers can reach the product and the judge cannot verify anything, that means is missing.</li>
+<li><strong>Say who helped.</strong> Mention explorers in <code>--tester-env</code>, for example "Claude Code, local, with Haiku 5.5 sub-agents". It shows on the status page.</li>
+<li><strong>Independence covers everyone.</strong> An agent that built or audited the candidate neither explores nor judges it. An orchestrator can be the judge only if it did neither on this candidate.</li></ul>
+<p>A small model alone that would decide to accept a lot stops, as in the table above.</p>
+<h2>Keeping the registry current</h2>
+<p><code>next</code> asks for a refresh at the plan step when the registry is 30 days old. New models appear often, so the orchestrator does this during long projects as well as at the start. Search the web, cross-check, prefer official leaderboards to aggregators and note what is vendor-reported, then <code>tester model-set NAME --tier A --source URL --note "…"</code> and <code>tester reviewed</code>. The registry is fixed during a cycle, so a tester cannot raise its own tier mid-cycle.</p>
+<p><strong>Treat tiers as an estimate.</strong> No public benchmark measures beta testing, so tiers come from coding-agent and computer-use results that are only a proxy. What the project observes counts more: when the PO keeps finding defects after a model accepted lots, shown cycle by cycle on the status page, lower its tier with the project's record as source. A model cannot prove which model it is either, so the harness or session settings are the reference when they state it.</p>
+</article></main><footer>METHOD 7.1.1 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

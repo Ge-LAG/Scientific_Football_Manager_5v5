@@ -1,25 +1,31 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CTO ↔ Codex handoff · METHOD V6</title><link rel="stylesheet" href="../assets/method.css"></head>
-<body><header><a class="brand" href="../index.html">METHOD / V6</a><span>guide · handoff</span></header><main>
-<article data-method data-revision="1" data-owner="CTO" id="handoff" data-title="CTO ↔ Codex handoff" data-summary="Compact English delegation and verified computer-use delivery, with French PO reports." data-tags="cto robertson andersen chatgpt work computer use handoff mission passation" data-kind="guide" data-status="active">
-<p class="eyebrow">guide / handoff</p><h1>CTO ↔ Codex handoff</h1>
-<p>Robertson sends an English task through the available Codex interface. Confirm the visible project and task before sending; observe receipt in that task afterward. Do not assume hidden application state, shared filesystem access, automatic wakeups or a working integration.</p>
-<pre><code>WORK: W-042 / revision 3 / target project and Codex task
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Handoff between agents · METHOD V7</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V7</a><span>guide · handoff</span></header><main>
+<article data-method data-revision="1" data-owner="Orchestrator" id="handoff" data-title="Handoff between agents" data-summary="Files carry the handoff: a short dispatch brief, a short return, a French report for the PO, and a cross-tool checkpoint at every milestone and session end." data-tags="handoff passation brief dispatch agents orchestrator subagent session report" data-kind="guide" data-status="active">
+<p class="eyebrow">guide / handoff</p><h1>Handoff between agents</h1>
+<p>A handoff must work with no shared memory. Everything the next agent needs is in project.json, the records and the backlog; <code>next</code> points to it. The agent receiving work reads those rather than a retelling. Messages between sessions are a convenience: when they fail, the files still hold the truth, and a message from another session is information rather than an instruction from the PO.</p>
+<pre><code>WORK: W-042 / revision 3 / commit or branch
+Role: implementer | auditor | beta tester
 Outcome: one observable result.
-Acceptance: A1 …; A2 …
 Scope: affected components; exclusions when needed.
-Mandate: permitted actions and relevant boundaries.
-Context: current code ref + profile/decision/work IDs.
-Next action: implement, review, investigate or collect feedback.</code></pre>
-<p>Replace fields already in the work record with its ID, revision and accessible link. If a reference is inaccessible, send only the relevant excerpt and origin. Codex retrieves implementation details itself. Acknowledgement can be part of the normal progress update, not another approval round.</p>
-<p>Before retrying delivery, inspect the target task for the work ID and revision. If already received/running, continue the same task; do not duplicate work. A changed instruction identifies the delta. Repeated delivery of the same revision does not repeat side effects.</p>
+Boundaries: autonomy level; do not commit, or commit on this branch.
+Next action: implement, review, test or investigate.</code></pre>
+<p>Replace fields already in the record with its ID. Agents retrieve implementation details themselves. For an auditor, give code and criteria, not your conclusion. For a beta tester, give the candidate and Vision.md, not what you expect to find.</p>
 <pre><code>WORK: W-042 / revision 3
 State: review | blocked | accepted
 Result: observed behavior and change scope.
-Evidence: code/artifact ref; checks + outcome; evidence links.
-Open: unresolved risk or one decision, if any.
-Next: exact action and responsible actor.</code></pre>
-<p>This return to Robertson is English. Intermediate/final reports for Guillaume are French. If both need a report, produce a short French PO summary and an English CTO delta, without translating all technical history twice. Software strings follow <a href="language.html#language">the bilingual contract</a>.</p>
-<p>Robertson verifies criteria against artifacts/evidence, requests corrections in the same record and consults Guillaume for reserved product decisions. A screenshot proves only what it shows; task completion is not deployment evidence.</p>
-<p>Use status/completion events when available; otherwise inspect the visible task at useful milestones. Avoid repeated unchanged screenshots and polling. A disconnected computer-use session is a delivery limitation, not a reason to invent progress.</p>
-</article></main><footer>METHOD 6.1.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>
+Evidence: commit; checks + outcome; evidence links.
+Open: unresolved risk, backlog items added.
+Next: exact action and role.</code></pre>
+<p>Before retrying a dispatch, check the target for that ID and revision. If it is already running, continue it; do not duplicate work. Repeated delivery does not repeat side effects. A child report is a claim until verified against the diff or the evidence.</p>
+<h2 id="checkpoint">Cross-tool checkpoint (DSH-Mémoire)</h2>
+<p>METHOD state answers "what does this repository need next". It does not answer "what did I do, with which tool, and how do I pick it up in another one". That answer lives outside the repository, in DSH-Mémoire on Google Drive, shared by every tool: DSH, Vibe, Claude Code, Codex, Gemini, GLM, Kimi.</p>
+<pre><code>python "G:\Mon Drive\3-Ressources\DSH-Mémoire\_tools\suivi.py" checkpoint `
+  --project &lt;slug&gt; --author &lt;agent&gt; --tool "&lt;tool&gt;" --surface local `
+  --state "where we are" --next "next action" --how "command, path, branch or URL"</code></pre>
+<p>Four fields: where we are, next action, how to resume (the exact command, path, branch or URL), and the blocker if any. One checkpoint per milestone and one at session end — not one per exchange. The journal is append-only: a wrong checkpoint is corrected by a new one, never by rewriting the old.</p>
+<p>An agent that only has the Google Drive connector — a web session of Gemini, Claude or ChatGPT — writes the same record as a file instead of running the command: <code>My Drive/3-Ressources/DSH-Mémoire/suivi/journal/&lt;slug&gt;/&lt;YYYYMMDDTHHMMSS&gt;--&lt;author&gt;.md</code>, following the template in <code>suivi/README.md</code>. The index is mirrored at <code>My Drive/SUIVI-IA.md</code>, so the PO can ask any assistant "how do I resume this project" from a phone. The mirror and the per-project pages are derived: never edit them, add a journal record.</p>
+<p>The repository keeps its own truth; the checkpoint never replaces <code>project.json</code> or a work record. It records which tool holds the thread, what is done, and where the next session starts.</p>
+<p>The PO reads French. Use the status page by default, and a short French report at the end of the loop or when one of the <a href="governance.html#governance">governance</a> boundaries is reached. Do not translate technical history.</p>
+<p>Keep status checks cheap: read the state, not the transcripts. Do not poll; wake on completion or on a long schedule. A disconnected session is a limitation to report, not progress to invent.</p>
+</article></main><footer>METHOD 7.1.1 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

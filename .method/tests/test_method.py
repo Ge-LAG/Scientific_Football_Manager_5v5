@@ -15,7 +15,7 @@ spec.loader.exec_module(m)
 
 class MethodTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix='method-v6-')
+        self.tmp = tempfile.TemporaryDirectory(prefix='method-v7-')
         self.root = Path(self.tmp.name) / 'kit'
         shutil.copytree(ROOT, self.root, ignore=shutil.ignore_patterns('__pycache__'))
         self.assertEqual(self.run_cli('reindex')[0], 0)
@@ -57,7 +57,7 @@ class MethodTests(unittest.TestCase):
         self.assertIn('language.html#language', out)
         self.assertNotIn('<html', out)
         self.assertNotIn('method.css', out)
-        self.assertNotIn('METHOD / V6', out)
+        self.assertNotIn('METHOD / V7', out)
 
     def test_read_reports_status(self):
         self.assertIn('| draft |', self.run_cli('read', 'profile')[1])
@@ -86,15 +86,20 @@ class MethodTests(unittest.TestCase):
 
     def test_stale_selected_file_is_rejected(self):
         p = self.root / 'docs' / 'core.html'
-        p.write_text(p.read_text(encoding='utf-8').replace('Ship small', 'Ship useful'), encoding='utf-8')
+        p.write_text(p.read_text(encoding='utf-8').replace('Agents deliver', 'Agents provide'), encoding='utf-8')
         self.assertEqual(self.run_cli('read', 'core')[0], 1)
         self.assertEqual(self.run_cli('search', 'scope')[0], 1)
         self.assertEqual(self.run_cli('reindex')[0], 0)
         self.assertEqual(self.run_cli('read', 'core')[0], 0)
 
     def test_new_file_makes_search_stale(self):
-        self.create_work()
+        shutil.copyfile(self.root / 'docs' / 'security.html', self.root / 'docs' / 'unindexed.html')
         self.assertIn('Index stale', self.run_cli('search', 'work')[2])
+
+    def test_new_publishes_the_index(self):
+        self.create_work()
+        self.assertEqual(self.run_cli('search', 'W-042')[0], 0)
+        self.assertEqual(self.run_cli('validate')[0], 0)
 
     def test_deleted_file_makes_search_stale(self):
         (self.root / 'docs' / 'security.html').unlink()
@@ -185,7 +190,7 @@ class MethodTests(unittest.TestCase):
         self.edit_state(template=False, focus_id='W-042')
         for rel in ('docs/profile.html', 'docs/roadmap.html', 'work/W-042.html'):
             p = self.root / rel
-            p.write_text(p.read_text(encoding='utf-8').replace('data-status="draft"', 'data-status="ready" data-components="test"'), encoding='utf-8')
+            p.write_text(p.read_text(encoding='utf-8').replace('data-components="TO_CONFIGURE"', '').replace('data-status="draft"', 'data-status="ready" data-components="test"'), encoding='utf-8')
         self.assertEqual(self.run_cli('reindex')[0], 0)
         self.assertIn('Unfilled project record', self.run_cli('validate', '--project-ready')[2])
 
@@ -231,8 +236,15 @@ class MethodTests(unittest.TestCase):
         self.assertEqual(self.run_cli('reindex')[0], 0)
         self.assertEqual(self.run_cli('validate')[0], 0)
 
-    def test_no_markdown_shipped(self):
-        self.assertEqual(list(self.root.rglob('*.md')), [])
+    def test_only_markdown_is_the_vision_template(self):
+        self.assertEqual([p.relative_to(self.root).as_posix() for p in self.root.rglob('*.md')], ['templates/Vision.md'])
+
+    def test_status_page_is_generated_in_french(self):
+        page = (self.root / 'STATUS.html').read_text(encoding='utf-8')
+        self.assertIn('lang="fr"', page)
+        self.assertIn('Ce qui vous attend', page)
+        self.edit_state(next_action='Nouvelle action')
+        self.assertEqual(self.run_cli('validate')[0], 1)
 
 if __name__ == '__main__':
     unittest.main()

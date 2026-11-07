@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "reviewed_on": "2026-10-31",
+  "review_every_days": 30,
+  "caution": "No public benchmark measures beta testing. Tiers are a dated judgment from coding-agent and computer-use benchmarks, many vendor-reported, and from what the project observes.",
+  "required_means": [],
+  "models": [
+    {
+      "name": "Claude Opus 5.5",
+      "tier": "A",
+      "aliases": [
+        "claude-opus-5-5"
+      ],
+      "checked_on": "2026-10-31",
+      "source": "https://www.anthropic.com/claude-opus-5-5",
+      "note": "Leads Terminal-Bench 4.0 and FrontierCode v1.1 in vendor figures; first on the Artificial Analysis Coding Agent Index as reported by a third party."
+    },
+    {
+      "name": "GPT-6 Astra",
+      "tier": "A",
+      "aliases": [
+        "GPT-6 Sol"
+      ],
+      "checked_on": "2026-10-31",
+      "source": "https://www.datacamp.com/blog/gpt-6-sol-vs-claude-opus-5-5",
+      "note": "Close second on the same benchmarks. Sources disagree on its name; check before relying on the alias."
+    },
+    {
+      "name": "Claude Fable 5.1",
+      "tier": "A",
+      "aliases": [
+        "claude-fable-5-1"
+      ],
+      "checked_on": "2026-10-31",
+      "source": "https://www.anthropic.com/claude-opus-5-5",
+      "note": "Below Opus 5.5 on FrontierCode in vendor figures, a gap the vendor calls narrower in use. Its predecessor Fable 5 is the best general model listed on OSWorld-Verified."
+    },
+    {
+      "name": "Claude Sonnet 5.5",
+      "tier": "B",
+      "aliases": [
+        "claude-sonnet-5-5"
+      ],
+      "checked_on": "2026-10-31",
+      "source": "https://benchlm.ai/benchmarks/swe-bench-pro",
+      "note": "Strong on one aggregator; the sources do not compare its computer use. Confidence low."
+    },
+    {
+      "name": "GLM-5.3",
+      "tier": "B",
+      "aliases": [],
+      "checked_on": "2026-10-31",
+      "source": "https://gingerlabs.ai/blog/glm-5-3-vs-opus-5-vs-gpt-sol-5-6-have-open-source-models-caught-up",
+      "note": "Near the frontier on some vendor charts, behind on others; about 54 on the Coding Agent Index as reported by a third party."
+    }
+  ],
+  "acceptances": []
+}

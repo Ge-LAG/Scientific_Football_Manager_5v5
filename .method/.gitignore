@@ -4,3 +4,4 @@ __pycache__/
 .method-cache.json
 .method-dirty
 .method-tmp-*
+evidence/gates/logs/

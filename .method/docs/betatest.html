@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Beta-test by agents · METHOD V7</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V7</a><span>guide · betatest</span></header><main>
+<article data-method data-revision="1" data-owner="Orchestrator" id="betatest" data-title="Beta-test by agents" data-summary="Agents use the software as a person would, judge it against Vision.md and enrich the backlog with bugs, UI problems and ideas." data-tags="betatest beta test testeur recette uat human mode usability ui ideas backlog test-dev acceptance" data-kind="guide" data-status="active">
+<p class="eyebrow">guide / betatest</p><h1>Beta-test by agents</h1>
+<p>Automated tests check that the code does what the code says. The beta test checks that the product does what the vision promises. It complements the audit and regression suite; neither replaces the other. It runs on every cycle, on a candidate that has already passed the gate.</p>
+<p>Before testing, check that this model and environment may judge: see <a href="tester-rules.html#tester-rules">tester rules</a>.</p>
+<h2>Test like a person</h2>
+<ol><li><strong>Read Vision.md first, not the code.</strong> Pick a person described there, with a goal and a level of ease. Never read the source before observing a defect; afterward, only to locate it.</li>
+<li><strong>Start the product the way a user would,</strong> on the candidate commit, in a test environment with test data. If it does not start, that is a critical finding.</li>
+<li><strong>Use only what a user has.</strong> Real clicks and typing, in a browser or desktop automation for interfaces, documented commands for a CLI. If only simulated clicks work, first check that the target is visible and on top at that point, because a covered button would still respond, and declare it with <code>--tester-limits</code>. No direct API calls when a UI exists, no database edits, no seeded state a user could not produce.</li>
+<li><strong>Walk the journeys:</strong> those touched by the cycle, one complete journey in rotation, and every cycle a first-time discovery by a session with no memory of the product. Then the human variants: wrong or empty input, cancel and back, refresh midway, retry after an error, both languages.</li>
+<li><strong>Judge as a user.</strong> Does it keep the promise? Is it obvious what to do? Are errors understandable? Is anything confusing, slow, ugly or silently lost?</li>
+<li><strong>Record facts:</strong> steps, expected, observed, screenshot path, written directly to files, never through a save window. A journey not performed is written as not performed. Stop everything you started.</li></ol>
+<p>A window that belongs to the product is part of the test. Point downloads at a test folder when the driver allows it. If a native window would leave the test waiting, close it, test what you can, and report that step as not observable.</p>
+<p>Several testers on different people or journeys find more than one tester twice. Each writes its own report before reading the others; the orchestrator merges duplicates in the backlog. For web products, a browser driven by the agent; for desktop, computer control or a test driver; when no means exists, say so and open a human check rather than pretending.</p>
+<h2>Judge against the vision</h2>
+<p>For each result and journey touched, state: held, partial, not held or not observable. Use <code>vision_frozen</code> from <code>next</code> in data-vision-sha. The report is in French, from <a href="../templates/betatest.html#tpl-betatest">the template</a>.</p>
+<pre><code>python .method/tools/method.py new betatest auto --title "Beta-test du cycle 7" --summary "Parcours d'import et première découverte"
+python .method/tools/method.py loop advance --by SESSION --report BT-007</code></pre>
+<p><strong>Verdict pass</strong> when no critical or high defect stays open, and everything touched by the cycle is held or partial with a backlog item. Severity follows <a href="tracking.html#tracking">tracking</a>. This verdict is the product acceptance of the lot: there is no separate wait for the PO.</p>
+<h2>Enrich the backlog</h2>
+<pre><code>python .method/tools/method.py backlog list --limit 30
+python .method/tools/method.py backlog add --type bug --title "…" --origin BT-007 --severity high --effort S
+python .method/tools/method.py backlog add --type ui --title "…" --origin BT-007 --severity medium
+python .method/tools/method.py backlog add --type idea --title "…" --origin BT-007 --vision "Parcours d'import" --impact 4 --effort M</code></pre>
+<ul><li><strong>Check first.</strong> List the backlog before adding; the tool refuses exact duplicates.</li>
+<li><strong>An idea cites the vision.</strong> Name the section it serves and the benefit. An idea with no anchor is noise, however clever.</li>
+<li><strong>At most 10 ideas per report,</strong> ranked. Fewer good ideas beat a long list; the backlog is read by agents who pay for each line.</li>
+<li><strong>Beyond the vision.</strong> An idea that contradicts Part A, or cannot be undone, takes <code>--changes-vision</code> or <code>--irreversible</code>. It waits for the PO and blocks nothing.</li></ul>
+<p>Agents then decide alone: an idea inside the vision can enter a later cycle, within the cap in <a href="loop.html#loop">the loop</a>.</p>
+<h2>What stays human</h2>
+<p>What an agent truly cannot observe (real hardware, sound, a real payment, weeks of use) gets a short French sheet from <a href="../templates/acceptance.html#tpl-acceptance">the acceptance template</a>, listed in pending_acceptance. It appears on the status page as optional for the PO and never blocks the loop. It is reported as unverified, never as passed. Test accounts, cards and keys are test values only; an agent never uses real credentials or real payments.</p>
+</article></main><footer>METHOD 7.1.1 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

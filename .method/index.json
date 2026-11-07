@@ -5,27 +5,27 @@
     {
       "id": "adoption",
       "path": "docs/adoption.html",
-      "title": "Adopt V6 in a project",
-      "summary": "Install once, configure real constraints and choose HTML discovery or an existing adapter.",
+      "title": "Adopt V7 in a project",
+      "summary": "Install once, build the vision with the PO, choose autonomy, declare gates, start the loop.",
       "tags": [
         "adoption",
         "setup",
         "install",
         "bootstrap",
         "agents",
-        "html",
-        "fallback",
         "configure",
-        "adaptation"
+        "démarrage",
+        "kickoff",
+        "lancement"
       ],
       "kind": "guide",
       "status": "active",
-      "sha256": "376688ee30f1a6470649576f59d765475ad08867432f8288aa919e93ff93b523",
-      "chars": 3560,
-      "size": 4652,
-      "mtime_ns": 1791835958747205600,
+      "sha256": "4d18b362635ecbadd20720dc171ddb0ef16b5368a71da664d0d8b27081eb5279",
+      "chars": 2426,
+      "size": 3706,
+      "mtime_ns": 1794074085969501900,
       "revision": 1,
-      "owner": "CTO",
+      "owner": "Orchestrator",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -39,46 +39,54 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "65f52d7e25b99e231e1f05758253948b83592f33ab614ef17a0285973b395e7a",
+      "body_digest": "6f499031670c781d0f74aabd0c15b942b0329beee8bbcd3493d081463dbcafe5",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
         "migration.html#migration",
+        "autonomy.html#autonomy",
+        "vision-guide.html#vision-guide",
         "profile.html#profile",
         "roadmap.html#roadmap",
-        "https://learn.chatgpt.com/docs/agent-configuration/agents-md",
-        "durability.html#durability",
-        "evidence.html#evidence"
+        "quality.html#quality",
+        "tester-rules.html#tester-rules"
       ],
       "anchors": [
         "adoption"
       ]
     },
     {
-      "id": "core",
-      "path": "docs/core.html",
-      "title": "Operating contract",
-      "summary": "Always-loaded kernel: scope, evidence, state and language.",
+      "id": "autonomy",
+      "path": "docs/autonomy.html",
+      "title": "Autonomy level",
+      "summary": "The PO chooses at project start how far the loop may go alone; working branch only by default.",
       "tags": [
-        "core",
-        "kernel",
-        "workflow",
-        "scope",
-        "languages",
-        "français",
-        "english"
+        "autonomy",
+        "autonomie",
+        "level",
+        "niveau",
+        "branch",
+        "preprod",
+        "production",
+        "push",
+        "merge",
+        "deploy",
+        "mandate",
+        "permission"
       ],
       "kind": "guide",
       "status": "active",
-      "sha256": "63351b75e423d978c911c72e7f465345cf0013f1729925492d04ede3d0df240d",
-      "chars": 1654,
-      "size": 2543,
-      "mtime_ns": 1791835958753954500,
+      "sha256": "669e12aaff7a53950979ec0d78e5962b63024a1d1232d1b585ccc6ca18480fa5",
+      "chars": 5021,
+      "size": 6373,
+      "mtime_ns": 1794074085901236200,
       "revision": 1,
-      "owner": "CTO",
+      "owner": "Orchestrator",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -92,19 +100,138 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "7bc5193e6beceaae1ca53cdcf9812a442acd04b3f07ced8f221281497af93bfa",
+      "body_digest": "603f384cd42f5c4f219269a340960f42fcf7c561742d5ac291243933a3516ac8",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
-        "governance.html#governance",
-        "handoff.html#handoff",
-        "quality.html#quality",
         "release.html#release",
-        "shared-edits.html#shared-edits",
+        "../templates/authorization.html#tpl-authorization"
+      ],
+      "anchors": [
+        "autonomy"
+      ]
+    },
+    {
+      "id": "betatest",
+      "path": "docs/betatest.html",
+      "title": "Beta-test by agents",
+      "summary": "Agents use the software as a person would, judge it against Vision.md and enrich the backlog with bugs, UI problems and ideas.",
+      "tags": [
+        "betatest",
+        "beta",
+        "test",
+        "testeur",
+        "recette",
+        "uat",
+        "human",
+        "mode",
+        "usability",
+        "ui",
+        "ideas",
+        "backlog",
+        "test-dev",
+        "acceptance"
+      ],
+      "kind": "guide",
+      "status": "active",
+      "sha256": "1fcc43b7e2026bde8b3e4f7446767541051b601c3d9fb4a1a5dd61ce380b0c73",
+      "chars": 4691,
+      "size": 6104,
+      "mtime_ns": 1794074085907236300,
+      "revision": 1,
+      "owner": "Orchestrator",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
+      "criteria": [],
+      "evidence": [],
+      "body_digest": "a55771840c113934eb48cbe2acc3893b11295abda16142e4d9abf3604f25b396",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "tester-rules.html#tester-rules",
+        "../templates/betatest.html#tpl-betatest",
+        "tracking.html#tracking",
+        "loop.html#loop",
+        "../templates/acceptance.html#tpl-acceptance"
+      ],
+      "anchors": [
+        "betatest"
+      ]
+    },
+    {
+      "id": "core",
+      "path": "docs/core.html",
+      "title": "Operating contract",
+      "summary": "Always-loaded kernel: the loop, decision rights, evidence and language.",
+      "tags": [
+        "core",
+        "kernel",
+        "loop",
+        "autonomy",
+        "vision",
+        "evidence",
+        "languages",
+        "français",
+        "english"
+      ],
+      "kind": "guide",
+      "status": "active",
+      "sha256": "9ae70df29e839ab5213bd81354031b47810e162c8666ae3367bbd0051aa3604e",
+      "chars": 1760,
+      "size": 2779,
+      "mtime_ns": 1794074085974503400,
+      "revision": 1,
+      "owner": "Orchestrator",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
+      "criteria": [],
+      "evidence": [],
+      "body_digest": "d55ace4cae056146ab37bd227a4ecc35f6587217da39d0e1743d48f641476ec1",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "loop.html#loop",
+        "betatest.html#betatest",
+        "vision-guide.html#vision-guide",
+        "autonomy.html#autonomy",
+        "governance.html#governance",
+        "quality.html#quality",
+        "evidence.html#evidence",
         "durability.html#durability",
+        "handoff.html#handoff",
         "language.html#language"
       ],
       "anchors": [
@@ -129,12 +256,12 @@
       ],
       "kind": "guide",
       "status": "active",
-      "sha256": "7b5f514d8e50aac23d27122147faf62cb640a46935592f52752f7d99c3806bca",
-      "chars": 4524,
-      "size": 5465,
-      "mtime_ns": 1791835958759962700,
+      "sha256": "176716d278eb70dffa341b152a2407f0407345043b43e86bac7aa03daed977eb",
+      "chars": 4566,
+      "size": 5529,
+      "mtime_ns": 1794074085984516500,
       "revision": 1,
-      "owner": "CTO",
+      "owner": "Orchestrator",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -148,9 +275,11 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "631663e10971d8e2aa418ce75959f077510f2f7635c2ae20a828cc4ef685b54d",
+      "body_digest": "3c431661581958b48de759324a957c98f352c4d0b48c415e95d762581b802093",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -179,12 +308,12 @@
       ],
       "kind": "guide",
       "status": "active",
-      "sha256": "985f55c45d081ce7d09390490ec733640d85595517f7ca15a13883ee2a1f51cb",
-      "chars": 2662,
-      "size": 3571,
-      "mtime_ns": 1791835958768668500,
+      "sha256": "31569c531c4b6508e4fd4a5b9235e3f3cbfcf43577b85a3d528da5615602d506",
+      "chars": 3658,
+      "size": 4589,
+      "mtime_ns": 1794074085990515600,
       "revision": 1,
-      "owner": "CTO",
+      "owner": "Orchestrator",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -198,9 +327,11 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "f93ff191ddcdfd087d057e48462a0669bd2acf1edcb31a1e5271936dd94f48b7",
+      "body_digest": "e2656a40aa0800f6b04bc8109c872e16b5d2c18a9be46dd49bf74a6c2a2bc636",
       "has_placeholder": true,
       "links": [
         "../assets/method.css",
@@ -214,7 +345,7 @@
       "id": "governance",
       "path": "docs/governance.html",
       "title": "Authority and decisions",
-      "summary": "PO authority, CTO mandate, durable authorization and targeted escalation.",
+      "summary": "Agents decide inside the vision and autonomy level; a short list of boundaries reaches the PO.",
       "tags": [
         "authority",
         "governance",
@@ -225,16 +356,17 @@
         "merge",
         "deploy",
         "po",
-        "cto"
+        "orchestrator",
+        "escalation"
       ],
       "kind": "guide",
       "status": "active",
-      "sha256": "33040b98808b3c6121067b4ea61cec4ae63a5be26d90f3c2eaabb1a38bdcbc5e",
-      "chars": 2286,
-      "size": 3325,
-      "mtime_ns": 1791835958776982500,
+      "sha256": "1de6dd2d223f5fbe4c9774d1b3ca42c5ffacb9f860d1e578388f55ca9f857a65",
+      "chars": 2784,
+      "size": 3944,
+      "mtime_ns": 1794074085999039000,
       "revision": 1,
-      "owner": "CTO",
+      "owner": "Orchestrator",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -248,15 +380,18 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "384b4f5b03de45cb70af0e048577d396bf244f46d94ee133d80cc33964ee8243",
+      "body_digest": "cd17408a0829d1df51c7b7a7b2171add7f532985f3d27612ef529079423c5ffe",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
-        "../templates/authorization.html#tpl-authorization",
-        "../templates/decision.html#tpl-decision"
+        "../templates/decision.html#tpl-decision",
+        "autonomy.html#autonomy",
+        "../templates/authorization.html#tpl-authorization"
       ],
       "anchors": [
         "governance"
@@ -265,28 +400,27 @@
     {
       "id": "handoff",
       "path": "docs/handoff.html",
-      "title": "CTO ↔ Codex handoff",
-      "summary": "Compact English delegation and verified computer-use delivery, with French PO reports.",
+      "title": "Handoff between agents",
+      "summary": "Files carry the handoff: a short dispatch brief, a short return, a French report for the PO, and a cross-tool checkpoint at every milestone and session end.",
       "tags": [
-        "cto",
-        "robertson",
-        "andersen",
-        "chatgpt",
-        "work",
-        "computer",
-        "use",
         "handoff",
-        "mission",
-        "passation"
+        "passation",
+        "brief",
+        "dispatch",
+        "agents",
+        "orchestrator",
+        "subagent",
+        "session",
+        "report"
       ],
       "kind": "guide",
       "status": "active",
-      "sha256": "658d03b4c4f1e0ab024e4e91fc225112c6e34d686047716649443868903c3f82",
-      "chars": 2258,
-      "size": 3190,
-      "mtime_ns": 1791835958785135400,
+      "sha256": "0025f95cfac7d863e40fb3875bc74bbed55bcc7723044898862e7c506b3a08d9",
+      "chars": 3439,
+      "size": 4619,
+      "mtime_ns": 1794074086004187500,
       "revision": 1,
-      "owner": "CTO",
+      "owner": "Orchestrator",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -300,16 +434,19 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "f484042da9575daa654c46a9caf22c382dc09b751daa05a406ada6426c830cb0",
+      "body_digest": "01594060d0026f77b2b506084a2eeb00f8144bd7da9459d1d21523055d7e4cc8",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
-        "language.html#language"
+        "governance.html#governance"
       ],
       "anchors": [
+        "checkpoint",
         "handoff"
       ]
     },
@@ -332,12 +469,12 @@
       ],
       "kind": "guide",
       "status": "active",
-      "sha256": "7619f9054cfff1cd74b38635bd87e14a362739e2ad529d17719bd8c495ce703d",
-      "chars": 2059,
-      "size": 3134,
-      "mtime_ns": 1791835958793336900,
+      "sha256": "13a29b8c08d5d1e9122d6945cd03cf2dd1db9b7b06409aee82f397b59c0d9df6",
+      "chars": 2253,
+      "size": 3356,
+      "mtime_ns": 1794074086009185900,
       "revision": 1,
-      "owner": "CTO",
+      "owner": "Orchestrator",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -351,9 +488,11 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "5438bc9979bfe48666dac43598563204f064b631a5ee87da9f69f61dfee0705a",
+      "body_digest": "e46d1fce8e20640e3e29fc0e9498c437c1bcfe349b9e53bb761e610a388d102b",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -364,29 +503,35 @@
       ]
     },
     {
-      "id": "migration",
-      "path": "docs/migration.html",
-      "title": "V5 → V6 decisions",
-      "summary": "What was retained, replaced or removed, and how to preserve project history.",
+      "id": "loop",
+      "path": "docs/loop.html",
+      "title": "The autonomous loop",
+      "summary": "Six steps per cycle with mechanical gates, stop conditions, circuit breakers and resumption from files.",
       "tags": [
-        "migration",
-        "v5",
-        "v6",
+        "loop",
+        "boucle",
+        "cycle",
+        "iteration",
+        "plan",
+        "build",
         "audit",
-        "removed",
-        "json",
-        "markdown",
-        "mistral",
-        "changement"
+        "betatest",
+        "integrate",
+        "reflect",
+        "stop",
+        "pause",
+        "resume",
+        "orchestrator",
+        "supervisor"
       ],
       "kind": "guide",
       "status": "active",
-      "sha256": "0955c31ff8e7cd4b718beab6ed73726300660f348b3022eb34ef01008758f204",
-      "chars": 2975,
-      "size": 4166,
-      "mtime_ns": 1791835958799136400,
+      "sha256": "edf48d2d7de039121606e5df6e5a1fef650fb04210e32409bfcadd71a6352a00",
+      "chars": 7391,
+      "size": 9170,
+      "mtime_ns": 1794074085913237200,
       "revision": 1,
-      "owner": "CTO",
+      "owner": "Orchestrator",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -400,13 +545,77 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "b5f952d1f2967d9343898dce9df235a8441fc434df3d5110d28cf81ff6fb7d35",
+      "body_digest": "d08cb600278aed85b2c0de39b294d1c12ac1d777e84525f5a635ae9f414b2b8b",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
-        "../index.html"
+        "../index.html",
+        "tester-rules.html#tester-rules",
+        "workflow.html#workflow",
+        "quality.html#quality",
+        "betatest.html#betatest",
+        "autonomy.html#autonomy",
+        "handoff.html#handoff",
+        "autonomy.html#autonomy",
+        "../STATUS.html",
+        "workflow.html#workflow"
+      ],
+      "anchors": [
+        "loop"
+      ]
+    },
+    {
+      "id": "migration",
+      "path": "docs/migration.html",
+      "title": "V6 → V7 decisions",
+      "summary": "What changed from V6, why, and how to migrate an existing project without losing history.",
+      "tags": [
+        "migration",
+        "v6",
+        "v7",
+        "upgrade",
+        "changement",
+        "audit",
+        "removed",
+        "ci",
+        "uat"
+      ],
+      "kind": "guide",
+      "status": "active",
+      "sha256": "99873b6855542f790ae31b6cb75701e63f190765c92a397a6fa0f171a9a7cf4f",
+      "chars": 5500,
+      "size": 7258,
+      "mtime_ns": 1794074086016199200,
+      "revision": 1,
+      "owner": "Orchestrator",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
+      "criteria": [],
+      "evidence": [],
+      "body_digest": "38a816494222f13f6b71d7481fc7ee19775fa44503032281850aab4ce6011a14",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html",
+        "quality.html#quality",
+        "evidence.html#evidence"
       ],
       "anchors": [
         "migration"
@@ -449,6 +658,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
       "body_digest": "bbcde2b0a4e61f253ac4f004570c21a48e4260276b476b208e2224f0035396ae",
@@ -466,7 +677,7 @@
       "id": "quality",
       "path": "docs/quality.html",
       "title": "Verification proportional to risk",
-      "summary": "Behavioral checks, risk triggers and strict evidence without ritual test loops.",
+      "summary": "Two complementary layers, code-based quality and human-style beta-test; local gates replace systematic GitHub CI.",
       "tags": [
         "quality",
         "test",
@@ -477,16 +688,20 @@
         "regression",
         "build",
         "ci",
-        "lint"
+        "lint",
+        "gate",
+        "local",
+        "github",
+        "actions"
       ],
       "kind": "guide",
       "status": "active",
-      "sha256": "e019c73c9e955ec26eff5ed56fca8d9c22739bac5d1bbf743bb071843e350f85",
-      "chars": 2557,
-      "size": 3621,
-      "mtime_ns": 1791835958815418600,
+      "sha256": "ddd2e36f8d8e715c675b5f4092e49e5b896cbde9fc7f5800e50374652c507916",
+      "chars": 4471,
+      "size": 5767,
+      "mtime_ns": 1794074086021848800,
       "revision": 1,
-      "owner": "CTO",
+      "owner": "Orchestrator",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -500,16 +715,19 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "f71ea2786bf73787746a0923c9f2e956ea991206d74cefee3fbfb76a12642e64",
+      "body_digest": "e2378ce01639f7bb9b3e36c93f78b3a2724b3653a2a93b8e3e061fac62fd79f7",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
+        "security.html#security",
         "release.html#release",
-        "language.html#language",
-        "evidence.html#evidence"
+        "betatest.html#betatest",
+        "language.html#language"
       ],
       "anchors": [
         "quality"
@@ -532,12 +750,12 @@
       ],
       "kind": "guide",
       "status": "active",
-      "sha256": "75958982ebf6b5883110a84c55952950be6f03f1570b9cccae021373793438cf",
-      "chars": 1872,
-      "size": 2892,
-      "mtime_ns": 1791835958822664900,
+      "sha256": "2dd8a87de14ccb11b68bc27708b750bd479e76aa5d2850c4db647364159b7182",
+      "chars": 1903,
+      "size": 2970,
+      "mtime_ns": 1794074086026850500,
       "revision": 1,
-      "owner": "CTO",
+      "owner": "Orchestrator",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -551,13 +769,16 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "bae3cc8cf561cc0a84ba0003863444c4fa6326705750a200eb6ed40fb723e5d1",
+      "body_digest": "3a428ce1c5bb5bea3742e7d5f16dd5f7160bd45b0c7939ff83d57ea4f76f61b0",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
+        "autonomy.html#autonomy",
         "../templates/release.html#tpl-release",
         "profile.html#profile",
         "../templates/incident.html#tpl-incident"
@@ -585,12 +806,12 @@
       ],
       "kind": "guide",
       "status": "active",
-      "sha256": "9cb3eb95e5923fb0832ccf9dd0d0410c9ab89732708647785218a8b3f13b962d",
-      "chars": 2940,
-      "size": 3877,
-      "mtime_ns": 1791835958829378700,
+      "sha256": "4c8c99337d8acc5ab9e2b90740afd573c3cca8889fed6c5b9dde1d85d963d701",
+      "chars": 3214,
+      "size": 4160,
+      "mtime_ns": 1794074086033380600,
       "revision": 1,
-      "owner": "CTO",
+      "owner": "Orchestrator",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -604,9 +825,11 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "30fc45bf538da58c75ac013c6adeba7ce312bfc64c6eb7240894061f791523a8",
+      "body_digest": "d8c16152647d2f9748a037da2ff0782db1f8212e29732e1083c42b8440ed5132",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -656,6 +879,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
       "body_digest": "4b45f117b08ac2274c40c1fac60d049aa92314def55b068f0ded8c3cd0f676e0",
@@ -779,12 +1004,12 @@
       ],
       "kind": "guide",
       "status": "active",
-      "sha256": "e8be615232d300a0058935718cbda4f38a987a5f014c0edba594eb1f141af47f",
+      "sha256": "db5f2a89a302f0e71af2bd1b05a056a49b6913a13b08ad6601685a980edd7bfe",
       "chars": 1617,
-      "size": 2489,
-      "mtime_ns": 1791835958841004000,
+      "size": 2498,
+      "mtime_ns": 1794074086038651300,
       "revision": 1,
-      "owner": "CTO",
+      "owner": "Orchestrator",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -798,6 +1023,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
       "body_digest": "3b91ad08d28919e9f48f9f310ec925d8ff781cdef5fb4972fe933b08d3b23c30",
@@ -829,12 +1056,12 @@
       ],
       "kind": "guide",
       "status": "active",
-      "sha256": "0128c951dcc9aa9f6d143026f352342f75537379c84e15ba7d3db00ff1680dbe",
-      "chars": 2092,
-      "size": 2937,
-      "mtime_ns": 1791835958846592000,
+      "sha256": "72f01e0228538c2907231372a8396cff1a3b524d8ecc1791a8e825811170e777",
+      "chars": 2433,
+      "size": 3331,
+      "mtime_ns": 1794074086044658400,
       "revision": 1,
-      "owner": "CTO",
+      "owner": "Orchestrator",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -848,9 +1075,11 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "b8d2fc67058df8dbd380bbfa8df3fa4c67d1d9f5f859aa585e1d6f78740dc232",
+      "body_digest": "afe76617c89e17c3a823b4f89268892488896078c43e9998dd27fdf1f7fff33d",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
@@ -864,26 +1093,25 @@
       "id": "sources",
       "path": "docs/sources.html",
       "title": "Design basis and measurement",
-      "summary": "Official guidance and a reproducible, qualified efficiency comparison.",
+      "summary": "Field observations behind V7, how to measure it, and what is not yet proven.",
       "tags": [
         "sources",
         "references",
-        "gpt6",
-        "astra",
-        "model",
         "measurement",
         "benchmark",
         "tokens",
-        "metrics"
+        "metrics",
+        "evidence",
+        "limits"
       ],
       "kind": "guide",
       "status": "active",
-      "sha256": "53c544a3a20b06ac6cc88cba273146c129e26cd96accadc533ccfdd097521e18",
-      "chars": 2504,
-      "size": 3440,
-      "mtime_ns": 1791835958852723500,
+      "sha256": "7abe9088e74a832a3942c3f25304d74123291a11e48366169d5505db15d19d39",
+      "chars": 2896,
+      "size": 3851,
+      "mtime_ns": 1794074086050662500,
       "revision": 1,
-      "owner": "CTO",
+      "owner": "Orchestrator",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -897,25 +1125,83 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "bb5fcb43cb1bc33c008bf4003cd6c8cad9044a97fe1f98f9207b98ec6d81c7bb",
+      "body_digest": "23e8f6a099f33cb3801e5ba3a7986e671043d353710c1ea5f79e99dd3b22d7b0",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
-        "https://developers.openai.com/api/docs/guides/latest-model",
-        "https://learn.chatgpt.com/docs/agent-configuration/agents-md"
+        "https://www.anthropic.com/claude-opus-5-5",
+        "https://www.vellum.ai/blog/claude-opus-5-5-benchmarks-explained",
+        "https://benchlm.ai/benchmarks/swe-bench-pro",
+        "https://presenc.ai/research/osworld-computer-use-leaderboard-2026"
       ],
       "anchors": [
         "sources"
       ]
     },
     {
+      "id": "tester-rules",
+      "path": "docs/tester-rules.html",
+      "title": "Who may judge a beta test",
+      "summary": "The model and environment that may hold a verdict, explorers and judge, and keeping the model registry current.",
+      "tags": [
+        "tester",
+        "model",
+        "tier",
+        "registry",
+        "environment",
+        "means",
+        "risk",
+        "explorer",
+        "judge",
+        "testeur",
+        "modèle",
+        "niveau"
+      ],
+      "kind": "guide",
+      "status": "active",
+      "sha256": "a451719662474a1863141769f98c73b8155c9cd6c4fcbbc841a6bb8ca5c3b373",
+      "chars": 5160,
+      "size": 6626,
+      "mtime_ns": 1794074085919237200,
+      "revision": 1,
+      "owner": "Orchestrator",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
+      "criteria": [],
+      "evidence": [],
+      "body_digest": "8744241924d0446093e8051a1bf2347a49790b78c99912fb5dc7784b7789735c",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html"
+      ],
+      "anchors": [
+        "tester-rules"
+      ]
+    },
+    {
       "id": "tracking",
       "path": "docs/tracking.html",
       "title": "Track a large project",
-      "summary": "Roadmap, independent work, typed findings and compact active state.",
+      "summary": "One backlog for bugs, UI problems, ideas, debt and roadmap lots; compact reports and useful measures.",
       "tags": [
         "tracking",
         "roadmap",
@@ -928,16 +1214,18 @@
         "feedback",
         "acceptance",
         "suivi",
-        "projet"
+        "projet",
+        "severity",
+        "linear"
       ],
       "kind": "guide",
       "status": "active",
-      "sha256": "fb9dd9510c4f4253caa1e39181d9d72a36264a0638d614aa5f39010b31c21494",
-      "chars": 2191,
-      "size": 3095,
-      "mtime_ns": 1791835958858176200,
+      "sha256": "b58d457a00264c94e9d3e346902cd051b9fb27dcd39d97cd749b8c5a0da17463",
+      "chars": 3437,
+      "size": 4724,
+      "mtime_ns": 1794074086055658900,
       "revision": 1,
-      "owner": "CTO",
+      "owner": "Orchestrator",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -951,14 +1239,15 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "0c29c6167e3c95606f42b81e17990077f3226e9cbe26f2a193551ca261026908",
+      "body_digest": "35c0c7b54c5b52451b82384875801f7ba54da166e13791f6e67f3185bb860da6",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
-        "../templates/acceptance.html#tpl-acceptance",
         "durability.html#durability"
       ],
       "anchors": [
@@ -966,10 +1255,64 @@
       ]
     },
     {
+      "id": "vision-guide",
+      "path": "docs/vision-guide.html",
+      "title": "Vision.md",
+      "summary": "The detailed, non-technical description of the product: built by the PO at the start, then enriched by agents.",
+      "tags": [
+        "vision",
+        "produit",
+        "product",
+        "po",
+        "foundations",
+        "fondations",
+        "living",
+        "vivante",
+        "drift",
+        "journal",
+        "non",
+        "technical"
+      ],
+      "kind": "guide",
+      "status": "active",
+      "sha256": "b181dacf329418810200e5e84fe52fd3c2ffe52a6b196778e06c908e4d0c6436",
+      "chars": 3458,
+      "size": 4729,
+      "mtime_ns": 1794074085925238300,
+      "revision": 1,
+      "owner": "Orchestrator",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "",
+      "environment": "",
+      "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
+      "criteria": [],
+      "evidence": [],
+      "body_digest": "5d63ffcebead95fa13c3d51a3ed44a423231557a9e20f144a9e2d4d165b2215d",
+      "has_placeholder": false,
+      "links": [
+        "../assets/method.css",
+        "../index.html"
+      ],
+      "anchors": [
+        "vision-guide"
+      ]
+    },
+    {
       "id": "workflow",
       "path": "docs/workflow.html",
       "title": "Work in verifiable increments",
-      "summary": "Minimal task loop, evidenced completion and resumption after interruptions.",
+      "summary": "How one lot moves inside a cycle, its states and its evidence.",
       "tags": [
         "workflow",
         "task",
@@ -979,16 +1322,17 @@
         "checkpoint",
         "resume",
         "compaction",
-        "scope"
+        "scope",
+        "worktree"
       ],
       "kind": "guide",
       "status": "active",
-      "sha256": "a1ada502942f28f6cb1617399fd574a98ac619a2d41e9f25c7d3a62fd4ff053c",
-      "chars": 2064,
-      "size": 3089,
-      "mtime_ns": 1791835958865806200,
+      "sha256": "2372b4c1b095bad04cacfb2f2a1b176f752e5cda8c5d93ece85691daeee5eeb7",
+      "chars": 5010,
+      "size": 6569,
+      "mtime_ns": 1794074086060936600,
       "revision": 1,
-      "owner": "CTO",
+      "owner": "Orchestrator",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -1002,15 +1346,18 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "5db323b76e1cd0f970c98f9887600df777efe190fd2cb6471bd0c560bf84a34a",
+      "body_digest": "247bdce14a2db1159d6d6d5f2444f3e981d8a7eb38fcb0b63fa2515f9f300682",
       "has_placeholder": false,
       "links": [
         "../assets/method.css",
         "../index.html",
         "../templates/work.html#tpl-work",
         "quality.html#quality",
+        "autonomy.html#autonomy",
         "evidence.html#evidence"
       ],
       "anchors": [
@@ -1057,6 +1404,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -1132,6 +1481,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -1210,6 +1561,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -1282,6 +1635,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -1350,6 +1705,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -1422,6 +1779,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -1503,6 +1862,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -1576,6 +1937,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -1679,6 +2042,8 @@
       "candidate": "lab-league-v3 : cd223fd + retour à la caméra d'origine (D-001), arbre de travail non commité, 28/09/2026",
       "environment": "Windows 11 ; Node 26 ; npm test ; Chrome sans interface (rendu logiciel SwiftShader) ; serveur local 127.0.0.1:8791, données de test jetables",
       "evidence_digest": "a43ca46eb16e2eeeef4f5163f0f9eb236cf9ceab0fc3e0269ebc8d1a191d3717",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -1798,6 +2163,8 @@
       "candidate": "sprint-8 : e147a94, cadrage de la mission avant tout changement de code, 19/10/2026",
       "environment": "Session de travail Claude Code (bureau), Windows 11, branche sprint-8",
       "evidence_digest": "80a4cc030e47a2c84955a7c85b00ae9e42b7c5a1c4ab13c25b2dac19882a2120",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -1886,6 +2253,8 @@
       "candidate": "sprint-8 : 3a7ff54, arbitrages consignés avant l'implémentation des vagues 2 et 3, 19/10/2026",
       "environment": "Session de travail Claude Code (bureau), Windows 11, branche sprint-8",
       "evidence_digest": "20cd1822f22fdde083f786748408f605a56e1b93c89096f101d0d22113ac47d5",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -1987,6 +2356,8 @@
       "candidate": "sprint-8 : 0674eda, arbitrages (1) à (3) fixés dans le cahier de la vague 3 (specs/wave3.md) avant le lancement des lots, (4) et (5) appliqués dans le code fusionné (ce2cb1e, 5f950a0, 0674eda) ; consignés le 27/10/2026",
       "environment": "Session de travail Claude Code (bureau), Windows 11, branche sprint-8",
       "evidence_digest": "190b83c77369c5cc2901703c6e03925c07cbb8a33e1675f3c3025f7b5bfbe1d3",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -2064,6 +2435,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -2136,6 +2509,8 @@
       "candidate": "lab-league-v3 : cd223fd (tests et script de retest adaptés à D-001, non commités)",
       "environment": "Windows 11 ; Node 26 ; npm test ; Chrome sans interface (rendu logiciel SwiftShader) ; serveur local 127.0.0.1:8791, données de test jetables",
       "evidence_digest": "fea856089e0546210ad217492e282498afe66739124c29d36cb8db9b54eda28c",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -2244,6 +2619,8 @@
       "candidate": "lab-league-v3 : cd223fd (tests et script de retest adaptés à D-001, non commités)",
       "environment": "Windows 11 ; Node 26 ; npm test ; Chrome sans interface (rendu logiciel SwiftShader) ; serveur local 127.0.0.1:8791, données de test jetables",
       "evidence_digest": "cd8d2ac824b0664ce00c5fded7a0c049fc99a4569bec539488b4ce89bdf0992a",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -2338,6 +2715,8 @@
       "candidate": "lab-league-v3 : cd223fd + retour à la caméra d'origine (D-001), arbre de travail non commité, 28/09/2026",
       "environment": "Windows 11 ; Node 26 ; npm test ; Chrome sans interface (rendu logiciel SwiftShader) ; serveur local 127.0.0.1:8791, données de test jetables",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -2424,6 +2803,8 @@
       "candidate": "25a2547e27ee7787646149f277f78602f0e74fb1",
       "environment": "Windows ; recette locale ; 28 septembre 2026",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -2485,6 +2866,8 @@
       "candidate": "lab-league-v3 : cd223fd (tests et script de retest adaptés à D-001, non commités)",
       "environment": "Windows 11 ; Node 26 ; npm test ; Chrome sans interface (rendu logiciel SwiftShader) ; serveur local 127.0.0.1:8791, données de test jetables",
       "evidence_digest": "f62e64f3311ac3d560a3d39dd61ce9425a8d566609d97f06a234d8ef75471097",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -2562,6 +2945,8 @@
       "candidate": "lab-league-v3 : cd223fd (tests et script de retest adaptés à D-001, non commités)",
       "environment": "Windows 11 ; Node 26 ; npm test ; Chrome sans interface (rendu logiciel SwiftShader) ; serveur local 127.0.0.1:8791, données de test jetables",
       "evidence_digest": "64f61a0550d6ad934353634a5e031f1c252613671d7411610c0830b9d8114dfe",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -2642,6 +3027,8 @@
       "candidate": "lab-league-v3 : cd223fd (tests et script de retest adaptés à D-001, non commités)",
       "environment": "Windows 11 ; Node 26 ; npm test ; Chrome sans interface (rendu logiciel SwiftShader) ; serveur local 127.0.0.1:8791, données de test jetables",
       "evidence_digest": "d1669a642f19d160ab8443d6de484c5ddf6167cd35351a4d393ecad7e2614e29",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -2742,6 +3129,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -2797,6 +3186,8 @@
       "candidate": "25a2547e27ee7787646149f277f78602f0e74fb1",
       "environment": "Windows ; Edge extension et navigateur intégré ; production locale 127.0.0.1:8787",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -2839,24 +3230,26 @@
       "id": "start",
       "path": "START.html",
       "title": "Start here",
-      "summary": "Minimal Codex entry point; selective context and language defaults.",
+      "summary": "Minimal agent entry point: the next action, selective context and language defaults.",
       "tags": [
         "bootstrap",
         "start",
-        "codex",
+        "agent",
         "instructions",
+        "next",
+        "loop",
         "language",
         "langue",
         "démarrage"
       ],
       "kind": "entry",
       "status": "active",
-      "sha256": "f819810589746cf0b53dc79682ee96b315665496116d05c67360482e92a9a2fc",
-      "chars": 893,
-      "size": 1784,
-      "mtime_ns": 1791835958702083400,
+      "sha256": "c341f173fb5668cfb975b7bad2d075c270bcb6768c0918c168cce7f41a3e5aff",
+      "chars": 940,
+      "size": 1918,
+      "mtime_ns": 1794074085963505100,
       "revision": 1,
-      "owner": "CTO",
+      "owner": "Orchestrator",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -2870,13 +3263,16 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
-      "body_digest": "e538e1cb400b61e47b32f22305ae1bcacac605aa492ae412a6db3a44a0ff477a",
+      "body_digest": "1223e2b193ae4f1d023f2fbb5b963a6bc320faf7a50f3f9572da44260531a915",
       "has_placeholder": false,
       "links": [
         "assets/method.css",
         "index.html",
+        "docs/governance.html#governance",
         "docs/core.html#core",
         "project.json",
         "docs/profile.html#profile",
@@ -2889,8 +3285,8 @@
     {
       "id": "tpl-acceptance",
       "path": "templates/acceptance.html",
-      "title": "Manual acceptance template",
-      "summary": "User checks with actual tester and observed result.",
+      "title": "Human acceptance sheet",
+      "summary": "Only what an agent cannot observe: optional for the PO, never blocking the loop.",
       "tags": [
         "template",
         "acceptance",
@@ -2903,12 +3299,12 @@
       ],
       "kind": "template",
       "status": "draft",
-      "sha256": "9366679fb5fe3fe18b81f773601e0bcd6d7eb96037095484f47e7edb696ff032",
-      "chars": 1080,
-      "size": 2064,
-      "mtime_ns": 1791835959489327200,
+      "sha256": "ca3816f6a09b5880bcb7be4f4a08689c0b26f4e9c8fb89130349e08963d7e4c4",
+      "chars": 1218,
+      "size": 2229,
+      "mtime_ns": 1794074086067937200,
       "revision": 1,
-      "owner": "Codex",
+      "owner": "Implementer",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -2922,6 +3318,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -2929,7 +3327,7 @@
         }
       ],
       "evidence": [],
-      "body_digest": "b49f31e7921ee5c7d4941817d25dc2920dd43b7ea10ea1efed52a47575b47299",
+      "body_digest": "fc11fb23124d7e67754230c0afa07152aebd065ea2cc04526910d0aa43ee55b1",
       "has_placeholder": true,
       "links": [
         "../assets/method.css",
@@ -2938,6 +3336,56 @@
       ],
       "anchors": [
         "tpl-acceptance"
+      ]
+    },
+    {
+      "id": "tpl-audit",
+      "path": "templates/audit.html",
+      "title": "Cycle audit report",
+      "summary": "One report per cycle: what was reviewed, fixed and carried, bound to one candidate.",
+      "tags": [
+        "template",
+        "audit",
+        "au",
+        "review",
+        "code",
+        "quality",
+        "gate",
+        "regression"
+      ],
+      "kind": "template",
+      "status": "draft",
+      "sha256": "1cc31ddb9f7bebb03303d5f9d8d8a16c192e74a7c6ca23fb3e572f4bfb745b96",
+      "chars": 831,
+      "size": 1829,
+      "mtime_ns": 1794074085939429400,
+      "revision": 1,
+      "owner": "Auditor",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "TO_CONFIGURE",
+      "environment": "",
+      "evidence_digest": "",
+      "verdict": "TO_CONFIGURE",
+      "vision_sha": "",
+      "criteria": [],
+      "evidence": [],
+      "body_digest": "285a6e8fcda27adcd42ca69b0663edd9498de02af6ed95b9789fbc89c9fdb873",
+      "has_placeholder": true,
+      "links": [
+        "../assets/method.css",
+        "../index.html"
+      ],
+      "anchors": [
+        "tpl-audit"
       ]
     },
     {
@@ -2955,12 +3403,12 @@
       ],
       "kind": "template",
       "status": "draft",
-      "sha256": "8428c3d0c825ac542496d73f6ab9f5747cd233239fe26f3d080d17d8b2e1ca1f",
-      "chars": 1158,
-      "size": 2137,
-      "mtime_ns": 1791835959494325400,
+      "sha256": "7a52dca34fa1e97e60110ff43ee6bf36072cb47e6b6bf46acfef4ea9ba043ad1",
+      "chars": 1156,
+      "size": 2141,
+      "mtime_ns": 1794074086072935300,
       "revision": 1,
-      "owner": "Codex",
+      "owner": "Implementer",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -2974,6 +3422,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -2981,7 +3431,7 @@
         }
       ],
       "evidence": [],
-      "body_digest": "fb543bc585284d1d1b8ab8e07a7b10548f2f2ac0e450e5775ae7e1515d90296e",
+      "body_digest": "04896198c3e0cb2af884794d5eba161c97be275d7ec220d9262b8172ba37d4cb",
       "has_placeholder": true,
       "links": [
         "../assets/method.css",
@@ -2990,6 +3440,57 @@
       ],
       "anchors": [
         "tpl-authorization"
+      ]
+    },
+    {
+      "id": "tpl-betatest",
+      "path": "templates/betatest.html",
+      "title": "Rapport de beta-test",
+      "summary": "Verdict d'un agent qui utilise le produit comme une vraie personne, jugé par rapport à Vision.md.",
+      "tags": [
+        "template",
+        "betatest",
+        "bt",
+        "recette",
+        "uat",
+        "testeur",
+        "vision",
+        "human",
+        "mode"
+      ],
+      "kind": "template",
+      "status": "draft",
+      "sha256": "8470347d5788c825b410e1c25352e02737bca19d5004c8aef2d0211227023398",
+      "chars": 1679,
+      "size": 2946,
+      "mtime_ns": 1794074085943442200,
+      "revision": 1,
+      "owner": "Beta tester",
+      "reviewed": "",
+      "review_by": "",
+      "review_trigger": "",
+      "review_digest": "",
+      "requires": [],
+      "supersedes": [],
+      "components": [],
+      "applies_to": [],
+      "paths": [],
+      "watch": [],
+      "candidate": "TO_CONFIGURE",
+      "environment": "",
+      "evidence_digest": "",
+      "verdict": "TO_CONFIGURE",
+      "vision_sha": "TO_CONFIGURE",
+      "criteria": [],
+      "evidence": [],
+      "body_digest": "84f481fb21866c01bb94bc0154e0d5eced60963facb0388c6f4f531461196453",
+      "has_placeholder": true,
+      "links": [
+        "../assets/method.css",
+        "../index.html"
+      ],
+      "anchors": [
+        "tpl-betatest"
       ]
     },
     {
@@ -3007,12 +3508,12 @@
       ],
       "kind": "template",
       "status": "draft",
-      "sha256": "b9bef0ad462e66c1a6e358dc1d0765542a45648d7e8d72406692431b65cc5de9",
+      "sha256": "d9b993022d0300f4fa18bc65587bf0df04da7ff28cbf58ca7c0966785ba661ed",
       "chars": 580,
-      "size": 1386,
-      "mtime_ns": 1791835959500467400,
+      "size": 1392,
+      "mtime_ns": 1794074086079022000,
       "revision": 1,
-      "owner": "Codex",
+      "owner": "Implementer",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -3026,6 +3527,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [],
       "evidence": [],
       "body_digest": "62a9f02d7f39635e6a2d72b006dfada60fd1c2d1e22a771cb031d16bcfc4e84d",
@@ -3052,12 +3555,12 @@
       ],
       "kind": "template",
       "status": "draft",
-      "sha256": "17c5242201ceeaef23c4ee1ff9979508b8f8322f54cc6f76029b947ec5c841d6",
-      "chars": 948,
-      "size": 1903,
-      "mtime_ns": 1791835959506380600,
+      "sha256": "60dd1ccd09dce50518a3ec79c3cce942ed857195d4a9f460d97456529a186090",
+      "chars": 946,
+      "size": 1907,
+      "mtime_ns": 1794074086085020100,
       "revision": 1,
-      "owner": "Codex",
+      "owner": "Implementer",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -3071,6 +3574,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -3078,7 +3583,7 @@
         }
       ],
       "evidence": [],
-      "body_digest": "f96e622f4d518bef3bc9c69d955b55e9a9b128a39c7ae07e9d4526a72534b151",
+      "body_digest": "5f8c388db554c22473da3bdc74e6f3def1d4682ba3117091f3b0a361f0e62fa7",
       "has_placeholder": true,
       "links": [
         "../assets/method.css",
@@ -3093,7 +3598,7 @@
       "id": "tpl-finding",
       "path": "templates/finding.html",
       "title": "Feedback or audit finding",
-      "summary": "Distinct manual-feedback and code-audit provenance.",
+      "summary": "Own evidence trail for security, data loss or a severe defect; other items go to the backlog.",
       "tags": [
         "template",
         "finding",
@@ -3108,12 +3613,12 @@
       ],
       "kind": "template",
       "status": "draft",
-      "sha256": "aa582bee7a5256f0e856f7d73c9ee10485b71aef0b8ab4f0762fde7ea32fc4da",
-      "chars": 1009,
-      "size": 1985,
-      "mtime_ns": 1791835959511389100,
+      "sha256": "a20e4ae6ad71a20100939918650d32cff93945f0d0f2cbeaadccabd210b4a490",
+      "chars": 1102,
+      "size": 2126,
+      "mtime_ns": 1794074086091019000,
       "revision": 1,
-      "owner": "Codex",
+      "owner": "Implementer",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -3127,6 +3632,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -3134,7 +3641,7 @@
         }
       ],
       "evidence": [],
-      "body_digest": "376892a8aa34028ca7f0e7a7ec12fc5759eb59f45aa4a60e760b7dcbd93e08e9",
+      "body_digest": "fcb8ace6d3645ef9212e69f6c99a6c5d3e1cf224ccf01397c3bec8d4c083678e",
       "has_placeholder": true,
       "links": [
         "../assets/method.css",
@@ -3160,12 +3667,12 @@
       ],
       "kind": "template",
       "status": "draft",
-      "sha256": "4729812d668f1c056f242518ad904fd94c9004137db2722bae8e0a0213232ca3",
-      "chars": 980,
-      "size": 1959,
-      "mtime_ns": 1791835959516412600,
+      "sha256": "828afaa14a1f82629fe7aeb00689f6376b21b8a23b286b03b8250a8dcda185c0",
+      "chars": 978,
+      "size": 1963,
+      "mtime_ns": 1794074086098021600,
       "revision": 1,
-      "owner": "Codex",
+      "owner": "Implementer",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -3179,6 +3686,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -3186,7 +3695,7 @@
         }
       ],
       "evidence": [],
-      "body_digest": "fe1cbb00c3cfbaed657e9d746bae3084064af9045facfdbfae5e0767e2ef9ae4",
+      "body_digest": "fe5d98ef4ee57475d4c1484af26c69a79859941e3a75f6a60ea3c2e24ce95582",
       "has_placeholder": true,
       "links": [
         "../assets/method.css",
@@ -3213,12 +3722,12 @@
       ],
       "kind": "template",
       "status": "draft",
-      "sha256": "7147fe3bca9884ca0ebd2d1ce7182911489a6d836518da277410bf10ed735a94",
-      "chars": 1141,
-      "size": 2128,
-      "mtime_ns": 1791835959520922000,
+      "sha256": "33915c353c856615da77bff9569d2e386c340a53fd818428ead0ee418fb43754",
+      "chars": 1139,
+      "size": 2132,
+      "mtime_ns": 1794074086104021700,
       "revision": 1,
-      "owner": "Codex",
+      "owner": "Implementer",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
@@ -3232,6 +3741,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -3239,7 +3750,7 @@
         }
       ],
       "evidence": [],
-      "body_digest": "8b2f1ad5f5f69e092dc937f1d2be7aadbbc4f4ab31a01d40d5dbc2462ddedf08",
+      "body_digest": "d688159975a8315a51b9b172618ac5a1a5c4b5a59f4bdd451f18304fe614586b",
       "has_placeholder": true,
       "links": [
         "../assets/method.css",
@@ -3266,25 +3777,29 @@
       ],
       "kind": "template",
       "status": "draft",
-      "sha256": "af52eb306b1b17cb4537af08b8fdd8e08e8f6873daa68c123fc2164e5b9028e3",
-      "chars": 1615,
-      "size": 2642,
-      "mtime_ns": 1791835959528332200,
+      "sha256": "e565374572e5bf88bea2b5f7d8265046f96b01d2ed5a1f57ff49ced0f64232ea",
+      "chars": 1717,
+      "size": 2781,
+      "mtime_ns": 1794074086108510400,
       "revision": 1,
-      "owner": "Codex",
+      "owner": "Implementer",
       "reviewed": "",
       "review_by": "",
       "review_trigger": "",
       "review_digest": "",
       "requires": [],
       "supersedes": [],
-      "components": [],
+      "components": [
+        "TO_CONFIGURE"
+      ],
       "applies_to": [],
       "paths": [],
       "watch": [],
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -3292,7 +3807,7 @@
         }
       ],
       "evidence": [],
-      "body_digest": "e25c4bf042ce81935995b48eb345d6489c68a77f22a5390695ad1da38fe2430d",
+      "body_digest": "d31d046c6e0e5d9f14d14da10183a37e663df19a1d5530e13bdff0b3ae9adea2",
       "has_placeholder": true,
       "links": [
         "../assets/method.css",
@@ -3344,6 +3859,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -3445,6 +3962,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -3549,6 +4068,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -3647,6 +4168,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -3742,6 +4265,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -3829,6 +4354,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -3913,6 +4440,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -3997,6 +4526,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -4092,6 +4623,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -4163,6 +4696,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -4245,6 +4780,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -4314,6 +4851,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -4385,6 +4924,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -4469,6 +5010,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -4552,6 +5095,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -4637,6 +5182,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -4724,6 +5271,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -4811,6 +5360,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -4911,6 +5462,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -4998,6 +5551,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -5099,6 +5654,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -5201,6 +5758,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -5304,6 +5863,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -5390,6 +5951,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -5478,6 +6041,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -5565,6 +6130,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -5652,6 +6219,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -5738,6 +6307,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -5824,6 +6395,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -5910,6 +6483,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -6012,6 +6587,8 @@
       "candidate": "lab-league-v3 : cd223fd + retour à la caméra d'origine (D-001), arbre de travail non commité, 28/09/2026",
       "environment": "Windows 11 ; Node 26 ; npm test ; Chrome sans interface (rendu logiciel SwiftShader) ; serveur local 127.0.0.1:8791, données de test jetables",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -6134,6 +6711,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -6276,6 +6855,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -6408,6 +6989,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -6542,6 +7125,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -6694,6 +7279,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -6811,6 +7398,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -6946,6 +7535,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -7065,6 +7656,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -7199,6 +7792,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -7289,6 +7884,8 @@
       "candidate": "sprint-8 : 2ee265a (fusion du lot audio, tête de lot ba40df7, server/index.js résolu par le fichier préparé), 20/10/2026",
       "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (WebAudio réel, sans sortie audio) ; serveur de test jetable 127.0.0.1:8794 ; 127.0.0.1:8791 après fusion",
       "evidence_digest": "7bc6fa194f9ca6bfd0fdab0cb64bf06e3414c6b6140aef8a6ae558d5500cec6c",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -7406,6 +8003,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -7477,6 +8076,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -7566,6 +8167,8 @@
       "candidate": "sprint-8 : 4959012 (fusion du lot ui, tête de lot e8a0a58) ; vérifié en tête 0674eda (smokes intégrés), 27/10/2026",
       "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (émulation tactile à 768 et 390 px) ; serveur de test jetable 127.0.0.1:8793 (lot) ; 127.0.0.1:8791 après fusion (smokes intégrés) ; ni vrai GPU, ni Safari, ni appareil réel",
       "evidence_digest": "de7d4e69491a60e0e93039338f9245c1faf910fc015556018d27218198e96a05",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -7699,6 +8302,8 @@
       "candidate": "sprint-8 : 4959012 (fusion du lot ui, tête de lot e8a0a58) ; vérifié en tête 0674eda (smokes intégrés), 27/10/2026",
       "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (émulation tactile à 768 et 390 px) ; serveur de test jetable 127.0.0.1:8793 (lot) ; 127.0.0.1:8791 après fusion (smokes intégrés) ; ni vrai GPU, ni Safari, ni appareil réel",
       "evidence_digest": "de58932f10f0fd2debe361235e26b66d94c3da4043306fd57f0369a6168f11fb",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -7816,6 +8421,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -7892,6 +8499,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -7968,6 +8577,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -8054,6 +8665,8 @@
       "candidate": "sprint-8 : 4959012 (fusion du lot ui, tête de lot e8a0a58) ; vérifié en tête 0674eda (smokes intégrés), 27/10/2026",
       "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (émulation tactile à 768 et 390 px) ; serveur de test jetable 127.0.0.1:8793 (lot) ; 127.0.0.1:8791 après fusion (smokes intégrés) ; ni vrai GPU, ni Safari, ni appareil réel",
       "evidence_digest": "f8cb462bc8813f73a4de1d902943b94e32d63bd57f1fc8002e10b325df05e1b7",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -8167,6 +8780,8 @@
       "candidate": "sprint-8 : b280792 (fusion du lot integ, tête de lot 3bed989 ; situations en f8afac9, menu clavier et manette en 2f285fb) ; vérifié en tête 0674eda (smokes intégrés), 27/10/2026",
       "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader, vraies touches clavier, manette émulée (API Gamepad) ; serveur de test jetable 127.0.0.1:8792 (lot) ; 127.0.0.1:8791 après fusion (smokes intégrés)",
       "evidence_digest": "b19cc3b9cb57ff0c4dd930a8c53be1ab31f39d6fb191c907e53427e651a05218",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -8274,6 +8889,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -8357,6 +8974,8 @@
       "candidate": "sprint-8 : 4959012 (fusion du lot ui, tête de lot e8a0a58) ; vérifié en tête 0674eda (smokes intégrés), 27/10/2026",
       "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (émulation tactile à 768 et 390 px) ; serveur de test jetable 127.0.0.1:8793 (lot) ; 127.0.0.1:8791 après fusion (smokes intégrés) ; ni vrai GPU, ni Safari, ni appareil réel",
       "evidence_digest": "53524b17d66c8135c51eaf47dfca6d99ea79af878c08298ba452c691441d155c",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -8465,6 +9084,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -8547,6 +9168,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -8664,6 +9287,8 @@
       "candidate": "sprint-8 : de28398 (fusion du lot engine, tête de lot 9fbe062) ; vérifié en tête 2ee265a, 20/10/2026",
       "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader ; serveur de test jetable 127.0.0.1:8792 (lot), 127.0.0.1:8791 (après fusion)",
       "evidence_digest": "f927762b1b908dd6c0328a2b4cbae6ffa55b056db5dd9e0cc52c26084643ac86",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -8885,6 +9510,8 @@
       "candidate": "sprint-8 : de28398 (fusion du lot engine, tête de lot 9fbe062) ; vérifié en tête 2ee265a, 20/10/2026",
       "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader ; serveur de test jetable 127.0.0.1:8792 (lot), 127.0.0.1:8791 (après fusion)",
       "evidence_digest": "f4d210be878c6908908c3d7a5d578b8a3cf0bddd3c85d8b30235de2ae7d3eabf",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -9099,6 +9726,8 @@
       "candidate": "sprint-8 : dc14875 (fusion du lot render, tête de lot 89321e7) ; vérifié en tête 2ee265a, 20/10/2026",
       "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader ; serveur de test jetable 127.0.0.1:8793 avec build de référence 3a7ff54 en /base/ ; GPU réel Intel Iris Xe (ANGLE Direct3D11) pour render-gpu-ab ; 127.0.0.1:8791 après fusion",
       "evidence_digest": "336710a55093c029c29accd4249ed4686fb974074c68e7921657ebc357a389bb",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -9326,6 +9955,8 @@
       "candidate": "sprint-8 : 2ee265a (fusion du lot audio, tête de lot ba40df7, server/index.js résolu par le fichier préparé), 20/10/2026",
       "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (WebAudio réel, sans sortie audio) ; serveur de test jetable 127.0.0.1:8794 ; 127.0.0.1:8791 après fusion",
       "evidence_digest": "2797dfdad0c6b1dbe4cd0931e37a4cdd5e0bde62fbe84bf6b9f4b135f3801feb",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -9504,6 +10135,8 @@
       "candidate": "sprint-8 : 2ee265a (fusion du lot audio, tête de lot ba40df7, server/index.js résolu par le fichier préparé), 20/10/2026",
       "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (WebAudio réel, sans sortie audio) ; serveur de test jetable 127.0.0.1:8794 ; 127.0.0.1:8791 après fusion",
       "evidence_digest": "5ce44e9012a97e2c49f06e76151f3ceaf8aaaaa6fc10913bfaf81eb9da89b44d",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -9635,6 +10268,8 @@
       "candidate": "sprint-8 : 6325b4c (fusion du lot controls, tête de lot 8649d07) ; vérifié en tête 2ee265a, 20/10/2026",
       "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (environ 0,5 i/s) avec manette factice et verrouillage du pointeur simulé ; serveur de test jetable 127.0.0.1:8795 ; 127.0.0.1:8791 après fusion",
       "evidence_digest": "844ccdaef454c90bc1ad8657c72364175467416aad436662d3344ca89e92e8ee",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -9821,6 +10456,8 @@
       "candidate": "sprint-8 : bc893c4 (fusion du lot brand, tête de lot 5455da9) ; vérifié en tête 2ee265a, 20/10/2026",
       "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader ; serveur de test jetable 127.0.0.1:8796 ; 127.0.0.1:8791 après fusion",
       "evidence_digest": "cb6af8ccb7a7cbe8640580881500f464e4ba1d1bfa68ed7083327a0ac8b3564e",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -10021,6 +10658,8 @@
       "candidate": "sprint-8 : 4959012 (fusion du lot ui, tête de lot e8a0a58) ; vérifié en tête 0674eda (smokes intégrés), 27/10/2026",
       "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader (émulation tactile à 768 et 390 px) ; serveur de test jetable 127.0.0.1:8793 (lot) ; 127.0.0.1:8791 après fusion (smokes intégrés) ; ni vrai GPU, ni Safari, ni appareil réel",
       "evidence_digest": "69c436ffc626981021b91285a4586d61b510f6d73b922b2e02d53659a41a57d6",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -10217,6 +10856,8 @@
       "candidate": "",
       "environment": "",
       "evidence_digest": "",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",
@@ -10354,6 +10995,8 @@
       "candidate": "sprint-8 : ce2cb1e (fusion du lot platform, tête de lot 8a616b5 ; porte ci-local passée sur 83aaa86) ; vérifié en tête 0674eda (smokes intégrés), 27/10/2026",
       "environment": "Windows 11, Node 26 (v26.7.0), Intel Core i5-1135G7 ; npm test (node:test) ; Chrome sans interface, rendu logiciel SwiftShader ; serveur de test jetable 127.0.0.1:8794 (lot) ; 127.0.0.1:8791 après fusion (smokes intégrés) ; ni Nginx, PM2, systemd, Docker, TLS réel ni Node 22",
       "evidence_digest": "18779a2bc8ca9885b5209ca5e5981aae52974ea5791248aee25aa9707505b2a9",
+      "verdict": "",
+      "vision_sha": "",
       "criteria": [
         {
           "id": "A1",

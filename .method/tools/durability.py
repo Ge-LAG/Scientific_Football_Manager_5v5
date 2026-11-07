@@ -50,6 +50,8 @@ def metadata(page):
         'candidate': m.get('data-candidate', ''),
         'environment': m.get('data-environment', ''),
         'evidence_digest': m.get('data-evidence-digest', ''),
+        'verdict': m.get('data-verdict', ''),
+        'vision_sha': m.get('data-vision-sha', ''),
         'criteria': page.criteria,
         'evidence': page.evidence,
         'body_digest': sha(page.text.encode('utf-8')),
@@ -198,8 +200,8 @@ def check_structure(entries):
             if not e.get('applies_to') and not e.get('paths'):
                 raise DurabilityError(f'{ident}: constraint needs component or path scope')
         if e['kind'] == 'work' and e['status'] not in {'draft', 'blocked'}:
-            if not e.get('components') and not e.get('watch'):
-                raise DurabilityError(f'{ident}: declare components or watched source scope')
+            if not e.get('components') and not e.get('watch') or 'TO_CONFIGURE' in e.get('components', []):
+                raise DurabilityError(f'{ident}: declare data-components or data-watch on the article')
         if e['kind'] in GATED and e['status'] in CLOSED:
             if e.get('has_placeholder'):
                 raise DurabilityError(f'{ident}: cannot close a record with TO_CONFIGURE fields')

@@ -1,25 +1,34 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>V5 → V6 decisions · METHOD V6</title><link rel="stylesheet" href="../assets/method.css"></head>
-<body><header><a class="brand" href="../index.html">METHOD / V6</a><span>guide · migration</span></header><main>
-<article data-method data-revision="1" data-owner="CTO" id="migration" data-title="V5 → V6 decisions" data-summary="What was retained, replaced or removed, and how to preserve project history." data-tags="migration v5 v6 audit removed json markdown mistral changement" data-kind="guide" data-status="active">
-<p class="eyebrow">guide / migration</p><h1>V5 → V6 decisions</h1>
-<p>The supplied V5 is a generic template, not an initialized software project. Real PROJET state, product acceptance and application checks cannot be migrated from absent files. V5 and earlier archives remain historical sources; V6 is standalone.</p>
-<table><thead><tr><th>V5</th><th>V6 decision</th></tr></thead><tbody>
-<tr><td>METHOD.md + METHOD.json + repeated bootstrap</td><td>Canonical HTML articles + short core. Remove METHOD.json because it duplicates instructions.</td></tr>
-<tr><td>PROJET.json ↔ PROJET.md manual mirror</td><td>Compact project.json + generated HTML view. Details in HTML records; no synchronization loop.</td></tr>
-<tr><td>Full method/state at every start</td><td>Selected core, profile, state, current work; metadata/hashes for follow-up.</td></tr>
-<tr><td>R-01/02/06: repeated session approval</td><td>Scoped durable mandate and actual user request; decisions at the affected action boundary.</td></tr>
-<tr><td>R-04, BP-13–16, Part C: all tests before every build</td><td>Risk-based checks and stack dependency order. Compile as needed; failures block acceptance/promotion.</td></tr>
-<tr><td>R-05, BP-08/17: mirrored rereads</td><td>One state + deterministic generated view checked mechanically.</td></tr>
-<tr><td>R-07/08: evidence and truthful facts</td><td>Retain criteria, code/artifact reference, actual results and explicit unavailable checks.</td></tr>
-<tr><td>BP-09/19: global stop for PO tests/dirty docs</td><td>Block only dependent work; preserve existing changes and checkpoint.</td></tr>
-<tr><td>BP-10/12/18: feedback types/severity</td><td>Retain TD/AC provenance, impact triage and traceable closure in small records.</td></tr>
-<tr><td>Vault-specific architecture/security rules</td><td>Project-specific profile; conditional security/recovery module.</td></tr>
-<tr><td>Mistral safeguard and absent references</td><td>Omit from the Astra method; retain meaningful quality gates without provider-specific ceremony.</td></tr>
-<tr><td>Four generic shell scripts, splitting/eval, default tag</td><td>Remove; use actual stack/CI commands and explicit release policy. The portable tool validates records only.</td></tr>
-<tr><td>PO-only coordination</td><td>Preferred CTO computer-use handoff and direct mode, sharing work state.</td></tr>
-</tbody></table>
-<h2>Existing-project migration</h2>
-<ol><li>Inventory active constraints, decisions, work, audit findings, manual acceptance and authority. Preserve IDs, origin and evidence. Do not copy generic prose for file parity.</li><li>Map active facts to profile, roadmap or one HTML record; keep current pointers in project.json. Preserve source links until reconciled.</li><li>Resolve JSON/Markdown disagreement against code, evidence and owner intent. Mark unresolved facts explicitly.</li><li>Validate references/state; rehearse a fresh task and CTO handoff. Compare missed constraints, acceptance quality and context volume.</li><li>Archive superseded entry points and retire auto-loaded old instructions after accounting for active facts. Do not rewrite historical evidence solely to change format.</li></ol>
-<p>Redundant instruction overhead is removed; judgment and verification remain. Model capability cannot establish that a project's security, correctness or deployment requirements are already satisfied.</p>
-</article></main><footer>METHOD 6.1.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>V6 → V7 decisions · METHOD V7</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V7</a><span>guide · migration</span></header><main>
+<article data-method data-revision="1" data-owner="Orchestrator" id="migration" data-title="V6 → V7 decisions" data-summary="What changed from V6, why, and how to migrate an existing project without losing history." data-tags="migration v6 v7 upgrade changement audit removed ci uat" data-kind="guide" data-status="active">
+<p class="eyebrow">guide / migration</p><h1>V6 → V7 decisions</h1>
+<table><thead><tr><th>V6</th><th>V7 decision</th><th>Why</th></tr></thead><tbody>
+<tr><td>The loop lived in overlapping skills that contradicted each other</td><td>The loop, its steps and gates are in the kit</td><td>One authority; any tool can run it</td></tr>
+<tr><td>PO → CTO → implementer, in the method's default route</td><td>Neutral roles: orchestrator, implementer, auditor, beta tester</td><td>Most projects ran in direct mode; a person or model holds a role</td></tr>
+<tr><td>PO accepts products; open sheets piled up</td><td>The beta tester's verdict accepts the lot; human sheets only for what agents cannot observe, never blocking</td><td>The PO was the bottleneck</td></tr>
+<tr><td>Consult the PO on product tradeoffs</td><td>Decide, record, continue; four boundaries only</td><td>Less waiting</td></tr>
+<tr><td>Push, merge and deploy need a mandate each time</td><td>Three autonomy levels chosen once per project; branch by default</td><td>Depends on the project</td></tr>
+<tr><td>No required product document</td><td>Vision.md: PO foundations, living part fed by agents</td><td>Testers and planners need a reference</td></tr>
+<tr><td>Project CI as the check definition</td><td>Local gate by the auditor; GitHub only for a stated need</td><td>Cost and latency; a clean checkout gives the same proof</td></tr>
+<tr><td>Testing by code; "test-dev" as an optional step</td><td>Mandatory beta-test on every cycle, next to the code layer, by a tester whose model and environment fit the risk</td><td>Code tests do not see the product, and an unsuitable tester would accept too easily</td></tr>
+<tr><td>One record per finding</td><td>One backlog; one audit and one beta report per cycle</td><td>Hundreds of files per project</td></tr>
+<tr><td>Manual fingerprint and copy</td><td><code>close</code> and <code>review</code> bind in one step; <code>new</code> reindexes</td><td>Fewer mechanical steps and errors</td></tr>
+<tr><td>Pause written as prose in next_action</td><td>Loop state with reason and date; <code>next</code> and <code>status</code></td><td>Reliable resumption and status</td></tr></tbody></table>
+<p>Kept: HTML records, selective context, evidence bound to candidates, guarded writes, health, risk-based checks, English method, French for the PO, bilingual software.</p>
+<h2>Migrate an existing V6 project</h2>
+<ol><li>Work on a branch. Keep every record and its ID.</li>
+<li>Replace <code>tools/</code>, <code>assets/</code>, <code>templates/</code>, <code>tests/</code> and <code>START.html</code> in <code>.method/</code>. In <code>docs/</code>, replace exactly these guides: adoption, autonomy, betatest, core, durability, evidence, governance, handoff, language, loop, migration, quality, release, retrieval, security, shared-edits, sources, tester-rules, tracking, vision-guide, workflow. Keep every other file in <code>docs/</code>: profile, roadmap and whatever the project created, such as its own vision.html. Add <code>evidence/gates/logs/</code> to <code>.gitignore</code> and copy <code>.gitattributes</code>.</li>
+<li>Copy <code>testers.json</code> from the kit if the project has none, then run <code>python .method/tools/method.py upgrade</code>. It rewrites project.json and creates backlog.json, cycles.json and gates.json; autonomy stays on branch and unconfirmed. Run <code>reindex</code>, then <code>health</code>. A record linking to a file Git ignores, such as a build output, fails in a clean checkout: replace the link with plain text. Closed records whose required guides changed report <code>evidence-stale</code>: treat the listed records at the next milestone with real re-verification; do not rebind them just to silence the report.</li>
+<li>Declare what a beta test needs with <code>tester require</code>. Ask the PO for the autonomy level and build Vision.md from existing vision or plan documents, including any VISION.md or Vision/ folder already in the project. An existing file is not overwritten; give it the markers from templates/Vision.md. Do not invent acceptance.</li>
+<li>Move open work: active W records stay; roadmap lots and open findings become backlog items with their origin, or stay as records already linked. Do not rewrite closed history.</li>
+<li>Triage open UAT sheets once. A beta tester performs and closes those an agent can observe. Keep the rest in pending_acceptance, non-blocking. Never mark one passed without performing it.</li>
+<li>Move GitHub workflows triggered by push or pull request to manual trigger, unless they meet the test in <a href="quality.html#quality">quality</a>. Declare the same commands in gates.json. Keep deployment workflows.</li>
+<li>Retire instructions that conflict with V7 in CLAUDE.md, AGENTS.md and loop skills. Then <code>validate --project-ready</code> and <code>loop start</code>.</li></ol>
+<p>7.0.1 adds one rule: agents never wait on a dialog and write their files themselves.</p>
+<p>7.1.0 comes from the first real pilot, on Joke-Fest. It adds <code>deploy</code>, so that what goes online is checked and shown on the status page, and separates a one-time green light from a standing level. It counts downgraded defects against stability, refuses to report the objective as reached when the tester lacked means or a rating, requires roadmap lots to cite Vision.md and each cycle to write its own reports, adds <code>backlog fix</code>, <code>rebind</code> and <code>po</code>, keeps next_action current and records the tester's limits. <code>tester accept</code> and <code>autonomy set</code> above branch now require <code>--question</code>.</p>
+<p>7.1.1 stops parallel lots from taking the same record id: <code>new KIND auto</code> takes the next free one across worktrees and unmerged branches, and an explicit id held elsewhere is refused.</p>
+<p>A V6 work record closed under V7 needs structured evidence: a <code>data-evidence-for</code> paragraph per criterion, naming the commit, then <code>close</code>. See <a href="evidence.html#evidence">evidence</a>. Closed history stays as it is.</p>
+<p>Between V7.x versions, replace the same files and run <code>upgrade</code> again: it aligns method_version with the tool. A project whose method_version differs from the VERSION constant in tools/method.py is half-migrated.</p>
+<p>Migrate when a project next becomes active. Nothing forces a project to move; V6 copies keep working with their own tools.</p>
+</article></main><footer>METHOD 7.1.1 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

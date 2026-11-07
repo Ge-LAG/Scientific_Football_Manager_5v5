@@ -1,14 +1,26 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Track a large project · METHOD V6</title><link rel="stylesheet" href="../assets/method.css"></head>
-<body><header><a class="brand" href="../index.html">METHOD / V6</a><span>guide · tracking</span></header><main>
-<article data-method data-revision="1" data-owner="CTO" id="tracking" data-title="Track a large project" data-summary="Roadmap, independent work, typed findings and compact active state." data-tags="tracking roadmap portfolio plan backlog audit test dev feedback acceptance suivi projet" data-kind="guide" data-status="active">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Track a large project · METHOD V7</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V7</a><span>guide · tracking</span></header><main>
+<article data-method data-revision="1" data-owner="Orchestrator" id="tracking" data-title="Track a large project" data-summary="One backlog for bugs, UI problems, ideas, debt and roadmap lots; compact reports and useful measures." data-tags="tracking roadmap portfolio plan backlog audit test dev feedback acceptance suivi projet severity linear" data-kind="guide" data-status="active">
 <p class="eyebrow">guide / tracking</p><h1>Track a large project</h1>
-<p>Roadmap owns outcomes, milestones and dependencies. Work records own executable lots and evidence. project.json owns only current focus, next action and pointers to blockers, pending acceptance and external authority. Do not put session history or the whole backlog there.</p>
-<p>Stable IDs: W-042 work, D-012 decision, TD-007 manual feedback, AC-009 code audit, REL-003 release, AUTH-002 authority. One record per independent item. Findings contain origin, impact/priority, reproduction/location, owner, linked work and status. Preserve TD/AC provenance even if one correction addresses both.</p>
-<p>Severity defaults: critical = loss/corruption, exploitable flaw or blocked essential service; high = critical path failure with workaround; medium = material inconvenience; low = cosmetic/minor. Infer from impact. Routine triage needs no repeated PO approval; consult when priority changes product scope/mandate.</p>
-<p>“Retour test dev” means collect/consolidate by default. Record TD items and return a French summary; implement if corrections are also requested or covered by the standing mandate. An explicit collection-only instruction remains collection-only.</p>
-<p>Manual <a href="../templates/acceptance.html#tpl-acceptance">acceptance</a> records steps, expected result, build/environment, tester and actual outcome. Link under pending_acceptance. A waiting PO test blocks only dependent work/release. Agent-run tests never impersonate PO sign-off.</p>
-<p>At milestones, use a guarded replacement to mark reconciled closed history archived; retain files and stable IDs. Search excludes archives by default. Split large roadmaps by domain. Keep hot state to current pointers and use search when needed. Code and CI remain authoritative for implementation and logs.</p>
-<p>Useful measures: milestone acceptance, blocked dependencies, escaped defects, recovery time and delivery lead time. Judge context reduction alongside acceptance quality/rework; fewer tokens help when the outcome stays correct.</p>
-<p>At milestones, the CTO handles exceptions from <a href="durability.html#durability">health</a>: stale decisions, evidence, dependencies and growth. No unchanged full-manual reread is required.</p>
-</article></main><footer>METHOD 6.1.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>
+<p>backlog.json is the single list of everything that could be done next: bugs, UI problems, ideas, debt and roadmap lots. Vision.md owns the product intent, roadmap owns outcomes and milestones, work records own lots and evidence, cycles.json owns history, and project.json holds only pointers and loop state. Write the backlog through the CLI; it keeps the ranking and duplicates under control.</p>
+<table><thead><tr><th>Prefix</th><th>Record</th><th>When</th></tr></thead><tbody>
+<tr><td>B-012</td><td>Backlog item in backlog.json</td><td>Every bug, UI problem, idea, debt item, roadmap lot</td></tr>
+<tr><td>W-042</td><td>Work record</td><td>A framed lot</td></tr>
+<tr><td>AU-007 / BT-007</td><td>Audit / beta-test report</td><td>One of each per cycle, several testers allowed</td></tr>
+<tr><td>D-012</td><td>Decision</td><td>A lasting tradeoff</td></tr>
+<tr><td>AC-009 / TD-007</td><td>Finding</td><td>Only for security, data loss, or a defect needing its own evidence trail</td></tr>
+<tr><td>UAT-009</td><td>Human acceptance sheet</td><td>Only what an agent cannot observe</td></tr>
+<tr><td>REL-003 / AUTH-002 / INC-001</td><td>Release / authorization / incident</td><td>As applicable</td></tr></tbody></table>
+<p>Register roadmap lots as items of type roadmap at the first plan step: the loop's objective is reached when they are all done. An item carries its origin (BT-ID, AU-ID, W-ID, PO or roadmap), severity, effort (S, M, L), impact (1 to 5), vision section for ideas, and the work that took it. Keep provenance even when one lot fixes several items.</p>
+<p>Severity: critical = loss/corruption, exploitable flaw or blocked essential service; high = critical path failure with a workaround; medium = material inconvenience; low = cosmetic or minor. Infer it from impact. Triage needs no approval.</p>
+<p>PO feedback in Retours-PO.md becomes items with origin PO, planned first, and never rejected by an agent. <code>--po-said</code> records that the PO withdrew a request. Items that cannot progress take status blocked with a reason. Items become planned only through <code>backlog plan</code> and done only when their cycle is integrated, at the reflect step; a carried cycle returns them to open. An obsolete item is rejected with a reason. Severe defects that agents reject or downgrade are listed on the status page, so the PO can see what was set aside. A downgraded defect still counts against stability, for the cycle where it was found.</p>
+<h2>What waits for the PO</h2>
+<p><code>po add --text "…"</code> lists on the status page anything only the PO can do: secrets to enter, campaigns to rate, a phone test, a merge. <code>po done PO-1</code> removes it. If it is not listed, the page tells the PO that nothing is waiting, so list it. The loop rewrites next_action at each step, so do not store instructions there.</p>
+<h2>Linear or another tracker</h2>
+<p>backlog.json stays authoritative. A tracker is an optional mirror for the PO: <code>backlog update B-012 --external-ref G-619</code> keeps the link. Never maintain the two by hand in both directions, and never let an unavailable connector stop the loop.</p>
+<h2>Keep it light</h2>
+<p>At milestones, archive reconciled closed history with a guarded replacement; files and IDs stay. Search excludes archives by default. Split large roadmaps by domain. Close rejected ideas with a reason, so they are not proposed again.</p>
+<p>Useful measures in cycles.json: items done, severe finds, defects escaped to beta-test, ideas added, integration. Judge speed alongside defects that escape, not alone.</p>
+<p>At milestones, the orchestrator handles exceptions from <a href="durability.html#durability">health</a>: stale decisions, evidence, dependencies and growth. No unchanged full-manual reread is required.</p>
+</article></main><footer>METHOD 7.1.1 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

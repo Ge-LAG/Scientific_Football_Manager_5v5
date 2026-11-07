@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Vision.md · METHOD V7</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V7</a><span>guide · vision-guide</span></header><main>
+<article data-method data-revision="1" data-owner="Orchestrator" id="vision-guide" data-title="Vision.md" data-summary="The detailed, non-technical description of the product: built by the PO at the start, then enriched by agents." data-tags="vision produit product po foundations fondations living vivante drift journal non technical" data-kind="guide" data-status="active">
+<p class="eyebrow">guide / vision-guide</p><h1>Vision.md</h1>
+<p>Every project has one Vision.md at the repository root, in French, in plain product language. It is the most important human contribution: the richer it is, the less the loop needs the PO. Beta testers judge against it, planners choose from it, and new ideas must cite it. No code, architecture or tool names: a non-technical person must be able to read it and say "yes, that is it".</p>
+<table><thead><tr><th>Part</th><th>Contains</th><th>Who may change it</th></tr></thead><tbody>
+<tr><td>A · Foundations</td><td>Promise, audience, non-negotiables, what the product will never be, observable success results, what only a human can judge.</td><td>The PO only. The tool detects any other change and blocks the loop until the PO confirms.</td></tr>
+<tr><td>B · Living vision</td><td>Detailed journeys, features by benefit, experience and tone, retained directions.</td><td>The orchestrator at the reflect step, and the PO at any time. Always traced in the journal.</td></tr>
+</tbody></table>
+<h2>Build it with the PO at the start</h2>
+<ol><li><code>vision init</code> creates Vision.md and Retours-PO.md without overwriting anything.</li>
+<li>Read the material the PO provides. For an existing product, use the product itself and draft what you observe, marked as a proposal.</li>
+<li>Interview the PO in French, one topic at a time, about real situations rather than features. Ask what would make someone give up. Ask for concrete examples.</li>
+<li>Write the journeys as stories from the user's point of view, including what happens when things go wrong. Make each success result observable by someone using the product.</li>
+<li>Have the PO read it. Correct until the PO recognizes the product. Then record the acceptance in the PO's words:</li></ol>
+<pre><code>python .method/tools/method.py vision accept --by "Guillaume" --quote "exact words"</code></pre>
+<p>When the PO has said little, ask; if there is no answer, write only what was said and mark each of your assumptions as "Hypothèse" for the PO to confirm or correct. Do not present an invented audience or result as the PO's. Do not accept on the PO's behalf. This is the one moment the loop cannot replace; do not shorten it to save time.</p>
+<h2>Keep it alive</h2>
+<p>At each reflect step, the orchestrator folds what the cycle taught into Part B: journeys now precise, features adopted, tone confirmed, gaps the beta tester noticed. The tester proposes; the orchestrator writes. Then:</p>
+<pre><code>python .method/tools/method.py vision record --source BT-007 --note "Parcours d'import précisé après test"</code></pre>
+<ul><li><strong>Frozen during a cycle.</strong> The digest is fixed at the plan step and recording is refused until reflect. A tester cannot move the target it is judging.</li>
+<li><strong>Never lower the bar to match the product.</strong> A gap between product and vision goes to the backlog. Reducing an expectation is allowed only in Part B, with a note starting "Réduction :" and the reason; it appears on the status page.</li>
+<li><strong>Foundations win.</strong> An idea that would contradict Part A goes to the backlog with <code>--changes-vision</code>. It waits for the PO, blocks nothing and is never built before the PO agrees.</li>
+<li><strong>Drift review every 3 cycles.</strong> A fresh agent with no cycle history compares Parts A and B and the product, and reports whether the product is still the one the PO described. Its findings enter the backlog, and any drift goes on the status page.</li></ul>
+<p>When the PO edits Part B directly, record it with <code>--source PO</code>. When the PO edits Part A, run <code>vision accept</code> with the PO's words. The journal is written by the tool and stays visible on the status page, so the PO can see at a glance what the agents added since the last visit.</p>
+</article></main><footer>METHOD 7.1.1 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""METHOD V6: offline HTML retrieval and deterministic views; Python 3.10+, stdlib only."""
+"""METHOD V7: offline retrieval, deterministic views and the autonomous loop; Python 3.10+, stdlib only."""
 from __future__ import annotations
 import argparse
+from datetime import date
 import os
 from types import SimpleNamespace
 import hashlib
@@ -11,14 +12,18 @@ import json
 from pathlib import Path
 import re
 import sys
+import time
 import unicodedata
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import durability as d
+import loop as lp
 from storage import workspace_lock, atomic_write
-VERSION = '6.1.0'
+VERSION = '7.1.1'
+AUTO_PREFIX = {'work': 'W', 'audit': 'AU', 'betatest': 'BT', 'acceptance': 'UAT', 'authorization': 'AUTH',
+               'constraint': 'C', 'decision': 'D', 'incident': 'INC', 'release': 'REL'}
 VOID = set('area base br col embed hr img input link meta param source track wbr'.split())
 BLOCK = set('article section h1 h2 h3 h4 p li ul ol dl dt dd pre table tr div blockquote'.split())
 STATES = {'draft', 'ready', 'active', 'blocked', 'review', 'accepted', 'released', 'archived'}
@@ -28,6 +33,11 @@ class MethodError(Exception):
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+def same_source(raw, stored):
+    """Compare content, tolerating the line endings a Git checkout may apply."""
+    plain = raw.replace(b'\r\n', b'\n')
+    return stored in {digest(raw), digest(plain), digest(plain.replace(b'\n', b'\r\n'))}
 
 def encode(data):
     return json.dumps(data, ensure_ascii=False, indent=2) + '\n'
@@ -45,7 +55,7 @@ class Page(HTMLParser):
         self.label, self.stack, self.ids, self.links = label, [], set(), []
         self.meta, self.parts, self.active, self.pre, self.hidden = None, [], False, 0, 0
         self.criteria, self.evidence, self.capture = [], [], []
-        self.feed(raw)
+        self.feed(raw.replace('\r\n', '\n'))
         self.close()
         if self.stack:
             raise MethodError(f'{label}: unclosed {self.stack[-1]}')
@@ -169,7 +179,7 @@ def scan(root, incremental=False, overrides=None):
     updated_cache = {}
     for path, stat in source_inventory(root):
         rel = path.relative_to(root).as_posix()
-        signature = [stat.st_size, stat.st_mtime_ns]
+        signature = [VERSION, stat.st_size, stat.st_mtime_ns]
         old = cache.get(rel)
         if old and old.get('signature') == signature and rel not in overrides:
             entry = old['entry']
@@ -190,7 +200,7 @@ def scan(root, incremental=False, overrides=None):
             raise MethodError(f'{rel}: incomplete article metadata')
         if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]*', m['id']):
             raise MethodError(f'{rel}: invalid record id')
-        if m['data-kind'] not in {'entry', 'guide', 'project', 'template', 'work', 'decision', 'finding', 'acceptance', 'release', 'authorization', 'incident', 'constraint'}:
+        if m['data-kind'] not in {'entry', 'guide', 'project', 'template', 'work', 'decision', 'finding', 'acceptance', 'release', 'authorization', 'incident', 'constraint', 'audit', 'betatest'}:
             raise MethodError(f'{rel}: invalid record kind')
         if m['data-status'] not in STATES:
             raise MethodError(f'{rel}: invalid status')
@@ -211,17 +221,19 @@ def scan(root, incremental=False, overrides=None):
 def project(root, content=None):
     p = json.loads(content if content is not None else (root / 'project.json').read_text(encoding='utf-8'))
     required = {'schema_version', 'method_version', 'template', 'name', 'revision', 'updated_at',
-                'mode', 'po', 'cto', 'focus_id', 'next_action', 'profile_id', 'roadmap_id',
+                'po', 'focus_id', 'next_action', 'profile_id', 'roadmap_id', 'autonomy', 'vision', 'loop',
                 'blocked_on', 'pending_acceptance', 'external_authorizations'}
+    if isinstance(p, dict) and p.get('schema_version') == 1:
+        raise MethodError('project.json: V6 schema; run the upgrade command')
     if not isinstance(p, dict) or not required.issubset(p):
         raise MethodError('project.json: missing required fields')
-    if p['schema_version'] != 1 or p['mode'] not in {'direct', 'cto'}:
-        raise MethodError('project.json: unsupported schema or mode')
+    if p['schema_version'] != 2:
+        raise MethodError('project.json: unsupported schema')
+    lp.check_schema(p)
     if type(p['template']) is not bool or type(p['revision']) is not int or p['revision'] < 1:
         raise MethodError('project.json: invalid template flag or revision')
-    from datetime import date
     date.fromisoformat(p['updated_at'])
-    for field in ('name', 'method_version', 'po', 'cto', 'next_action', 'profile_id', 'roadmap_id'):
+    for field in ('name', 'method_version', 'po', 'next_action', 'profile_id', 'roadmap_id'):
         if not isinstance(p[field], str) or not p[field].strip():
             raise MethodError(f'project.json: invalid {field}')
     if p['focus_id'] is not None and not isinstance(p['focus_id'], str):
@@ -234,8 +246,25 @@ def project(root, content=None):
 def state_text(p):
     return encode(p).strip()
 
+def context_state(p):
+    """Current pointers for every agent's hot context; the state command gives the complete file."""
+    compact = {k: v for k, v in p.items() if k not in {'schema_version', 'autonomy', 'vision', 'loop', 'deployments', 'po_todo'}}
+    compact['autonomy'] = p['autonomy']['level']
+    compact['vision_revision'] = p['vision']['revision']
+    compact['loop'] = {k: v for k, v in p['loop'].items() if k in {'state', 'cycle', 'step', 'candidate'} and v is not None}
+    return json.dumps(compact, ensure_ascii=False)
+
 def index_content(entries):
     return encode({'schema_version': 2, 'generated': True, 'entries': entries})
+
+def stable_entries(entries):
+    """Index facts that survive a checkout; size, stamps and raw hash belong to the local copy."""
+    return [{k: v for k, v in e.items() if k not in {'size', 'mtime_ns', 'sha256'}} for e in entries]
+
+def same_view(name, stored, value):
+    if name in {'index.json', 'archive-index.json'}:
+        return stable_entries(json.loads(stored)['entries']) == stable_entries(json.loads(value)['entries'])
+    return stored == value
 
 def render(root, entries, p, part=0, archive=False, fingerprint=None):
     esc = html.escape
@@ -244,17 +273,17 @@ def render(root, entries, p, part=0, archive=False, fingerprint=None):
     for e in visible[part * 100:(part + 1) * 100]:
         search = esc(' '.join([e['id'], e['title'], e['summary'], *e['tags']]), quote=True)
         cards.append(f'<div class="card" data-search="{search}"><h3><a href="{esc(e["path"])}#{e["id"]}">{esc(e["title"])}</a></h3><p>{esc(e["summary"])}</p><span class="meta">{e["id"]} · {e["kind"]} · {e["status"]} · {e["chars"]:,} characters</span></div>')
-    fingerprint = fingerprint or digest((index_content(entries) + encode(p)).encode('utf-8'))
+    fingerprint = fingerprint or digest((index_content(stable_entries(entries)) + encode(p)).encode('utf-8'))
     stem = 'archive' if archive else 'index'
     previous = f'<a href="{stem}{"" if part == 1 else "-" + str(part)}.html">Previous</a>' if part else ''
     following = f'<a href="{stem}-{part + 2}.html">Next</a>' if (part + 1) * 100 < len(visible) else ''
     navigation = f'<p>{len(visible)} records · Page {part + 1} · {previous} {following} · <a href="{"index" if archive else "archive"}.html">{"Active records" if archive else "History"}</a></p>'
     return f'''<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="method-fingerprint" content="{fingerprint}"><title>METHOD V6 — Project operating method</title><link rel="stylesheet" href="assets/method.css"><script src="assets/index.js" defer></script></head>
-<body><header><a class="brand" href="index.html">METHOD / V6</a><a href="docs/adoption.html#adoption">Adopt the method</a></header><main>
-<p class="eyebrow">Production software · Focused context</p><h1>Keep the project.<br>Load only what matters.</h1><p class="lede">English working instructions. French communication with Guillaume and user-facing deliverables. English coordination with Robertson.</p>
-<div class="note"><strong>{esc(p['name'])}</strong> · {'Template — not configured for production' if p['template'] else esc(p['mode'])} · Revision {p['revision']} · {esc(p['updated_at'])}<br>{esc(p['next_action'])}<br><a href="project.json">Canonical project state</a> · <a href="START.html#start">Start a Codex task</a></div>
-<h2>Find the next useful reference</h2>{navigation}<label for="search">Filter this page by title, summary or keyword</label><input id="search" type="search" placeholder="Try: security, CTO, release, acceptance…"><p id="results" role="status" aria-live="polite">{len(cards)} references</p><div class="grid">{''.join(cards)}</div>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="method-fingerprint" content="{fingerprint}"><title>METHOD V7 — Autonomous delivery method</title><link rel="stylesheet" href="assets/method.css"><script src="assets/index.js" defer></script></head>
+<body><header><a class="brand" href="index.html">METHOD / V7</a><a href="docs/adoption.html#adoption">Adopt the method</a></header><main>
+<p class="eyebrow">Production software · Autonomous loop</p><h1>Agents loop.<br>The PO holds the vision.</h1><p class="lede">English working instructions between agents. French for the PO, Vision.md and user-facing deliverables.</p>
+<div class="note"><strong>{esc(p['name'])}</strong> · {'Template — not configured for production' if p['template'] else 'Loop ' + esc(p['loop']['state']) + ' · autonomy ' + esc(p['autonomy']['level'])} · Revision {p['revision']} · {esc(p['updated_at'])}<br>{esc(p['next_action'])}<br><a href="STATUS.html">Page d’avancement</a> · <a href="project.json">Canonical project state</a> · <a href="START.html#start">Start an agent</a></div>
+<h2>Find the next useful reference</h2>{navigation}<label for="search">Filter this page by title, summary or keyword</label><input id="search" type="search" placeholder="Try: loop, vision, beta test, gate…"><p id="results" role="status" aria-live="polite">{len(cards)} references</p><div class="grid">{''.join(cards)}</div>
 <h2>Current state · generated view</h2><pre><code>{esc(state_text(p))}</code></pre><p>Edit HTML sources and project.json, then run <code>python tools/method.py reindex</code> from this folder. This page is regenerated; do not edit it by hand. No external service or network request is needed.</p></main><footer>METHOD {VERSION} · Selective retrieval, explicit acceptance, reproducible evidence.</footer></body></html>
 '''
 
@@ -300,9 +329,9 @@ def check_state(p, entries, ready=False):
     if p['focus_id'] and by_id[p['focus_id']]['status'] in {'released', 'archived'}:
         raise MethodError('project.json: focus points to closed history')
     if ready:
-        if p['template'] or not p['focus_id']:
-            raise MethodError('Project not configured: set template=false and a real focus_id')
-        for ref in (p['profile_id'], p['roadmap_id'], p['focus_id']):
+        if p['template']:
+            raise MethodError('Project not configured: set template=false')
+        for ref in filter(None, (p['profile_id'], p['roadmap_id'], p['focus_id'])):
             if by_id[ref]['status'] == 'draft':
                 raise MethodError(f'Project record still draft: {ref}')
 
@@ -316,9 +345,15 @@ def load_index(root, fresh=False):
             raise MethodError('Unsupported index version; run reindex')
         entries.extend(data['entries'])
     if fresh:
-        actual = {p.relative_to(root).as_posix(): [st.st_size, st.st_mtime_ns] for p, st in source_inventory(root)}
-        stored = {e['path']: [e['size'], e['mtime_ns']] for e in entries}
-        if actual != stored:
+        actual = {p.relative_to(root).as_posix(): (p, st) for p, st in source_inventory(root)}
+        stored = {e['path']: e for e in entries}
+        moved = actual.keys() != stored.keys()
+        for rel, (path, st) in actual.items() if not moved else ():
+            e = stored[rel]
+            if [st.st_size, st.st_mtime_ns] != [e['size'], e['mtime_ns']] and not same_source(path.read_bytes(), e['sha256']):
+                moved = True
+                break
+        if moved:
             raise MethodError('Index stale (added, changed or removed HTML); run reindex')
     return entries
 
@@ -328,7 +363,7 @@ def read_record(root, entries, ident):
         raise MethodError(f'Unknown record: {ident}; search or reindex first')
     e = matches[0]
     raw = safe_path(root, e['path']).read_bytes()
-    if digest(raw) != e['sha256']:
+    if not same_source(raw, e['sha256']):
         raise MethodError(f'{ident}: stale index; run reindex --full')
     page = Page(raw.decode('utf-8'), e['path'])
     return f"REF {e['id']} | {e['kind']} | {e['status']} | {e['path']}#{e['id']} | sha256:{e['sha256']}\n{page.text}"
@@ -364,15 +399,59 @@ def emit(text, max_chars):
     print(text)
 
 
+def lot_ids(root):
+    """Ids held by other worktrees and unmerged branches: parallel lots must not reuse them."""
+    prefix = lp.git(root, 'rev-parse', '--show-prefix')
+    here = Path(lp.git(root, 'rev-parse', '--show-toplevel')).resolve()
+    held = {}
+    for line in lp.git(root, 'worktree', 'list', '--porcelain', check=False).splitlines():
+        tree = Path(line[len('worktree '):]) if line.startswith('worktree ') else None
+        if tree and tree.resolve() != here:
+            for folder in ('records', 'work'):
+                for path in (tree / prefix / folder).glob('*.html'):
+                    held.setdefault(path.stem.lower(), f'worktree {tree.name}')
+    branches = lp.git(root, 'for-each-ref', '--no-merged', 'HEAD', '--sort=-committerdate', '--count=100', '--format=%(refname:short)', 'refs/heads', check=False)
+    for branch in branches.split():
+        for name in lp.git(root, 'ls-tree', '-r', '--name-only', branch, '--', 'records', 'work', check=False).splitlines():
+            held.setdefault(Path(name).stem.lower(), f'branch {branch}')
+    return held
+
+
+def next_free_id(kind, taken):
+    if kind not in AUTO_PREFIX:
+        raise MethodError(f'Pass an explicit id for a {kind}: its prefix depends on what it records')
+    numbers = [int(i.rsplit('-', 1)[1]) for i in taken if re.fullmatch(AUTO_PREFIX[kind].lower() + r'-\d+', i)]
+    return f'{AUTO_PREFIX[kind]}-{max(numbers, default=0) + 1:03d}'
+
+
 def create_record(root, kind, ident, title, summary):
+    if not lp.is_repo(root):
+        return write_record(root, kind, ident, title, summary, {})
+    shared = (Path(root) / lp.git(root, 'rev-parse', '--git-common-dir')).resolve()
+    # One record at a time across worktrees, so two lots cannot take the same id.
+    for attempt in range(30):
+        try:
+            with workspace_lock(shared):
+                return write_record(root, kind, ident, title, summary, lot_ids(root))
+        except RuntimeError:
+            if attempt == 29:
+                raise
+            time.sleep(0.5)
+
+
+def write_record(root, kind, ident, title, summary, held):
     templates = {'work': 'work', 'decision': 'decision', 'finding': 'finding',
-                 'acceptance': 'acceptance', 'release': 'release',
+                 'acceptance': 'acceptance', 'release': 'release', 'audit': 'audit', 'betatest': 'betatest',
                  'authorization': 'authorization', 'incident': 'incident', 'constraint': 'constraint'}
     if kind not in templates or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]*', ident):
         raise MethodError('Invalid record kind or id')
     entries, _ = scan(root, incremental=True)
+    if ident == 'auto':
+        ident = next_free_id(kind, {e['id'].lower() for e in entries} | set(held))
     if any(e['id'].lower() == ident.lower() for e in entries):
         raise MethodError(f'Record id already exists: {ident}')
+    if ident.lower() in held:
+        raise MethodError(f'Record id {ident} is held by {held[ident.lower()]}: parallel lots must not reuse it. Pass auto to take the next free id.')
     if not title.strip() or not summary.strip():
         raise MethodError('Title and summary cannot be empty')
     source = root / 'templates' / (templates[kind] + '.html')
@@ -382,11 +461,11 @@ def create_record(root, kind, ident, title, summary):
     raw = raw.replace('data-kind="template"', f'data-kind="{kind}"')
     for attr, value in (('data-title', title), ('data-summary', summary)):
         raw = re.sub(attr + r'="[^"]*"', lambda m: attr + '="' + html.escape(value, quote=True) + '"', raw, count=1)
-    raw = re.sub(r'<title>.*?</title>', lambda m: '<title>' + html.escape(title) + ' · METHOD V6</title>', raw, count=1)
+    raw = re.sub(r'<title>.*?</title>', lambda m: '<title>' + html.escape(title) + ' · METHOD V7</title>', raw, count=1)
     raw = re.sub(r'<h1>.*?</h1>', lambda m: '<h1>' + html.escape(title) + '</h1>', raw, count=1)
     raw = re.sub(r'<p class="eyebrow">.*?</p>', lambda m: f'<p class="eyebrow">{kind} / {ident}</p>', raw, count=1)
     raw = raw.replace(f'template · {old}', f'{kind} · {ident}')
-    raw = re.sub(r'<p class="note">.*?</p>', '<p class="note">Draft. Replace TO_CONFIGURE fields, remove unused fields and record actual evidence before acceptance.</p>', raw, count=1)
+    raw = re.sub(r'<p class="note">.*?</p>', '<p class="note">Draft. Replace the placeholder fields, remove unused fields and record actual evidence before acceptance.</p>', raw, count=1)
     raw = re.sub(r'<p>Copy to .*?</p>', '', raw, count=1)
     raw = re.sub(r'href="([a-z-]+\.html#tpl-[^"]+)"', r'href="../templates/\1"', raw)
     folder = 'work' if kind == 'work' else 'records'
@@ -399,16 +478,17 @@ def create_record(root, kind, ident, title, summary):
 
 def generated_views(root, entries, p):
     views = {}
-    fingerprint = digest((index_content(entries) + encode(p)).encode('utf-8'))
+    fingerprint = digest((index_content(stable_entries(entries)) + encode(p)).encode('utf-8'))
     for archive in (False, True):
         count = sum((e['status'] == 'archived') == archive for e in entries)
         stem = 'archive' if archive else 'index'
         for part in range(max(1, (count + 99) // 100)):
             name = stem + ('' if part == 0 else '-' + str(part + 1)) + '.html'
             views[name] = render(root, entries, p, part, archive, fingerprint)
+    views['STATUS.html'] = lp.render_status(root, entries, p, VERSION)
     return views
 
-def verify_and_publish(root, write=False, ready=False, full=False):
+def verify_and_publish(root, write=False, ready=False, full=False, check_only=False):
     if write and full and (root / '.method-cache.json').exists():
         (root / '.method-cache.json').unlink()
     entries, pages = scan(root, incremental=write)
@@ -417,12 +497,17 @@ def verify_and_publish(root, write=False, ready=False, full=False):
     d.check_structure(entries)
     if ready:
         by_id = {e['id']: e for e in entries}
-        for ident in (p['profile_id'], p['roadmap_id'], p['focus_id']):
+        for ident in filter(None, (p['profile_id'], p['roadmap_id'], p['focus_id'])):
             if by_id[ident]['has_placeholder']:
                 raise MethodError(f'Unfilled project record: {ident}')
+        problem = lp.readiness_problem(root, p)
+        if problem:
+            raise MethodError(problem)
     views = generated_views(root, entries, p)
     pages.update({name: Page(view, name) for name, view in views.items()})
     check_links(root, pages)
+    if check_only:
+        return entries
     payloads = {
         'index.json': index_content([e for e in entries if e['status'] != 'archived']),
         'archive-index.json': index_content([e for e in entries if e['status'] == 'archived']),
@@ -442,7 +527,7 @@ def verify_and_publish(root, write=False, ready=False, full=False):
         if (root / '.method-dirty').exists():
             raise MethodError('Interrupted publication; run reindex')
         for name, value in payloads.items():
-            if (root / name).read_text(encoding='utf-8') != value:
+            if not same_view(name, (root / name).read_text(encoding='utf-8'), value):
                 raise MethodError('Generated index/view stale; run reindex')
         errors = [i for i in d.health(root, entries, p) if i['level'] == 'error']
         if errors:
@@ -461,6 +546,8 @@ def replacement(root, relative, content, expected):
         old, candidate = project(root), project(root, content)
         if candidate['revision'] != old['revision'] + 1:
             raise MethodError('project.json revision must increase by exactly one')
+        if any(candidate.get(field) != old.get(field) for field in ('autonomy', 'vision', 'loop', 'deployments', 'po_todo')):
+            raise MethodError('Autonomy, vision and loop state change only through their commands')
         entries, pages = scan(root)
         check_state(candidate, entries)
     else:
@@ -494,24 +581,240 @@ def replacement(root, relative, content, expected):
     verify_and_publish(root, write=True)
 
 
+def set_attributes(raw, changes):
+    """Set or add metadata on the indexed article tag only."""
+    tags = re.finditer(r'''<article\b(?:[^>"']|"[^"]*"|'[^']*')*>''', raw)
+    match = next((t for t in tags if re.search(r'\sdata-method\b', t.group(0))), None)
+    if not match:
+        raise MethodError('Record has no indexed article')
+    tag = match.group(0)
+    for key, value in changes.items():
+        pair = f'{key}="{html.escape(str(value), quote=True)}"'
+        if re.search(rf'\b{key}="[^"]*"', tag):
+            tag = re.sub(rf'\b{key}="[^"]*"', lambda _: pair, tag, count=1)
+        else:
+            tag = tag[:-1] + ' ' + pair + '>'
+    return raw[:match.start()] + tag + raw[match.end():]
+
+
+def indexed_source(root, ident):
+    entries, _ = scan(root)
+    e = next((x for x in entries if x['id'] == ident), None)
+    if not e or e['status'] == 'archived':
+        raise MethodError(f'Unknown or archived record: {ident}')
+    data = safe_path(root, e['path']).read_bytes()
+    return e, data.decode('utf-8'), digest(data)
+
+
+def close_record(root, ident, status, candidate, environment):
+    """Bind the evidence digest in one step; replacement enforces the closure contract."""
+    e, raw, expected = indexed_source(root, ident)
+    if e['kind'] not in d.GATED or status not in d.CLOSED:
+        raise MethodError('close applies to work, findings, releases and other gated records, as accepted or released')
+    changes = {'data-status': status, 'data-revision': e['revision'] + 1}
+    if candidate:
+        changes['data-candidate'] = candidate
+    if environment:
+        changes['data-environment'] = environment
+    raw = set_attributes(raw, changes)
+    entries, _ = scan(root, overrides={e['path']: raw.encode('utf-8')})
+    current = next(x for x in entries if x['id'] == ident)
+    raw = set_attributes(raw, {'data-evidence-digest': d.binding(root, current, entries)[0]})
+    replacement(root, e['path'], raw, expected)
+
+
+def rebind_report(root, ident, candidate, by, reverified):
+    """Point an audit or beta-test report at a new candidate, only if its verdict still covers the code."""
+    e, raw, expected = indexed_source(root, ident)
+    if e['kind'] not in {'audit', 'betatest'}:
+        raise MethodError('rebind applies to audit and betatest records')
+    repo = d.code_root(root)
+    commit = lp.resolve_commit(repo, candidate)
+    try:
+        moved = lp.ref_drift(repo, lp.resolve_commit(repo, e['candidate']), commit)
+    except ValueError:
+        moved = ['the previous candidate cannot be found']
+    if moved and not (reverified or '').strip():
+        raise MethodError(f'Code changed since {e["candidate"]}: {", ".join(moved[:5])}. Verify again and pass --reverified "what was checked", or write a new report.')
+    note = f'Report rebound to {commit[:12]} on {date.today().isoformat()} by {by}. ' + (f'Re-verified: {reverified}' if moved else 'No code changed since the previous candidate.')
+    raw = set_attributes(raw, {'data-candidate': commit, 'data-revision': e['revision'] + 1})
+    raw = raw.replace('</article>', f'<p>{html.escape(note)}</p></article>', 1)
+    replacement(root, e['path'], raw, expected)
+
+
+def review_record(root, ident, until, trigger):
+    """Record an applicability review actually performed on a decision or constraint."""
+    e, raw, expected = indexed_source(root, ident)
+    if e['kind'] not in {'decision', 'constraint'}:
+        raise MethodError('review applies to decisions and constraints')
+    d.iso(until, '--until')
+    changes = {'data-reviewed': date.today().isoformat(), 'data-review-by': until, 'data-revision': e['revision'] + 1}
+    if trigger:
+        changes['data-review-trigger'] = trigger
+    raw = set_attributes(raw, changes)
+    entries, _ = scan(root, overrides={e['path']: raw.encode('utf-8')})
+    current = next(x for x in entries if x['id'] == ident)
+    raw = set_attributes(raw, {'data-review-digest': d.review_binding(root, current, entries)})
+    replacement(root, e['path'], raw, expected)
+
+
+def save_state(root, p, tolerant=False):
+    p['revision'] += 1
+    p['updated_at'] = date.today().isoformat()
+    atomic_write(root / 'project.json', encode(p))
+    try:
+        verify_and_publish(root, write=True)
+    except (MethodError, ValueError) as exc:
+        if not tolerant:
+            raise
+        print(f'State saved; views not published: {exc}', file=sys.stderr)
+
+
+def upgrade_project(root):
+    """Move a V6 project.json to the V7 schema; never raises autonomy or accepts a vision."""
+    p = json.loads((root / 'project.json').read_text(encoding='utf-8'))
+    if p.get('schema_version') == 2:
+        if p.get('method_version') == VERSION:
+            return 'Already on this version.'
+        before = p.get('method_version')
+        p['method_version'] = VERSION
+        save_state(root, p)
+        return f'Method version updated from {before} to {VERSION}.'
+    if p.get('schema_version') != 1:
+        raise MethodError('Unknown project.json schema')
+    for field in ('mode', 'cto'):
+        p.pop(field, None)
+    p.update(schema_version=2, method_version=VERSION, revision=p['revision'] + 1, updated_at=date.today().isoformat(),
+             autonomy=lp.default_autonomy(), vision=lp.default_vision(), loop=lp.default_loop())
+    atomic_write(root / 'project.json', encode(p))
+    for name, value in (('backlog.json', lp.load_backlog(root)), ('cycles.json', lp.load_cycles(root)), ('gates.json', lp.load_gates(root)), ('testers.json', lp.load_testers(root))):
+        if not (root / name).exists():
+            lp.write_json(root / name, value)
+    verify_and_publish(root, write=True, full=True)
+    return 'Upgraded to the V7 schema. Autonomy stays branch and unconfirmed; the PO still chooses it and accepts Vision.md.'
+
+
 def main(argv=None):
     pre = argparse.ArgumentParser(add_help=False)
     pre.add_argument('--root', type=Path, default=ROOT)
-    opts, _ = pre.parse_known_args(argv)
+    opts, rest = pre.parse_known_args(argv)
     try:
+        # A gate can run for a long time; it takes the lock only to write its result.
+        if rest[:2] == ['gate', 'run']:
+            return _main(argv)
         with workspace_lock(opts.root.resolve()):
             return _main(argv)
     except (OSError, RuntimeError, ValueError) as exc:
         print(f'ERROR: {exc}', file=sys.stderr)
         return 1
 
+def run_gate_command(root, args):
+    commit = lp.resolve_commit(d.code_root(root), args.commit)
+    if args.action == 'show':
+        result = lp.read_json(lp.gate_file(root, commit), None)
+        if result is None:
+            raise MethodError(f'No gate recorded for {commit[:12]}')
+    else:
+        result = lp.gate_run(root, commit, args.by, args.force, lambda: workspace_lock(root))
+    print(encode(result), end='')
+    if result['result'] != 'pass':
+        print(f"Logs: {lp.gate_file(root, commit).parent / 'logs' / commit[:12]}", file=sys.stderr)
+    return 0 if result['result'] == 'pass' else 1
+
+
+def loop_command(root, args):
+    p = project(root)
+    action = getattr(args, 'action', None)
+    # Refuse a broken workspace before any state moves, so a retry never repeats a half-done step.
+    safety = action in {'pause', 'stop'} or args.command == 'autonomy'
+    if args.command not in {'next', 'status'} and action not in {'show', 'init', 'check', 'list'} and not safety:
+        verify_and_publish(root, check_only=True)
+    if args.command == 'next':
+        print(encode(lp.next_action(root, p)), end='')
+    elif args.command == 'status':
+        print(lp.status_summary(root, p))
+    elif (args.command, action) == ('autonomy', 'show'):
+        print(encode(dict(p['autonomy'], allowed=lp.allowed_actions(p['autonomy']['level']))), end='')
+    elif args.command == 'autonomy':
+        message = lp.autonomy_set(p, args.level, args.by, args.quote, args.risk_acknowledged, args.question)
+        save_state(root, p, safety)
+        print(message)
+    elif (args.command, action) == ('vision', 'init'):
+        created = lp.vision_init(root)
+        print('Created: ' + ', '.join(created) if created else 'Nothing to create; nothing overwritten.')
+    elif (args.command, action) == ('vision', 'check'):
+        problem = lp.vision_problem(root, p)
+        print(problem or f"Vision OK; revision {p['vision']['revision']}.")
+        return 1 if problem else 0
+    elif args.command == 'vision':
+        message = lp.vision_accept(root, p, args.by, args.quote) if action == 'accept' else lp.vision_record(root, p, args.source, args.note, args.po_said)
+        save_state(root, p)
+        print(message)
+    elif (args.command, action) == ('deploy', 'check'):
+        print(lp.deploy_check(root, p, args.target, args.commit))
+    elif args.command == 'deploy':
+        message = lp.deploy_record(root, p, args)
+        save_state(root, p)
+        print(message)
+    elif (args.command, action) == ('po', 'list'):
+        print('\n'.join(f"{t['id']} | {t['date']} | {t['text']}" for t in p.get('po_todo') or []) or 'Nothing waits for the PO.')
+    elif args.command == 'po':
+        message = lp.po_add(p, args.text) if action == 'add' else lp.po_done(p, args.id)
+        save_state(root, p)
+        print(message)
+    elif (args.command, action) == ('tester', 'list'):
+        print(lp.tester_list(root))
+    elif (args.command, action) == ('tester', 'check'):
+        print(encode(lp.assess_tester(root, p, args.model, args.means)), end='')
+    elif args.command == 'tester':
+        if action == 'require':
+            message = lp.tester_require(root, p, args.means)
+        elif action == 'model-set':
+            message = lp.tester_model_set(root, p, args)
+        elif action == 'reviewed':
+            message = lp.tester_reviewed(root)
+        else:
+            message = lp.tester_accept(root, p, args)
+        verify_and_publish(root, write=True)
+        print(message)
+    elif (args.command, action) == ('backlog', 'list'):
+        print(lp.backlog_list(root, args.status, args.type, args.limit))
+    elif args.command == 'backlog':
+        if action == 'add':
+            message = lp.backlog_add(root, p, args)
+        elif action == 'update':
+            message = lp.backlog_update(root, p, args)
+        elif action == 'fix':
+            message = lp.backlog_fix(root, p, scan(root)[0], args.ids, args.work)
+        else:
+            message = lp.backlog_plan(root, p, scan(root)[0], args.ids, args.work)
+        verify_and_publish(root, write=True)
+        print(message)
+    else:
+        if action == 'start':
+            message = lp.loop_start(root, p, args.max_cycles, lambda: verify_and_publish(root, ready=True), args.po_said)
+        elif action == 'advance':
+            args.action = args.integration
+            message = lp.loop_advance(root, p, scan(root)[0], args)
+        elif action == 'pause':
+            message = lp.loop_pause(p, args.reason, args.until)
+        elif action == 'resume':
+            message = lp.loop_resume(p, args.po_said)
+        else:
+            message = lp.loop_stop(p, args.reason)
+        lp.refresh_next_action(p)
+        save_state(root, p, safety)
+        print(message)
+    return 0
+
+
 def _main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=ROOT)
     commands = parser.add_subparsers(dest='command', required=True)
     new = commands.add_parser('new', help='Create one draft HTML record; never overwrite')
-    new.add_argument('kind', choices=['work', 'decision', 'finding', 'acceptance', 'release', 'authorization', 'incident', 'constraint'])
-    new.add_argument('id')
+    new.add_argument('kind', choices=['work', 'decision', 'finding', 'acceptance', 'release', 'authorization', 'incident', 'constraint', 'audit', 'betatest'])
+    new.add_argument('id', help='record id, or auto for the next id free across worktrees and unmerged branches')
     new.add_argument('--title', required=True)
     new.add_argument('--summary', required=True)
     reindex = commands.add_parser('reindex', help='Regenerate indexes and views from canonical sources')
@@ -547,11 +850,148 @@ def _main(argv=None):
     sub.add_argument('--max-chars', type=int, default=5000)
     sub = commands.add_parser('metrics', help='Reproducible character counts; not a token billing estimate')
     sub.add_argument('--baseline', type=Path, help='V5 directory for the historical mandatory method pair')
+    commands.add_parser('next', help='What any agent resuming from nothing must do now')
+    commands.add_parser('status', help='Short French progress summary for the PO')
+    commands.add_parser('upgrade', help='Move a V6 project.json to the V7 schema')
+    sub = commands.add_parser('close', help='Close a record and bind its evidence digest in one step')
+    sub.add_argument('id')
+    sub.add_argument('--status', default='accepted', choices=['accepted', 'released'])
+    sub.add_argument('--candidate')
+    sub.add_argument('--environment')
+    sub = commands.add_parser('review', help='Record a review actually performed on a decision or constraint')
+    sub.add_argument('id')
+    sub.add_argument('--until', required=True, help='Next review date, YYYY-MM-DD')
+    sub.add_argument('--trigger')
+    autonomy = commands.add_parser('autonomy', help='The PO chooses at project start; default branch').add_subparsers(dest='action', required=True)
+    autonomy.add_parser('show')
+    sub = autonomy.add_parser('set')
+    sub.add_argument('level', choices=lp.LEVELS)
+    sub.add_argument('--by', default='')
+    sub.add_argument('--quote', default='')
+    sub.add_argument('--risk-acknowledged', action='store_true')
+    sub.add_argument('--question', default='', help='What the PO was asked')
+    vision = commands.add_parser('vision', help='Vision.md lifecycle').add_subparsers(dest='action', required=True)
+    vision.add_parser('init')
+    vision.add_parser('check')
+    sub = vision.add_parser('accept')
+    sub.add_argument('--by', required=True)
+    sub.add_argument('--quote', required=True)
+    sub = vision.add_parser('record')
+    sub.add_argument('--source', required=True)
+    sub.add_argument('--note', required=True)
+    sub.add_argument('--po-said', action='store_true', help='The PO changed it during this cycle; moves the frozen target')
+    backlog = commands.add_parser('backlog', help='Single backlog of bugs, UI problems, ideas, debt and roadmap lots').add_subparsers(dest='action', required=True)
+    sub = backlog.add_parser('add')
+    sub.add_argument('--type', required=True, choices=lp.TYPES)
+    sub.add_argument('--title', required=True)
+    sub.add_argument('--origin', required=True)
+    sub.add_argument('--severity', default='medium', choices=lp.SEVERITIES)
+    sub.add_argument('--effort', default='M', choices=sorted(lp.EFFORT))
+    sub.add_argument('--impact', type=int, default=3)
+    sub.add_argument('--vision')
+    sub.add_argument('--changes-vision', action='store_true')
+    sub.add_argument('--irreversible', action='store_true')
+    sub.add_argument('--force', action='store_true')
+    sub = backlog.add_parser('update')
+    sub.add_argument('id')
+    sub.add_argument('--status', choices=lp.ITEM_STATES)
+    sub.add_argument('--reason')
+    sub.add_argument('--severity')
+    sub.add_argument('--external-ref')
+    sub.add_argument('--po-said', action='store_true')
+    sub = backlog.add_parser('plan')
+    sub.add_argument('ids', nargs='+')
+    sub.add_argument('--work', required=True)
+    sub = backlog.add_parser('fix', help='During a fix round: link a defect found in this cycle to the lot correcting it')
+    sub.add_argument('ids', nargs='+')
+    sub.add_argument('--work', required=True)
+    sub = backlog.add_parser('list')
+    sub.add_argument('--status', choices=lp.ITEM_STATES)
+    sub.add_argument('--type', choices=lp.TYPES)
+    sub.add_argument('--limit', type=int, default=30)
+    gate = commands.add_parser('gate', help='Local CI on a clean checkout of one commit').add_subparsers(dest='action', required=True)
+    sub = gate.add_parser('run')
+    sub.add_argument('--commit', default='HEAD')
+    sub.add_argument('--by', required=True)
+    sub.add_argument('--force', action='store_true', help='Run again even if this commit already passed')
+    sub = gate.add_parser('show')
+    sub.add_argument('--commit', default='HEAD')
+    control = commands.add_parser('loop', help='Loop state and step gates').add_subparsers(dest='action', required=True)
+    sub = control.add_parser('start')
+    sub.add_argument('--max-cycles', type=int, default=lp.DEFAULT_MAX_CYCLES)
+    sub.add_argument('--po-said', action='store_true', help='The PO asked to start again after a stop')
+    sub = control.add_parser('advance')
+    sub.add_argument('--by')
+    sub.add_argument('--candidate')
+    sub.add_argument('--report')
+    sub.add_argument('--action', dest='integration')
+    sub.add_argument('--ref')
+    sub.add_argument('--note')
+    sub.add_argument('--fix', action='store_true', help='Return to build; limited rounds per cycle')
+    sub.add_argument('--carry', action='store_true', help='Close the cycle without integrating')
+    sub.add_argument('--severe-fixed', type=int, help='Critical or high defects the auditor fixed during this audit')
+    sub.add_argument('--vision-unchanged', action='store_true', help='This cycle taught nothing that belongs in Vision.md')
+    sub.add_argument('--tester-model', help='The model doing the beta test')
+    sub.add_argument('--tester-env', help='Where it works: tool, local or cloud')
+    sub.add_argument('--tester-means', nargs='*', choices=lp.MEANS, help='What it can really drive in that environment')
+    sub.add_argument('--tester-limits', help='What limits its observation, such as simulated clicks')
+    sub.add_argument('--rollback', help='For deploy-production: how the way back was tested')
+    deploy = commands.add_parser('deploy', help='Check and record what really goes online').add_subparsers(dest='action', required=True)
+    sub = deploy.add_parser('check')
+    sub.add_argument('--target', required=True, choices=lp.DEPLOY_TARGETS)
+    sub.add_argument('--commit', default='HEAD')
+    sub = deploy.add_parser('record')
+    sub.add_argument('--target', required=True, choices=lp.DEPLOY_TARGETS)
+    sub.add_argument('--commit', default='HEAD')
+    sub.add_argument('--ref', required=True, help='Address or identifier observed online')
+    sub.add_argument('--by', required=True)
+    sub.add_argument('--rollback')
+    sub.add_argument('--po-said', help="The PO's exact words approving this deployment only")
+    sub.add_argument('--question', help='What the PO was asked')
+    po = commands.add_parser('po', help='What waits for the PO, shown on the status page').add_subparsers(dest='action', required=True)
+    po.add_parser('list')
+    sub = po.add_parser('add')
+    sub.add_argument('--text', required=True)
+    sub = po.add_parser('done')
+    sub.add_argument('id')
+    sub = commands.add_parser('rebind', help='Point an audit or beta-test report at a new candidate')
+    sub.add_argument('id')
+    sub.add_argument('--candidate', required=True)
+    sub.add_argument('--by', required=True)
+    sub.add_argument('--reverified', help='What was checked again, when the code changed')
+    tester = commands.add_parser('tester', help='Beta tester: model registry and environment means').add_subparsers(dest='action', required=True)
+    tester.add_parser('list')
+    tester.add_parser('reviewed')
+    sub = tester.add_parser('require')
+    sub.add_argument('means', nargs='+', choices=lp.MEANS)
+    sub = tester.add_parser('check')
+    sub.add_argument('--model', required=True)
+    sub.add_argument('--means', nargs='*', default=[], choices=lp.MEANS)
+    sub = tester.add_parser('model-set')
+    sub.add_argument('name')
+    sub.add_argument('--tier', required=True, choices=lp.TIERS)
+    sub.add_argument('--source', required=True)
+    sub.add_argument('--note')
+    sub.add_argument('--alias', action='append')
+    sub = tester.add_parser('accept')
+    sub.add_argument('--question', required=True, help='What the PO was asked: name the model and the level')
+    sub.add_argument('--model', required=True)
+    sub.add_argument('--missing', nargs='*', choices=lp.MEANS)
+    sub.add_argument('--by', required=True)
+    sub.add_argument('--quote', required=True)
+    sub = control.add_parser('pause')
+    sub.add_argument('--reason', required=True)
+    sub.add_argument('--until')
+    sub = control.add_parser('resume')
+    sub.add_argument('--po-said', action='store_true', help='The PO asked to resume after a no-progress pause')
+    sub = control.add_parser('stop')
+    sub.add_argument('--reason', required=True)
     args = parser.parse_args(argv)
     root = args.root.resolve()
     try:
         if args.command == 'new':
             path = create_record(root, args.kind, args.id, args.title, args.summary)
+            verify_and_publish(root, write=True)
             print(f'Created draft: {path}. Fill it, then run reindex.')
         elif args.command in {'reindex', 'validate'}:
             entries = verify_and_publish(root, write=args.command == 'reindex', ready=getattr(args, 'project_ready', False), full=getattr(args, 'full', False))
@@ -585,6 +1025,21 @@ def _main(argv=None):
             emit(encode({'total': len(issues), 'offset': args.offset,
                          'issues': issues[args.offset:args.offset + args.limit]}), 20000)
             return 1 if any(i['level'] == 'error' for i in issues) else 0
+        elif args.command == 'upgrade':
+            print(upgrade_project(root))
+        elif args.command in {'close', 'review'}:
+            if args.command == 'close':
+                close_record(root, args.id, args.status, args.candidate, args.environment)
+            else:
+                review_record(root, args.id, args.until, args.trigger)
+            print(f'{args.id}: updated and bound. This records no test result or approval by itself.')
+        elif args.command == 'gate':
+            return run_gate_command(root, args)
+        elif args.command == 'rebind':
+            rebind_report(root, args.id, args.candidate, args.by, args.reverified)
+            print(f'{args.id}: rebound.')
+        elif args.command in {'next', 'status', 'autonomy', 'vision', 'backlog', 'loop', 'tester', 'deploy', 'po'}:
+            return loop_command(root, args)
         elif args.command == 'state':
             emit('REF project.json | sha256:' + digest((root / 'project.json').read_bytes()) + '\n' + state_text(project(root)), args.max_chars)
         else:
@@ -609,11 +1064,11 @@ def _main(argv=None):
                     errors = [i for i in d.health(root, entries, p, selected=ids) if i['level'] == 'error']
                     if errors:
                         raise MethodError('Required context needs review: ' + '; '.join(i['id'] + '/' + i['code'] for i in errors) + '. Use context --manifest and health; continue unrelated work.')
-                    text = '\n\n'.join([state_text(p), *(read_record(root, entries, i) for i in ids)])
+                    text = '\n\n'.join([context_state(p), *(read_record(root, entries, i) for i in ids)])
                     emit(text, args.max_chars)
             elif args.command == 'metrics':
                 p = project(root)
-                text = '\n\n'.join([state_text(p), read_record(root, entries, 'core'), read_record(root, entries, p['profile_id'])])
+                text = '\n\n'.join([context_state(p), read_record(root, entries, 'core'), read_record(root, entries, p['profile_id'])])
                 data = {'unit': 'Unicode characters, not tokens', 'html_records': len(entries),
                         'all_extracted_chars': sum(e['chars'] for e in entries), 'bootstrap_chars_without_task': len(text),
                         'bootstrap_includes': ['project.json', 'core', p['profile_id']],

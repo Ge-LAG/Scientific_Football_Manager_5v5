@@ -257,7 +257,7 @@ class DurabilityTests(unittest.TestCase):
 
     def test_timestamp_preserving_edit_is_caught_by_full_validation(self):
         p=self.root/'docs/core.html';stat=p.stat()
-        p.write_bytes(p.read_bytes().replace(b'Ship small',b'Ship smart'))
+        p.write_bytes(p.read_bytes().replace(b'Agents deliver',b'Agents provide'))
         os.utime(p,ns=(stat.st_atime_ns,stat.st_mtime_ns))
         self.assertEqual(self.run_cli('read','core')[0],1)
         self.assertEqual(self.run_cli('validate')[0],1)

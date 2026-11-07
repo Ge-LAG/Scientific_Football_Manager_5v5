@@ -1,0 +1,2 @@
+# Evidence digests bind exact bytes: Git must not convert line endings here.
+* -text
