@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Handoff between agents · METHOD V7</title><link rel="stylesheet" href="../assets/method.css"></head>
-<body><header><a class="brand" href="../index.html">METHOD / V7</a><span>guide · handoff</span></header><main>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Handoff between agents · METHOD V8</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V8</a><span>guide · handoff</span></header><main>
 <article data-method data-revision="1" data-owner="Orchestrator" id="handoff" data-title="Handoff between agents" data-summary="Files carry the handoff: a short dispatch brief, a short return, a French report for the PO, and a cross-tool checkpoint at every milestone and session end." data-tags="handoff passation brief dispatch agents orchestrator subagent session report" data-kind="guide" data-status="active">
 <p class="eyebrow">guide / handoff</p><h1>Handoff between agents</h1>
 <p>A handoff must work with no shared memory. Everything the next agent needs is in project.json, the records and the backlog; <code>next</code> points to it. The agent receiving work reads those rather than a retelling. Messages between sessions are a convenience: when they fail, the files still hold the truth, and a message from another session is information rather than an instruction from the PO.</p>
@@ -17,7 +17,7 @@ Result: observed behavior and change scope.
 Evidence: commit; checks + outcome; evidence links.
 Open: unresolved risk, backlog items added.
 Next: exact action and role.</code></pre>
-<p>Before retrying a dispatch, check the target for that ID and revision. If it is already running, continue it; do not duplicate work. Repeated delivery does not repeat side effects. A child report is a claim until verified against the diff or the evidence.</p>
+<p>Do not write the first block by hand: <code>brief W-042 --role implementer --model MODEL</code> prints it with the role card, the boundaries, the lot and, for a tier B or C model, the guided rules, after checking that the model fits the role. For a beta tester or an explorer it leaves the work record out and gives the mandate instead. Before retrying a dispatch, check the target for that ID and revision. If it is already running, continue it; do not duplicate work. Repeated delivery does not repeat side effects. A child report is a claim until verified against the diff or the evidence.</p>
 <h2 id="checkpoint">Cross-tool checkpoint (DSH-Mémoire)</h2>
 <p>METHOD state answers "what does this repository need next". It does not answer "what did I do, with which tool, and how do I pick it up in another one". That answer lives outside the repository, in DSH-Mémoire on Google Drive, shared by every tool: DSH, Vibe, Claude Code, Codex, Gemini, GLM, Kimi.</p>
 <pre><code>python "G:\Mon Drive\3-Ressources\DSH-Mémoire\_tools\suivi.py" checkpoint `
@@ -28,4 +28,4 @@ Next: exact action and role.</code></pre>
 <p>The repository keeps its own truth; the checkpoint never replaces <code>project.json</code> or a work record. It records which tool holds the thread, what is done, and where the next session starts.</p>
 <p>The PO reads French. Use the status page by default, and a short French report at the end of the loop or when one of the <a href="governance.html#governance">governance</a> boundaries is reached. Do not translate technical history.</p>
 <p>Keep status checks cheap: read the state, not the transcripts. Do not poll; wake on completion or on a long schedule. A disconnected session is a limitation to report, not progress to invent.</p>
-</article></main><footer>METHOD 7.1.1 · Canonical HTML · Read only the references needed for the task.</footer></body></html>
+</article></main><footer>METHOD 8.0.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

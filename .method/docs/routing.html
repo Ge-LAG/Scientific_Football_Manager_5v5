@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Routing: the right model for each role · METHOD V8</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V8</a><span>guide · routing</span></header><main>
+<article data-method data-revision="1" data-owner="Orchestrator" id="routing" data-title="Routing: the right model for each role" data-summary="Model tiers S, A, B, C, the minimum tier of each role by risk, what to do below it, and how the registry is kept." data-tags="routing model tier registry role risk capability cost escalation crew models niveau modèle" data-kind="guide" data-status="active">
+<p class="eyebrow">guide / routing</p><h1>Routing: the right model for each role</h1>
+<p>Not every model can hold every role. Each step records the model that held its role, and the tool compares its tier with what the role needs at the risk of the cycle. The principle: <strong>judgment goes to the strongest model, volume to the cheapest one that passes the checks.</strong></p>
+<h2>Tiers</h2>
+<table><thead><tr><th>Tier</th><th>What it can be trusted with</th><th>How it works</th></tr></thead><tbody>
+<tr><td>S · frontier</td><td>Product decisions the vision does not cover, architecture, planning of risky cycles, final audit of sensitive code.</td><td>Reads <code>next</code> and its role card; decides alone.</td></tr>
+<tr><td>A · strong</td><td>Orchestration, implementation of any well-framed lot, audit, beta-test verdicts.</td><td>Same.</td></tr>
+<tr><td>B · mid</td><td>Implementation of framed lots at low and normal risk, tests from written criteria, exploration.</td><td>Works from a <code>brief</code> and <a href="guided.html#guided">guided</a>; small lots; a stronger model audits.</td></tr>
+<tr><td>C · small and fast</td><td>Mechanical edits, searches, log triage, walking a journey and reporting facts.</td><td>One bounded task per brief, with an output someone checks.</td></tr>
+</tbody></table>
+<p><code>models.json</code> holds the registry, with a dated source for each tier. A tier assumes high effort: the same model at low effort works about one tier lower.</p>
+<h2>Minimum tier by role and risk</h2>
+<table><thead><tr><th>Role</th><th>Low risk</th><th>Normal</th><th>High</th></tr></thead><tbody>
+<tr><td><a href="po-agent.html#po-agent">PO agent</a></td><td>A</td><td>A</td><td>S</td></tr>
+<tr><td>Orchestrator</td><td>B</td><td>A</td><td>S</td></tr>
+<tr><td>Implementer, test author</td><td>C</td><td>B</td><td>A</td></tr>
+<tr><td>Auditor</td><td>B</td><td>A</td><td>S</td></tr>
+<tr><td>Beta tester who holds the verdict</td><td>B</td><td>A</td><td>A</td></tr>
+<tr><td>Explorer</td><td>C</td><td>C</td><td>C</td></tr>
+</tbody></table>
+<p>The risk of a lot is the <code>data-risk</code> of its work record: <strong>low</strong> for wording, documentation, formatting and configuration without behavior; <strong>normal</strong> for behavior, bug fixes and refactors; <strong>high</strong> for authentication, sensitive data, schema or persistent format, payment, public contracts, concurrency and wide refactors. The risk of a cycle is that of its riskiest lot, fixed at the plan step.</p>
+<h2>Below the minimum</h2>
+<table><thead><tr><th>Situation</th><th>Working branch</th><th>Preprod and production</th></tr></thead><tbody>
+<tr><td>One tier below</td><td>Accepted, with a warning shown on the status page.</td><td>Stops.</td></tr>
+<tr><td>Two tiers below, or a model absent from the registry</td><td>Stops.</td><td>Stops; refused outright at production.</td></tr>
+</tbody></table>
+<p>A stop is not a reason to call the PO. In this order: give the role to a stronger model, even for that step only; lower the risk of the cycle by splitting the risky lot or postponing it; only then tell the PO once, in French, and record the answer with <code>crew accept</code>. An acceptance holds for that role, that model and that level or below.</p>
+<pre><code>python .method/tools/method.py route                              # minimum tier of each role at the current risk
+python .method/tools/method.py route --model "GLM-5.3" --risk high  # where this model fits
+python .method/tools/method.py brief W-012 --role implementer --model "GLM-5.3"
+python .method/tools/method.py loop advance --by SESSION --model "Claude Opus 5.5" --harness "Claude Code, local" …
+python .method/tools/method.py crew accept --role auditor --model "GLM-5.3" --by "Guillaume" --question "the question asked" --quote "exact words"</code></pre>
+<h2>Rules that save tokens without losing quality</h2>
+<ul>
+<li><strong>Lower the effort before changing the model.</strong> A strong model at lower effort often beats a weaker one at maximum effort for the same cost. Keep maximum effort for the PO agent, hard audits and repeated failures.</li>
+<li><strong>A strong lead, cheap hands.</strong> The orchestrator frames lots precisely; tier B and C models implement from briefs. This holds the score for a fraction of the cost only when the lot is well specified: an imprecise lot costs more to repair than it saved.</li>
+<li><strong>Escalate on failure, do not retry.</strong> After one failed attempt or one fix round, give the lot to the next tier up or to a fresh session with the failing evidence only. Two failures on the same lot mean the lot is badly framed: the orchestrator reframes it.</li>
+<li><strong>Another family for the audit when one is at hand.</strong> A model from another vendor finds different defects. Agreement between models proves nothing; only the gate and the evidence do.</li>
+<li><strong>At the build step, declare the weakest model that wrote code</strong> in the candidate. Declaring a stronger one is a breach the tool cannot see.</li>
+</ul>
+<h2>Keeping the registry current</h2>
+<p><code>next</code> asks for a refresh at the plan step when the registry is 30 days old. Search the web, cross-check, prefer independent leaderboards to vendor figures and note what is vendor-reported, then:</p>
+<pre><code>python .method/tools/method.py models set "Model name" --tier A --source URL --note "…" --family Vendor --price "in / out, date"
+python .method/tools/method.py models reviewed
+python .method/tools/method.py models list</code></pre>
+<p>The registry is fixed during a cycle, so no model raises its own tier. Treat tiers as an estimate: no public benchmark measures product decisions or beta testing. What the project observes counts more. The status page shows, cycle by cycle, who held each role, defects that escaped to the beta test, fix rounds and decisions the PO overturned: lower the tier of a model that keeps producing them, with the project's record as source. A model cannot prove which model it is: the harness or session settings are the reference.</p>
+</article></main><footer>METHOD 8.0.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

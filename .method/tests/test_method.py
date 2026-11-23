@@ -57,7 +57,7 @@ class MethodTests(unittest.TestCase):
         self.assertIn('language.html#language', out)
         self.assertNotIn('<html', out)
         self.assertNotIn('method.css', out)
-        self.assertNotIn('METHOD / V7', out)
+        self.assertNotIn('METHOD / V8', out)
 
     def test_read_reports_status(self):
         self.assertIn('| draft |', self.run_cli('read', 'profile')[1])

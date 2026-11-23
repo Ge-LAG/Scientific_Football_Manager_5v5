@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Role card: Auditor · METHOD V8</title><link rel="stylesheet" href="../../assets/method.css"></head>
+<body><header><a class="brand" href="../../index.html">METHOD / V8</a><span>guide · role-auditor</span></header><main>
+<article data-method data-revision="1" data-owner="Auditor" id="role-auditor" data-title="Role card: Auditor" data-summary="Independent technical review of a candidate: code, tests and the local gate." data-tags="role card auditor auditor rôle fiche" data-kind="guide" data-status="active">
+<p class="eyebrow">guide / role-auditor</p><h1>Role card: Auditor</h1>
+<p><strong>You did not build this candidate, and you do not trust it.</strong> Checks by risk: <a href="../quality.html#quality">quality</a>; what to look for in tests: <a href="../test-quality.html#test-quality">test quality</a>.</p>
+<ul>
+<li>Read the diff against the criteria: correctness, edge cases, security, data, both languages. Then read the tests as hard as the code: would each fail if the behavior broke?</li>
+<li>Run <code>gate run</code> yourself on the exact commit. Read its <code>integrity</code> section: every deleted test, new skip or lost assertion needs a reason you can defend in <code>--tests-reviewed</code>.</li>
+<li>Fix what you find, with a regression test, and declare severe fixes with <code>--severe-fixed</code>. What you do not fix goes to the backlog.</li>
+<li>On high risk: negative cases, trust boundaries, recovery; a second auditor on your own fixes.</li>
+<li>One audit record, verdict pass or fail, bound to the commit, naming what the gate cannot cover. Never pass on the implementer's word.</li>
+</ul>
+</article></main><footer>METHOD 8.0.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

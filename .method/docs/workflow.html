@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Work in verifiable increments · METHOD V7</title><link rel="stylesheet" href="../assets/method.css"></head>
-<body><header><a class="brand" href="../index.html">METHOD / V7</a><span>guide · workflow</span></header><main>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Work in verifiable increments · METHOD V8</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V8</a><span>guide · workflow</span></header><main>
 <article data-method data-revision="1" data-owner="Orchestrator" id="workflow" data-title="Work in verifiable increments" data-summary="How one lot moves inside a cycle, its states and its evidence." data-tags="workflow task lot work package checkpoint resume compaction scope worktree" data-kind="guide" data-status="active">
 <p class="eyebrow">guide / workflow</p><h1>Work in verifiable increments</h1>
 <ol><li><strong>Locate.</strong> Run <code>context --task W-042</code>; verify repository, branch and existing changes. Retrieve relevant contracts, code and decisions.</li>
-<li><strong>Frame.</strong> The plan step gives each lot one <a href="../templates/work.html#tpl-work">work record</a>: outcome, acceptance, scope, dependencies, risk. Link the backlog items it serves. A small correction can share a lot.</li>
+<li><strong>Frame.</strong> The plan step gives each lot one <a href="../templates/work.html#tpl-work">work record</a>: outcome, numbered acceptance criteria, scope, dependencies and <code>data-risk</code> (low, normal or high). Frame it so that the model that will build it can do so from its <code>brief</code> alone. Link the backlog items it serves. A small correction can share a lot.</li>
 <li><strong>Implement.</strong> Follow existing architecture and stack conventions. Resolve choices autonomously; record lasting tradeoffs as decisions. Split when a lot no longer has an independently verifiable result.</li>
 <li><strong>Verify.</strong> Use <a href="quality.html#quality">risk-based checks</a> and inspect the final diff. Prefer a reproducing failing test for bugs. Rerun invalidated checks only.</li>
 <li><strong>Hand over.</strong> Commit code and its record together; set the lot to review with evidence, unresolved items and next action.</li></ol>
@@ -23,9 +23,11 @@
 <h2>Working faster without losing quality</h2>
 <ul><li><strong>Small cycles.</strong> One to five lots, one verifiable increment. A cycle that cannot be audited in one pass is too large.</li>
 <li><strong>Parallel where independent.</strong> One git worktree per lot, no shared files between parallel lots, merged into the working branch one at a time, then removed. See the section above.</li>
-<li><strong>Route models by risk.</strong> Fast models for volume, the strongest for audit and hard decisions. A different model for audit when available finds different defects, but agreement between models proves nothing.</li>
+<li><strong>Route models by risk.</strong> Cheap models for volume, from briefs; the strongest for product decisions, audit and repeated failures. <a href="routing.html#routing">Routing</a> gives the minimum tier of each role; <code>brief W-ID --role ROLE --model MODEL</code> checks it and prints the hand-over. A model from another family for the audit finds different defects, but agreement between models proves nothing.</li>
+<li><strong>Tests first where it counts.</strong> On normal and high risk, acceptance tests come from the criteria before the code, and a severe fix carries its red-green proof. See <a href="test-quality.html#test-quality">test quality</a>.</li>
+<li><strong>Never block on a product question.</strong> <code>po ask</code>, then continue what does not depend on the answer.</li>
 <li><strong>Audit the diff, gate the whole.</strong> Reviews follow changed code and its neighbors. Full regression belongs to the gate, which reuses its result when commit and configuration are unchanged.</li>
 <li><strong>One report per cycle.</strong> One audit record and one beta-test record; items go to the backlog. Separate finding records only for security, data loss or incidents.</li>
 <li><strong>Never fix twice.</strong> A beta-test bug ships with a regression test when it can be automated. A lesson that would have prevented a defect becomes a constraint or a check at the reflect step.</li>
-<li><strong>Measure.</strong> cycles.json records items done, severe finds, defects escaped to beta-test and integration. Rising escapes mean the audit or the tests need work, not more process.</li></ul>
-</article></main><footer>METHOD 7.1.1 · Canonical HTML · Read only the references needed for the task.</footer></body></html>
+<li><strong>Measure.</strong> cycles.json records items done, severe finds, defects escaped to beta-test, fix rounds, who held each role, time and declared tokens. Rising escapes mean the audit or the tests need work, not more process; see <a href="economy.html#economy">economy</a>.</li></ul>
+</article></main><footer>METHOD 8.0.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

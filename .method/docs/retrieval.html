@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Selective context, not full reloads · METHOD V7</title><link rel="stylesheet" href="../assets/method.css"></head>
-<body><header><a class="brand" href="../index.html">METHOD / V7</a><span>guide · retrieval</span></header><main>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Selective context, not full reloads · METHOD V8</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V8</a><span>guide · retrieval</span></header><main>
 <article data-method data-revision="1" data-owner="Orchestrator" id="retrieval" data-title="Selective context, not full reloads" data-summary="Search metadata, extract selected HTML and detect stale references." data-tags="retrieval tokens index search read context html efficiency efficience recherche" data-kind="guide" data-status="active">
 <p class="eyebrow">guide / retrieval</p><h1>Selective context, not full reloads</h1>
 <p>HTML enables navigation, not token compression. Raw HTML may cost more than Markdown. Savings come from short records, targeted retrieval, one canonical fact and bounded output. The local parser returns selected article text with link destinations, excluding layout.</p>
@@ -16,6 +16,10 @@ python .method/tools/method.py context --task W-042 --paths src/auth.py --manife
 python .method/tools/method.py health
 python .method/tools/method.py state
 python .method/tools/method.py backlog list --status open
+python .method/tools/method.py brief W-042 --role implementer --model "MODEL"
+python .method/tools/method.py route --model "MODEL"
+python .method/tools/method.py vision map
+python .method/tools/method.py po decisions --status open
 python .method/tools/method.py close W-042 --candidate COMMIT --environment "where"
 python .method/tools/method.py reindex
 python .method/tools/method.py validate</code></pre>
@@ -27,4 +31,4 @@ python .method/tools/method.py validate</code></pre>
 <p>Keep unchanged references already in context. Refresh state after meaningful changes/handoff; retrieve changed evidence. Hash checking stays on the host, without sending bodies to the model. After context loss, run context again. Previous summaries/cache do not prove current code.</p>
 <p>One article should cover one decision/use case. Split when it repeatedly exceeds retrieval budgets. Full documentation audits remain legitimate scoped exceptions. Never let a default budget exclude an invariant needed for correctness.</p>
 <p>See <a href="durability.html#durability">durability</a> for archive partitioning and retrieval integrity boundaries.</p>
-</article></main><footer>METHOD 7.1.1 · Canonical HTML · Read only the references needed for the task.</footer></body></html>
+</article></main><footer>METHOD 8.0.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Track a large project · METHOD V7</title><link rel="stylesheet" href="../assets/method.css"></head>
-<body><header><a class="brand" href="../index.html">METHOD / V7</a><span>guide · tracking</span></header><main>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Track a large project · METHOD V8</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V8</a><span>guide · tracking</span></header><main>
 <article data-method data-revision="1" data-owner="Orchestrator" id="tracking" data-title="Track a large project" data-summary="One backlog for bugs, UI problems, ideas, debt and roadmap lots; compact reports and useful measures." data-tags="tracking roadmap portfolio plan backlog audit test dev feedback acceptance suivi projet severity linear" data-kind="guide" data-status="active">
 <p class="eyebrow">guide / tracking</p><h1>Track a large project</h1>
 <p>backlog.json is the single list of everything that could be done next: bugs, UI problems, ideas, debt and roadmap lots. Vision.md owns the product intent, roadmap owns outcomes and milestones, work records own lots and evidence, cycles.json owns history, and project.json holds only pointers and loop state. Write the backlog through the CLI; it keeps the ranking and duplicates under control.</p>
@@ -8,6 +8,8 @@
 <tr><td>B-012</td><td>Backlog item in backlog.json</td><td>Every bug, UI problem, idea, debt item, roadmap lot</td></tr>
 <tr><td>W-042</td><td>Work record</td><td>A framed lot</td></tr>
 <tr><td>AU-007 / BT-007</td><td>Audit / beta-test report</td><td>One of each per cycle, several testers allowed</td></tr>
+<tr><td>PD-004</td><td>Product decision in po.json</td><td>Every product question asked, and how the PO agent or the PO settled it</td></tr>
+<tr><td>R1 / P2</td><td>Numbered promise in Vision.md</td><td>A success result or a journey; testers report each one</td></tr>
 <tr><td>D-012</td><td>Decision</td><td>A lasting tradeoff</td></tr>
 <tr><td>AC-009 / TD-007</td><td>Finding</td><td>Only for security, data loss, or a defect needing its own evidence trail</td></tr>
 <tr><td>UAT-009</td><td>Human acceptance sheet</td><td>Only what an agent cannot observe</td></tr>
@@ -15,12 +17,14 @@
 <p>Register roadmap lots as items of type roadmap at the first plan step: the loop's objective is reached when they are all done. An item carries its origin (BT-ID, AU-ID, W-ID, PO or roadmap), severity, effort (S, M, L), impact (1 to 5), vision section for ideas, and the work that took it. Keep provenance even when one lot fixes several items.</p>
 <p>Severity: critical = loss/corruption, exploitable flaw or blocked essential service; high = critical path failure with a workaround; medium = material inconvenience; low = cosmetic or minor. Infer it from impact. Triage needs no approval.</p>
 <p>PO feedback in Retours-PO.md becomes items with origin PO, planned first, and never rejected by an agent. <code>--po-said</code> records that the PO withdrew a request. Items that cannot progress take status blocked with a reason. Items become planned only through <code>backlog plan</code> and done only when their cycle is integrated, at the reflect step; a carried cycle returns them to open. An obsolete item is rejected with a reason. Severe defects that agents reject or downgrade are listed on the status page, so the PO can see what was set aside. A downgraded defect still counts against stability, for the cycle where it was found.</p>
+<h2>Product decisions</h2>
+<p>po.json is the ledger of the <a href="po-agent.html#po-agent">PO agent</a>: each question, its answer, the reason and the passage of Vision.md it rests on. Write it through <code>po ask</code>, <code>po decide</code> and <code>po escalate</code>. It is not a backlog: a decision that creates work also creates a backlog item, with the decision as origin. A lasting technical tradeoff stays a decision record (D-012).</p>
 <h2>What waits for the PO</h2>
 <p><code>po add --text "…"</code> lists on the status page anything only the PO can do: secrets to enter, campaigns to rate, a phone test, a merge. <code>po done PO-1</code> removes it. If it is not listed, the page tells the PO that nothing is waiting, so list it. The loop rewrites next_action at each step, so do not store instructions there.</p>
 <h2>Linear or another tracker</h2>
 <p>backlog.json stays authoritative. A tracker is an optional mirror for the PO: <code>backlog update B-012 --external-ref G-619</code> keeps the link. Never maintain the two by hand in both directions, and never let an unavailable connector stop the loop.</p>
 <h2>Keep it light</h2>
 <p>At milestones, archive reconciled closed history with a guarded replacement; files and IDs stay. Search excludes archives by default. Split large roadmaps by domain. Close rejected ideas with a reason, so they are not proposed again.</p>
-<p>Useful measures in cycles.json: items done, severe finds, defects escaped to beta-test, ideas added, integration. Judge speed alongside defects that escape, not alone.</p>
+<p>Useful measures in cycles.json: items done, severe finds, defects escaped to beta-test, ideas added, integration, fix rounds, severe fixes without proof, signs on the tests, product decisions taken and overturned, who held each role, duration and declared tokens. Judge speed and cost alongside defects that escape, not alone.</p>
 <p>At milestones, the orchestrator handles exceptions from <a href="durability.html#durability">health</a>: stale decisions, evidence, dependencies and growth. No unchanged full-manual reread is required.</p>
-</article></main><footer>METHOD 7.1.1 · Canonical HTML · Read only the references needed for the task.</footer></body></html>
+</article></main><footer>METHOD 8.0.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

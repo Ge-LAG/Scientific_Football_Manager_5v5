@@ -5,3 +5,4 @@ __pycache__/
 .method-dirty
 .method-tmp-*
 evidence/gates/logs/
+evidence/proofs/logs/

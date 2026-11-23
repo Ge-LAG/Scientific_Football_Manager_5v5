@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Working in any harness · METHOD V8</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V8</a><span>guide · harness</span></header><main>
+<article data-method data-revision="1" data-owner="Orchestrator" id="harness" data-title="Working in any harness" data-summary="What holds in every agent tool, what differs between Claude Code, Codex, ZCode, DeepSeek Harness, Mistral Vibe, OpenCode, Cursor and Devin, and how to leave a loop unattended." data-tags="harness tool claude code codex zcode deepseek mistral vibe opencode cursor devin agents.md unattended permissions hooks browser outil" data-kind="guide" data-status="active">
+<p class="eyebrow">guide / harness</p><h1>Working in any harness</h1>
+<p>The method does not depend on a tool: state is in files, roles are functions, and any harness that can run a command can hold a role. Tools differ in what they load, what they can drive and how they run unattended. <code>harnesses.json</code> records those differences with a date; read yours before a long run.</p>
+<pre><code>python .method/tools/method.py harness list
+python .method/tools/method.py harness show "Mistral Vibe"
+python .method/tools/method.py harness entry Codex --write      # creates or completes the entry file with a pointer</code></pre>
+<h2>What holds everywhere</h2>
+<ul>
+<li><strong>One short entry file that points here.</strong> Every tool listed reads <code>AGENTS.md</code>; Claude Code reads it only when no CLAUDE.md exists, and Cursor has its own rules folder. <code>harness entry</code> writes the pointer in the right file and never rewrites what is already there. Some tools silently drop what exceeds a size limit: keep the pointer at the top.</li>
+<li><strong>Files are the truth.</strong> A role handed from one tool to another restarts from <code>next</code>, not from a retelling. Leave the cross-tool checkpoint described in <a href="handoff.html#handoff">handoff</a>.</li>
+<li><strong>The gate lives outside the agent.</strong> Hooks exist in most tools and often fail open or stop retrying after a few rounds. Use them to remind and to block obvious mistakes; the proof stays the local gate, the records and <code>loop advance</code>.</li>
+<li><strong>Declare what you tried.</strong> A tool that can drive a browser in its desktop application may not in its command line or its cloud. <code>--tester-means</code> states what this session really drove, not what the product page of the tool promises.</li>
+<li><strong>One writer per worktree.</strong> Tools that manage worktrees may clean up those they did not create: let one tool own the worktrees of a cycle.</li>
+</ul>
+<h2>Leaving a loop unattended</h2>
+<ol>
+<li>Every non-interactive mode denies or rejects what would need an approval, and some do it silently. Before leaving, grant the commands the cycle needs by name: Git on the working branch, the test and build commands, the method CLI, the browser driver.</li>
+<li>Prefer an allowlist or a classifier-based approval mode. Do not use a mode that removes both the sandbox and the approvals on the PO's own machine: keep it for a disposable container or virtual machine.</li>
+<li>Run one cycle while watching before leaving several: the first run shows which approvals were missing.</li>
+<li>Reserved actions stay out of any allowlist: deployment beyond the <a href="autonomy.html#autonomy">autonomy level</a>, spending, publishing, deleting data, new secrets.</li>
+<li>A sandbox that keeps the Git folder read-only cannot commit: test a commit inside it before an unattended build or integrate step.</li>
+<li>Keep the loop alive with what the tool offers: a scheduled task, a goal mode, a stop hook that sends back to <code>next</code>, or a cloud session. Whatever the tool, a session that wakes up runs <code>next</code>.</li>
+</ol>
+<h2>Which tool for which role</h2>
+<table><thead><tr><th>Need</th><th>Look for</th></tr></thead><tbody>
+<tr><td>PO agent, orchestrator</td><td>A tool running a tier S or A model, with sub-agents that take their own model.</td></tr>
+<tr><td>Implementation volume</td><td>Any tool with a cheap model, working from briefs in its own worktree.</td></tr>
+<tr><td>Audit</td><td>A tool running a strong model, from another vendor than the builder when one is at hand.</td></tr>
+<tr><td>Beta test of an interface</td><td>A tool with a browser or computer control that was tried on this product, running a model that can read images.</td></tr>
+<tr><td>Long unattended runs</td><td>A tool with a sandbox or a cloud machine, and a documented non-interactive mode.</td></tr>
+</tbody></table>
+<p>A project may mix tools: a strong model as PO agent and auditor in one, cheap implementers in another. Each session passes <code>--harness</code> with its tool at each step, so the status page shows who did what. For a tool that is not listed, apply the common rules, try what it can drive, and add it to <code>harnesses.json</code> with the date and a source.</p>
+<p>The file is reviewed like the model registry: it is a dated reading of vendor documentation, not a test of each tool. When the tool disagrees with the file, the tool is right: correct the file.</p>
+</article></main><footer>METHOD 8.0.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

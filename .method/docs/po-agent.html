@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The PO agent · METHOD V8</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V8</a><span>guide · po-agent</span></header><main>
+<article data-method data-revision="1" data-owner="Orchestrator" id="po-agent" data-title="The PO agent" data-summary="An agent takes product decisions in the place of the PO, with Vision.md as its only authority; the PO sees, confirms or overturns." data-tags="po agent product owner decision vision mandate ask decide escalate overrule hypothesis jurisprudence décision produit" data-kind="guide" data-status="active">
+<p class="eyebrow">guide / po-agent</p><h1>The PO agent</h1>
+<p>During development, product decisions are not sent to the PO. The PO agent takes them, in the PO's place, and each one cites the passage of <a href="vision-guide.html#vision-guide">Vision.md</a> it rests on. The PO reads them on the status page and may overturn any of them. This is what lets the loop run without waiting, and what makes the quality of Vision.md decisive.</p>
+<h2>Three kinds of question</h2>
+<table><thead><tr><th>The question is</th><th>What the PO agent does</th><th>Recorded as</th></tr></thead><tbody>
+<tr><td>Answered by Vision.md: a non-negotiable, the arbitration order, a decided example, a journey</td><td>Decides, cites the id or section, continues.</td><td><code>--class in-vision</code></td></tr>
+<tr><td>Not covered by Vision.md, and the choice can be undone</td><td>Decides from the nearest principle, on a model at or above the required tier. The choice is shown to the PO as an assumption and written into the living part of Vision.md at the reflect step, on a line starting with "Hypothèse".</td><td><code>--class vision-silent</code></td></tr>
+<tr><td>Against the foundations, kept by the PO in "Ce que le PO garde pour lui", not covered and irreversible, or one of the reserved actions in <a href="governance.html#governance">governance</a></td><td>Does not decide. Hands it to the PO once, in French, with a recommendation, and work that does not depend on it continues.</td><td><code>po escalate</code></td></tr>
+</tbody></table>
+<h2>How to decide</h2>
+<ol>
+<li>Read the question as written. If it cannot be answered without the conversation it came from, send it back to its author.</li>
+<li>Look for the answer in this order: what is not negotiable, what the product will never be, the results R, the arbitration order, the decided examples D, then the journeys P and the rest of the living part.</li>
+<li>Take the option most faithful to that text. Between two faithful options, take the one that is easier to undo and smaller in scope.</li>
+<li>Found nothing? The question is vision-silent: say so rather than stretch a passage to fit.</li>
+<li>Record it. No basis, no decision: the tool refuses a decision without <code>--basis</code>.</li>
+</ol>
+<p>Never lower a promise to match what was built: a gap between product and vision is a backlog item, not a decision. Never decide a question about a candidate you built.</p>
+<h2>When it acts</h2>
+<ul>
+<li><strong>Plan.</strong> Turns Retours-PO.md into backlog items, answers open questions, chooses what the cycle serves, then states the mandate: the intention of the cycle in French and the promises it advances or may break. The beta tester must judge each targeted promise.</li>
+<li><strong>During the cycle.</strong> Any agent files a question with <code>po ask</code> and keeps working on what does not depend on it. The PO agent answers within the cycle. A question never waits for a person.</li>
+<li><strong>Beta test.</strong> Arbitrates what the tester found partial: accepted with a backlog item, or sent back with <code>--fix</code>.</li>
+<li><strong>Reflect.</strong> Decides or escalates every open question, writes what the cycle taught and each vision-silent choice into the living part, and lists what waits for the PO. The cycle does not close with a question left open.</li>
+</ul>
+<pre><code>python .method/tools/method.py po mandate --by SESSION --model MODEL --text "Ce cycle rend l'import utilisable sans aide." --targets R1 P2
+python .method/tools/method.py po ask --by SESSION --work W-012 --text "Clear question" --options "A | B"
+python .method/tools/method.py po decide PD-003 --by SESSION --model MODEL --class in-vision --choice "…" --why "…" --basis "N2, D4"
+python .method/tools/method.py po decide new --text "Question" --by SESSION --model MODEL --class vision-silent --choice "…" --why "…" --basis "Comment arbitrer"
+python .method/tools/method.py po escalate PD-004 --by SESSION --text "Question en français, avec ma recommandation"
+python .method/tools/method.py po decisions --status open</code></pre>
+<h2>Who holds the role</h2>
+<p>The role costs few tokens and steers everything else: give it the strongest model available. Its minimum tier is in <a href="routing.html#routing">routing</a>. It may be the orchestrator's session; it is never the implementer of the candidate concerned. A model one tier below the minimum may decide in-vision questions on the working branch only, and never a vision-silent one.</p>
+<h2>How the PO steers</h2>
+<p>The status page lists every decision with its reason and its basis, assumptions first. The PO writes in Retours-PO.md or speaks to the orchestrator; the PO agent records the PO's exact words:</p>
+<pre><code>python .method/tools/method.py po overrule PD-003 --quote "exact words"   # then a backlog item with origin PO
+python .method/tools/method.py po confirm PD-005 --quote "exact words"
+python .method/tools/method.py po answer PD-004 --quote "exact words"     # an escalated question</code></pre>
+<p><strong>When the PO changes direction.</strong> Sort each sentence of the PO: a request becomes a backlog item with origin PO; a correction overturns a decision; a change to the living part is recorded with <code>vision record --source PO</code>; a change to the foundations is written into Part A as the PO said it and confirmed with <code>vision accept</code> and the PO's words. Then review the impact: which planned lots, open items and earlier decisions no longer fit, and say so in French in one short report. A cycle in progress is carried when its mandate no longer holds.</p>
+<p><strong>Learning from being overturned.</strong> Each overruled decision shows where Vision.md misled or said nothing. Propose the PO's ruling as a new decided example (a D line) for Part A, and list it with <code>po add</code>. The status page shows decisions taken and overturned for each cycle: when the PO overturns often, deepen the vision before changing the model.</p>
+</article></main><footer>METHOD 8.0.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

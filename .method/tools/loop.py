@@ -1,5 +1,5 @@
-"""Autonomous loop: autonomy level, Vision.md, backlog, local gates and the French status page."""
-from datetime import date
+"""Autonomous loop: autonomy level, Vision.md, routing by model tier, backlog, local gates and the French status page."""
+from datetime import date, datetime
 import hashlib
 import html
 import json
@@ -36,13 +36,34 @@ FAILED_CYCLE_LIMIT = 2
 VISION_AUDIT_EVERY = 3
 DEFAULT_MAX_CYCLES = 10
 DEPLOY_TARGETS = ('preprod', 'production')
-TIERS = ('A', 'B', 'C')
+TIERS = ('S', 'A', 'B', 'C')
 MEANS = ('web-ui', 'desktop-ui', 'mobile-ui', 'cli', 'api')
+RISKS = ('low', 'normal', 'high')
+# Minimum model tier for a role, by the risk of the cycle.
+# Judgment goes to the strongest model, volume to the cheapest one that passes the checks.
+ROLE_MIN = {
+    'po-agent': {'low': 'A', 'normal': 'A', 'high': 'S'},
+    'orchestrator': {'low': 'B', 'normal': 'A', 'high': 'S'},
+    'implementer': {'low': 'C', 'normal': 'B', 'high': 'A'},
+    'test-author': {'low': 'C', 'normal': 'B', 'high': 'A'},
+    'auditor': {'low': 'B', 'normal': 'A', 'high': 'S'},
+    'beta-tester': {'low': 'B', 'normal': 'A', 'high': 'A'},
+    'explorer': {'low': 'C', 'normal': 'C', 'high': 'C'},
+}
+COVER_STATES = ('held', 'partial', 'failed', 'unseen')
+COVER_FR = {'held': 'tenu', 'partial': 'partiel', 'failed': 'non tenu', 'unseen': 'non observé'}
+CHECK_KINDS = ('lint', 'types', 'build', 'unit', 'integration', 'e2e', 'journey', 'mutation', 'property',
+               'security', 'a11y', 'sensors', 'method', 'other')
+PD_CLASSES = ('in-vision', 'vision-silent')
+ROLE_FR = {'po-agent': 'agent PO', 'orchestrator': 'orchestrateur', 'implementer': 'implémenteur', 'test-author': 'auteur des tests',
+           'auditor': 'auditeur', 'beta-tester': 'beta-testeur', 'explorer': 'explorateur'}
+RISK_FR = {'low': 'faible', 'normal': 'normal', 'high': 'élevé'}
 
 VISION = 'Vision.md'
 INBOX = 'Retours-PO.md'
 INBOX_TEMPLATE = ('<!-- Écrivez ici vos retours ou réorientations, sans format imposé.\n'
                   'Ils sont pris en compte à la prochaine étape de la boucle et ont priorité sur les choix des agents.\n'
+                  'Pour annuler ou corriger une décision de l\'agent PO, citez son numéro (PD-…) et dites ce que vous voulez.\n'
                   'Pour arrêter la boucle, écrivez simplement : PAUSE. -->\n')
 BEGIN, END, JOURNAL = '<!-- FONDATIONS:DEBUT -->', '<!-- FONDATIONS:FIN -->', '<!-- JOURNAL -->'
 PLACEHOLDER = 'À_COMPLÉTER'
@@ -50,12 +71,12 @@ FROZEN_STEPS = ('build', 'audit', 'betatest', 'integrate')
 GUIDE = {'plan': 'docs/loop.html#loop', 'build': 'docs/workflow.html#workflow', 'audit': 'docs/quality.html#quality',
          'betatest': 'docs/betatest.html#betatest', 'integrate': 'docs/autonomy.html#autonomy', 'reflect': 'docs/vision-guide.html#vision-guide'}
 TODO = {
-    'plan': 'Convert Retours-PO.md into backlog items and empty it. Choose the cycle: PO items, critical/high fixes, roadmap, then ideas within the cap. Frame each lot as a ready work record and run backlog plan IDS --work W-ID. Recheck blocked items. Try what the beta tester will really use, then loop advance --by NAME --tester-model MODEL --tester-env "tool, local or cloud" --tester-means MEANS.',
-    'build': 'Implement planned lots in parallel where independent, one worktree per lot. Each lot reaches review with its own checks. Merge the lots into the working branch first: the candidate is that merged commit. Then loop advance --by NAME --candidate REF. In a fix round, link what you corrected with backlog fix IDS --work W-ID.',
-    'audit': 'Audit the candidate diff without trusting the implementer. Fix what you find, run gate run --commit REF, write one audit record with new audit auto, add the rest to the backlog. Then loop advance --by NAME --report AU-ID --severe-fixed N [--candidate REF], N being the critical or high defects you fixed. Use --fix or --carry when it cannot pass.',
-    'betatest': 'Read Vision.md, not the code. Use the product like a real user, write one betatest record with new betatest auto, bound to the frozen vision digest, add bugs, UI problems and ideas to the backlog. Close accepted lots with close W-ID. Then loop advance --by NAME --report BT-ID. Use --fix or --carry when it cannot pass.',
-    'integrate': 'Perform only what the autonomy level allows, then loop advance --by NAME --action ACTION --ref REF, with --rollback "how it was tested" for production. Reserved actions stay prepared, not executed.',
-    'reflect': 'Update the living part of Vision.md and run vision record. Turn lasting lessons into constraints. Triage new ideas. List what waits for the PO with po add. Check that the merged worktrees and folders of this cycle are gone. Then loop advance --by NAME --note "one-line retrospective in French", with --vision-unchanged when the cycle taught nothing for the vision.',
+    'plan': 'As PO agent: turn Retours-PO.md into backlog items and empty it, answer open questions with po decide, then choose the cycle from Vision.md: PO items, critical/high fixes, roadmap, then ideas within the cap. Frame each lot as a ready work record with data-risk and run backlog plan IDS --work W-ID. State the intention of the cycle: po mandate --by NAME --model MODEL --text "en français" --targets R1 P2. Try what the beta tester will really use, then loop advance --by NAME --model MODEL --tester-model MODEL --tester-env "tool, local or cloud" --tester-means MEANS.',
+    'build': 'Dispatch each lot with brief W-ID --role implementer --model MODEL: it checks the routing and prints the bounded context to hand over. On normal and high risk, write the acceptance tests from the criteria before the code. Implement in parallel where independent, one worktree per lot. Merge the lots into the working branch: the candidate is that merged commit. Then loop advance --by NAME --model WEAKEST_MODEL_THAT_WROTE_CODE --candidate REF. In a fix round, link what you corrected with backlog fix IDS --work W-ID and prove severe fixes with proof run.',
+    'audit': 'Audit the candidate diff without trusting the implementer, and read the tests as hard as the code. Fix what you find, run gate run --commit REF, read its integrity section, write one audit record with new audit auto, add the rest to the backlog. Then loop advance --by NAME --model MODEL --report AU-ID --severe-fixed N [--tests-reviewed "why each removed test, skip or assertion is legitimate"] [--candidate REF]. Use --fix or --carry when it cannot pass.',
+    'betatest': 'Read Vision.md and the cycle mandate, not the code. Use the product like the person described, judge every targeted promise, write one betatest record with new betatest auto, bound to the frozen vision digest, with data-covers="R1:held P2:partial". Add bugs, UI problems and ideas to the backlog. Close accepted lots with close W-ID. Then loop advance --by NAME --model MODEL --report BT-ID. Use --fix or --carry when it cannot pass.',
+    'integrate': 'Perform only what the autonomy level allows, then loop advance --by NAME --model MODEL --action ACTION --ref REF, with --rollback "how it was tested" for production. Reserved actions stay prepared, not executed.',
+    'reflect': 'As PO agent: decide or escalate every open question, fold what the cycle taught and every vision-silent decision into the living part of Vision.md, then vision record. Turn lasting lessons into constraints or checks, and walked journeys into replays. Triage new ideas. List what waits for the PO with po add. Remove merged worktrees. Then loop advance --by NAME --model MODEL --note "one-line retrospective in French", with --vision-unchanged when the cycle taught nothing for the vision.',
 }
 STEP_FR = {'plan': 'planification', 'build': 'construction', 'audit': 'audit', 'betatest': 'beta-test',
            'integrate': 'intégration', 'reflect': 'bilan'}
@@ -63,7 +84,8 @@ STATE_FR = {'idle': 'pas encore lancée', 'running': 'en cours', 'paused': 'en p
 LEVEL_FR = {'branch': 'Branche de travail seule', 'preprod': 'Fusion et préprod', 'production': 'Jusqu’à la production'}
 TYPE_FR = {'bug': 'Bug', 'ui': 'Interface', 'idea': 'Idée', 'debt': 'Dette', 'roadmap': 'Feuille de route'}
 SEVERITY_FR = {'critical': 'critique', 'high': 'élevée', 'medium': 'moyenne', 'low': 'faible'}
-REASON_FR = {'objective': 'feuille de route terminée et cycles stables', 'cycle-cap': 'plafond de cycles atteint',
+REASON_FR = {'objective': 'feuille de route terminée, cycles stables et résultats de la vision constatés', 'cycle-cap': 'plafond de cycles atteint',
+             'results-open': 'feuille de route terminée et cycles stables, mais des résultats de la vision ne sont pas constatés tenus',
              'no-progress': 'deux cycles de suite sans intégration, regard humain nécessaire',
              'objective-unverified': 'feuille de route terminée et cycles stables, mais testeur inadapté ou moyens manquants : objectif non vérifié'}
 
@@ -83,7 +105,8 @@ def default_vision():
 def default_loop():
     return {'state': 'idle', 'cycle': 0, 'step': None, 'max_cycles': DEFAULT_MAX_CYCLES, 'first_cycle': 0,
             'clean_streak': 0, 'failed_streak': 0, 'fix_rounds': 0, 'candidate': None, 'vision_frozen': None,
-            'actors': {}, 'reports': {}, 'integration': None, 'reason': None, 'resume_on': None}
+            'actors': {}, 'reports': {}, 'integration': None, 'reason': None, 'resume_on': None,
+            'risk': None, 'crew': [], 'mandate': None}
 
 
 def check_schema(p):
@@ -117,13 +140,30 @@ def load_cycles(root):
     return read_json(root / 'cycles.json', {'schema_version': 1, 'cycles': []})
 
 
-def load_testers(root):
-    return read_json(root / 'testers.json', {'schema_version': 1, 'reviewed_on': None, 'review_every_days': 30, 'caution': '',
-                                             'required_means': [], 'models': [], 'acceptances': []})
+def load_models(root):
+    """Model registry for every role. A project half-way from V7 may still hold testers.json."""
+    empty = {'schema_version': 2, 'reviewed_on': None, 'review_every_days': 30, 'caution': '',
+             'required_means': [], 'models': [], 'acceptances': []}
+    return read_json(root / 'models.json', None) or read_json(root / 'testers.json', empty)
+
+
+load_testers = load_models
+
+
+def load_po(root):
+    return read_json(root / 'po.json', {'schema_version': 1, 'next': 1, 'entries': []})
+
+
+def load_harnesses(root):
+    return read_json(root / 'harnesses.json', {'schema_version': 1, 'harnesses': []})
 
 
 def load_gates(root):
-    return read_json(root / 'gates.json', {'schema_version': 1, 'checkout': 'clean', 'setup': [], 'checks': []})
+    return read_json(root / 'gates.json', {'schema_version': 2, 'checkout': 'clean', 'setup': [], 'checks': [], 'policy': {}})
+
+
+def now():
+    return datetime.now().isoformat(timespec='minutes')
 
 
 # ---------- git ----------
@@ -186,6 +226,98 @@ def text_sha(text):
     return hashlib.sha256(text.encode('utf-8')).hexdigest()
 
 
+ID_LINE = re.compile(r'^[ \t]*(?:[#>*+\-]+[ \t]*)*(?:\*\*)?([RP]\d{1,3})\b(?:\*\*)?[ \t]*[.:·)—–\-]', re.M)
+ID_TOKEN = re.compile(r'[RP]\d{1,3}')
+
+
+def vision_ids(text):
+    """Numbered promises, defined where a line starts with the id: results R1… and journeys P1…"""
+    found = dict.fromkeys(match.group(1) for match in ID_LINE.finditer(text.split(JOURNAL, 1)[0]))
+    return sorted(found, key=lambda ident: (ident[0] != 'R', int(ident[1:])))
+
+
+def project_ids(root):
+    try:
+        return vision_ids(read_vision(root))
+    except LoopError:
+        return []
+
+
+def vision_depth(root):
+    """How much the vision gives agents to decide with. Counts only: depth is judged by the PO and the PO agent."""
+    text = read_vision(root)
+    base = foundations(text)
+    ids = vision_ids(text)
+    wanted = {'arbitrage': 'Comment arbitrer', 'precedents': 'Décisions déjà prises', 'reserved': 'Ce que le PO garde pour lui',
+              'never': 'Ce que le produit ne sera jamais', 'human_only': 'Ce que seul un humain peut juger'}
+    missing = [title for title in wanted.values() if title.casefold() not in base.casefold()]
+    examples = len(re.findall(r'^[ \t]*[-*][ \t]*(?:\*\*)?D\d+', base, flags=re.M))
+    advice = []
+    results = [i for i in vision_ids(base) if i[0] == 'R']
+    journeys = [i for i in ids if i[0] == 'P']
+    if len(results) < 3:
+        advice.append('Fewer than 3 numbered results: ask the PO what someone using the product must be able to observe.')
+    if len(journeys) < 2:
+        advice.append('Fewer than 2 numbered journeys: write each main use as a story, with what happens when it goes wrong.')
+    if missing:
+        advice.append('Foundation sections absent: ' + ', '.join(missing) + '. The PO agent decides less well without them.')
+    if examples < 3:
+        advice.append('Fewer than 3 decided examples (D1…): put real dilemmas of this product to the PO and record the answers.')
+    hypotheses = len(re.findall(r'^[ \t]*(?:[-*][ \t]*)?(?:\*\*)?Hypoth[èe]se\b', text.split(JOURNAL, 1)[0], flags=re.M))
+    if hypotheses:
+        advice.append(f'{hypotheses} assumption(s) marked "Hypothèse" await the PO: list them with po add.')
+    return {'results': results, 'journeys': journeys, 'decided_examples': examples, 'missing_sections': missing,
+            'hypotheses': hypotheses, 'foundations_chars': len(base), 'placeholders': text.count(PLACEHOLDER), 'advice': advice}
+
+
+def parse_covers(value):
+    """data-covers="R1:held P2:partial": what a beta test observed of each numbered promise."""
+    covers = {}
+    for token in (value or '').split():
+        ident, _, state = token.partition(':')
+        if not ID_TOKEN.fullmatch(ident) or state not in COVER_STATES:
+            raise LoopError(f'data-covers: "{token}" is not ID:state, with state among {", ".join(COVER_STATES)}')
+        covers[ident] = state
+    return covers
+
+
+def coverage(root, extra=None):
+    """Latest observation of each numbered promise across cycles; "unseen" never erases an earlier observation."""
+    seen = {}
+    history = [(c['cycle'], c.get('covers') or {}) for c in load_cycles(root)['cycles']]
+    if extra:
+        history.append(extra)
+    for cycle, covers in history:
+        for ident, state in covers.items():
+            if state != 'unseen' or ident not in seen:
+                seen[ident] = {'state': state, 'cycle': cycle}
+    return seen
+
+
+def vision_map(root, p):
+    ids = project_ids(root)
+    seen = coverage(root)
+    replays = {}
+    for check in load_gates(root).get('checks', []):
+        for ident in check.get('covers', []) if isinstance(check, dict) else []:
+            replays.setdefault(ident, []).append(check.get('name', '?'))
+    cycle = p['loop']['cycle']
+    rows = [{'id': i, 'state': seen.get(i, {}).get('state', 'never'), 'cycle': seen.get(i, {}).get('cycle'),
+             'age': cycle - seen[i]['cycle'] if i in seen else None, 'replays': replays.get(i, [])} for i in ids]
+    return {'ids': len(ids), 'never_observed': [r['id'] for r in rows if r['state'] in {'never', 'unseen'}],
+            'not_held': [r['id'] for r in rows if r['state'] in {'partial', 'failed'}],
+            'without_replay': [r['id'] for r in rows if r['id'][0] == 'P' and not r['replays']], 'promises': rows}
+
+
+def stale_promises(root, p, limit=4):
+    """What a tester should look at first: never observed, then not held, then the oldest observation."""
+    rows = vision_map(root, p)['promises']
+    order = {'never': 0, 'unseen': 0, 'failed': 1, 'partial': 1, 'held': 2}
+    rows.sort(key=lambda r: (order[r['state']], -(r['age'] or 0)))
+    return [f"{r['id']} ({r['state']}" + (f", cycle {r['cycle']}" if r['cycle'] else '') + ')' for r in rows[:limit]
+            if r['state'] != 'held' or (r['age'] or 0) >= VISION_AUDIT_EVERY]
+
+
 def vision_problem(root, p):
     """None when the vision is accepted and every change has been recorded."""
     v = p['vision']
@@ -232,6 +364,9 @@ def vision_accept(root, p, by, quote):
         raise LoopError(f'{VISION} still contains {PLACEHOLDER} fields')
     if JOURNAL not in text:
         raise LoopError(f'{VISION}: journal marker missing')
+    if not any(i[0] == 'R' for i in vision_ids(foundations(text))) or not any(i[0] == 'P' for i in vision_ids(text)):
+        raise LoopError(f'{VISION} needs numbered promises before the PO accepts it: at least one observable result in the foundations, '
+                        'on a line starting with "R1.", and one journey on a line starting with "P1.". Testers report against these ids.')
     p['vision'].update(foundations_sha256=text_sha(foundations(text)), accepted_by=by, accepted_on=date.today().isoformat())
     append_journal(root, p, text, 'PO', f'Fondations acceptées par {by}')
     return f'Foundations accepted by {by}; vision revision {p["vision"]["revision"]}.'
@@ -449,31 +584,124 @@ def find_model(testers, name):
     return next((m for m in testers['models'] if key in {model_key(m['name']), *map(model_key, m.get('aliases', []))}), None)
 
 
-def assess_tester(root, p, model, means):
-    """Decide whether this model, with these means, may accept lots at the current autonomy level."""
-    testers = load_testers(root)
-    known = find_model(testers, model)
+def tier_rank(tier):
+    return TIERS.index(tier) if tier in TIERS else len(TIERS)
+
+
+def assess_role(root, p, role, model, risk='normal', missing=(), strict=True):
+    """Decide whether this model may hold this role, at this cycle risk and autonomy level.
+
+    One tier below the minimum is tolerated on the working branch only, and reported. Anything else stops
+    until a stronger model takes the role, the risk of the cycle goes down, or the PO accepts the risk once.
+    """
+    if role not in ROLE_MIN:
+        raise LoopError(f'Unknown role: {role}. Roles: {", ".join(ROLE_MIN)}')
+    model = (model or '').strip()
+    if not model:
+        raise LoopError('Pass --model with the model you are running on: routing depends on it. The harness or session settings state it.')
+    registry = load_models(root)
+    known = find_model(registry, model)
     tier = known['tier'] if known else 'unknown'
-    missing = sorted(set(testers['required_means']) - set(means))
+    risk = risk if risk in RISKS else 'normal'
+    need = ROLE_MIN[role][risk]
+    gap = tier_rank(tier) - tier_rank(need)
     level = p['autonomy']['level']
-    weak = tier in {'C', 'unknown'}
-    best = ', '.join(m['name'] for m in testers['models'] if m['tier'] == 'A') or 'none listed: refresh the registry'
+    missing = sorted(missing)
+    best = ', '.join(m['name'] for m in registry['models'] if tier_rank(m['tier']) <= tier_rank(need)) or 'none listed: refresh the registry'
     reasons = []
-    if weak:
-        reasons.append(f'{model} is {"not in the registry" if tier == "unknown" else "tier C"}')
-    elif tier == 'B' and level != 'branch':
-        reasons.append(f'{model} is tier B and the autonomy level is {level}')
+    if tier == 'unknown' and gap > 0:
+        reasons.append(f'{model} is not in the registry')
+    elif gap > 1 or gap == 1 and level != 'branch':
+        reasons.append(f'{model} is tier {tier}, below the tier {need} required of the {role} at {risk} risk and the {level} level')
     if missing:
         reasons.append(f'this environment lacks {", ".join(missing)}')
-    if level == 'production' and (weak or missing):
-        raise LoopError(f'Refused at production: {"; ".join(reasons)}. Recommended model: {best}. Use a model and an environment that can really test the product.')
-    accepted = any(model_key(a['model']) == model_key(model) and LEVELS.index(a['level']) >= LEVELS.index(level)
-                   and set(missing) <= set(a['missing']) for a in testers['acceptances'])
-    if reasons and not accepted:
-        raise LoopError(f'Beta test too risky: {"; ".join(reasons)}. Recommended model: {best}. Stop here and tell the PO in French what the environment lacks or which model is advised. '
-                        f'Continue only with a better tester, or with tester accept --model "{model}"' + (f' --missing {" ".join(missing)}' if missing else '') + ' --by NAME --quote "exact words".')
-    warning = f'{model} is tier B: acceptable on the working branch; report it.' if tier == 'B' else None
-    return {'model': (known or {}).get('name', model), 'tier': tier, 'means': sorted(means), 'missing': missing, 'warning': warning}
+    accepted = any(a.get('role', 'beta-tester') == role and model_key(a['model']) == model_key(model)
+                   and LEVELS.index(a['level']) >= LEVELS.index(level) and set(missing) <= set(a.get('missing', []))
+                   for a in registry['acceptances'])
+    problem = None
+    if reasons and level == 'production' and (gap > 1 or missing):
+        problem = (f'Refused at production: {"; ".join(reasons)}. Recommended model: {best}. '
+                   'Use a model and an environment that can really hold this role.')
+    elif reasons and not accepted:
+        problem = (f'Routing stop for the {role}: {"; ".join(reasons)}. Recommended model: {best}. Give the role to a stronger model, '
+                   'or lower the risk of the cycle by splitting or postponing the risky lot. Failing both, tell the PO once in French what is missing '
+                   f'and record the answer with crew accept --role {role} --model "{model}"'
+                   + (f' --missing {" ".join(missing)}' if missing else '') + ' --by NAME --question "what was asked" --quote "exact words".')
+    if problem and strict:
+        raise LoopError(problem)
+    warning = None
+    if gap == 1 and not reasons:
+        warning = f'{model} is tier {tier}, one below the tier {need} advised for the {role}: acceptable on the working branch only, and reported on the status page.'
+    return {'role': role, 'model': (known or {}).get('name', model), 'tier': tier, 'need': need, 'under': gap > 0,
+            'missing': missing, 'warning': warning, 'problem': problem}
+
+
+def assess_tester(root, p, model, means, risk='normal'):
+    """Decide whether this model, with these means, may accept lots at the current autonomy level."""
+    missing = set(load_models(root)['required_means']) - set(means)
+    return dict(assess_role(root, p, 'beta-tester', model, risk, missing), means=sorted(means))
+
+
+def join_crew(root, p, role, by, model, harness='', risk=None, strict=True, verdict=None):
+    """Record who really holds a role in this cycle, on which model and harness."""
+    l = p['loop']
+    verdict = verdict or assess_role(root, p, role, model, risk or l.get('risk') or 'normal', strict=strict)
+    entry = {'role': role, 'by': by, 'model': verdict['model'], 'tier': verdict['tier'], 'need': verdict['need'],
+             'under': verdict['under'], 'harness': ' '.join((harness or '').split()), 'at': now()}
+    crew = l.setdefault('crew', [])
+    crew[:] = [c for c in crew if (c['role'], c['by'].casefold()) != (role, by.casefold())] + [entry]
+    return verdict
+
+
+def crew_accept(root, p, a):
+    if not a.by.strip() or not a.quote.strip() or not a.question.strip():
+        raise LoopError('Name the PO, quote their words and pass --question with what they were asked: it must name the role, the model and the level')
+    role = getattr(a, 'role', None) or 'beta-tester'
+    if role not in ROLE_MIN:
+        raise LoopError(f'Unknown role: {role}')
+    registry = load_models(root)
+    registry['acceptances'].append({'role': role, 'model': a.model.strip(), 'missing': sorted(set(a.missing or [])), 'level': p['autonomy']['level'],
+                                    'by': a.by.strip(), 'question': a.question.strip(), 'quote': a.quote.strip(), 'date': date.today().isoformat()})
+    write_json(root / 'models.json', registry)
+    return f'Risk accepted for {a.model} as {role} at the {p["autonomy"]["level"]} level; it will not be asked again at this level.'
+
+
+def route(root, p, role=None, model=None, risk=None):
+    """What each role needs at this risk, and whether a given model fits."""
+    risk = risk or p['loop'].get('risk') or 'normal'
+    if risk not in RISKS:
+        raise LoopError(f'Unknown risk: {risk}')
+    registry = load_models(root)
+    out = {'risk': risk, 'level': p['autonomy']['level'], 'minimum_tier': {r: ROLE_MIN[r][risk] for r in ([role] if role else ROLE_MIN)}}
+    if model:
+        known = find_model(registry, model)
+        out['model'] = {'name': (known or {}).get('name', model), 'tier': known['tier'] if known else 'unknown'}
+        out['fits'] = {}
+        for name in ([role] if role else ROLE_MIN):
+            verdict = assess_role(root, p, name, model, risk, strict=False)
+            out['fits'][name] = 'stop' if verdict['problem'] else 'branch-only' if verdict['warning'] else 'ok'
+        out['playbook'] = 'docs/guided.html#guided' if tier_rank(out['model']['tier']) >= TIERS.index('B') else 'docs/routing.html#routing'
+    else:
+        out['models_by_tier'] = {t: [m['name'] for m in registry['models'] if m['tier'] == t] for t in TIERS}
+    return out
+
+
+def cycle_risk(entries, planned):
+    by_id = {e['id']: e for e in entries}
+    risks = []
+    for work in {i['work'] for i in planned}:
+        risk = (by_id.get(work) or {}).get('risk') or 'normal'
+        if risk not in RISKS:
+            raise LoopError(f'{work}: data-risk must be one of {", ".join(RISKS)}')
+        risks.append(risk)
+    return max(risks, key=RISKS.index) if risks else 'normal'
+
+
+def policy_gaps(gates, risk):
+    """Check kinds the project committed to for this risk and has not declared."""
+    kinds = {check.get('kind') for check in gates.get('checks', [])}
+    needed = [kind for level in RISKS[:RISKS.index(risk) + 1] for kind in (gates.get('policy') or {}).get(level, [])]
+    return sorted(set(needed) - kinds)
 
 
 def tester_require(root, p, means):
@@ -481,7 +709,7 @@ def tester_require(root, p, means):
         raise LoopError('What the beta test needs is fixed for the cycle. Change it at the plan step.')
     testers = load_testers(root)
     testers['required_means'] = sorted(set(means))
-    write_json(root / 'testers.json', testers)
+    write_json(root / 'models.json', testers)
     return 'Required means: ' + ', '.join(testers['required_means']) + '.'
 
 
@@ -497,32 +725,28 @@ def tester_model_set(root, p, a):
         testers['models'].append(entry)
     entry.update(tier=a.tier, source=a.source.strip(), note=(a.note or entry.get('note', '')).strip(), checked_on=date.today().isoformat())
     entry['aliases'] = sorted({*entry.get('aliases', []), *(a.alias or [])})
-    testers['models'].sort(key=lambda m: (m['tier'], m['name']))
-    write_json(root / 'testers.json', testers)
+    for field in ('family', 'price'):
+        if getattr(a, field, None):
+            entry[field] = getattr(a, field).strip()
+    testers['models'].sort(key=lambda m: (tier_rank(m['tier']), m['name']))
+    write_json(root / 'models.json', testers)
     return f'{entry["name"]}: tier {a.tier}.'
 
 
 def tester_reviewed(root):
     testers = load_testers(root)
     testers['reviewed_on'] = date.today().isoformat()
-    write_json(root / 'testers.json', testers)
+    write_json(root / 'models.json', testers)
     return 'Registry marked as reviewed today.'
 
 
-def tester_accept(root, p, a):
-    if not a.by.strip() or not a.quote.strip() or not a.question.strip():
-        raise LoopError('Name the PO, quote their words and pass --question with what they were asked: it must name the model and the level')
-    testers = load_testers(root)
-    testers['acceptances'].append({'model': a.model.strip(), 'missing': sorted(set(a.missing or [])), 'level': p['autonomy']['level'],
-                                   'by': a.by.strip(), 'question': a.question.strip(), 'quote': a.quote.strip(), 'date': date.today().isoformat()})
-    write_json(root / 'testers.json', testers)
-    return f'Risk accepted for {a.model} at the {p["autonomy"]["level"]} level; it will not be asked again at this level.'
+tester_accept = crew_accept
 
 
 def tester_list(root):
     testers = load_testers(root)
     lines = [f"Reviewed on {testers['reviewed_on']}. Required means: {', '.join(testers['required_means']) or 'none declared'}.", testers.get('caution', '')]
-    lines += [f"{m['tier']} | {m['name']} | checked {m.get('checked_on', '?')} | {m.get('note', '')}" for m in sorted(testers['models'], key=lambda m: (m['tier'], m['name']))]
+    lines += [f"{m['tier']} | {m['name']} | checked {m.get('checked_on', '?')} | {m.get('note', '')}" for m in sorted(testers['models'], key=lambda m: (tier_rank(m['tier']), m['name']))]
     return '\n'.join(lines)
 
 
@@ -678,6 +902,134 @@ def po_done(p, ident):
     return f'{ident} removed.'
 
 
+# ---------- PO agent: decisions taken for the PO, inside the vision ----------
+
+def po_find(ledger, ident):
+    entry = next((e for e in ledger['entries'] if e['id'] == ident), None)
+    if not entry:
+        raise LoopError(f'Unknown product decision: {ident}')
+    return entry
+
+
+def po_ask(root, p, by, text, work=None, options=None):
+    """Any agent files a product question instead of guessing or waiting for the PO."""
+    if not (by or '').strip() or not (text or '').strip():
+        raise LoopError('Pass --by and --text with the question, written so that it can be answered without the conversation')
+    ledger = load_po(root)
+    ident = f'PD-{ledger["next"]:03d}'
+    ledger['next'] += 1
+    ledger['entries'].append({'id': ident, 'status': 'open', 'question': ' '.join(text.split()), 'options': ' '.join((options or '').split()),
+                              'work': work, 'asked_by': by.strip(), 'asked_on': date.today().isoformat(), 'cycle': p['loop']['cycle']})
+    write_json(root / 'po.json', ledger)
+    return ident, ledger
+
+
+def po_decide(root, p, a):
+    """The PO agent answers in the PO's place: the vision is its only authority, and every answer cites it."""
+    by = require_actor(a.by)
+    for field in ('choice', 'why', 'basis'):
+        if not (getattr(a, field) or '').strip():
+            raise LoopError('A decision needs --choice, --why and --basis: the id or section of Vision.md it rests on. No basis, no decision.')
+    if a.kind not in PD_CLASSES:
+        raise LoopError(f'--class is one of: {", ".join(PD_CLASSES)}')
+    l = p['loop']
+    if by.casefold() in (name.casefold() for name in l['actors'].get('implementers', [])):
+        raise LoopError(f'{by} built this candidate: an implementer does not settle product questions about its own work. Another session decides.')
+    if a.irreversible and a.kind == 'vision-silent':
+        raise LoopError('A choice the vision does not cover and that cannot be undone belongs to the PO: use po escalate, and continue independent work.')
+    verdict = assess_role(root, p, 'po-agent', a.model, l.get('risk') or 'normal', strict=False)
+    if verdict['problem']:
+        raise LoopError(verdict['problem'])
+    if a.kind == 'vision-silent' and verdict['under']:
+        raise LoopError(f'{verdict["model"]} is tier {verdict["tier"]}: a decision the vision does not cover needs tier {verdict["need"]} or better. '
+                        'Leave the question open for a stronger model, or use po escalate.')
+    if a.id == 'new':
+        ident, ledger = po_ask(root, p, by, a.text, a.work, None)
+    else:
+        ident, ledger = a.id, load_po(root)
+    entry = po_find(ledger, ident)
+    if entry['status'] not in {'open', 'decided'}:
+        raise LoopError(f'{ident} is {entry["status"]}: it is no longer the PO agent\'s to decide')
+    entry.update(status='decided', choice=' '.join(a.choice.split()), why=' '.join(a.why.split()), basis=' '.join(a.basis.split()),
+                 kind=a.kind, reversible=not a.irreversible, by=by, model=verdict['model'], tier=verdict['tier'],
+                 decided_on=date.today().isoformat(), decided_cycle=l['cycle'])
+    write_json(root / 'po.json', ledger)
+    join_crew(root, p, 'po-agent', by, a.model, getattr(a, 'harness', ''), verdict=verdict)
+    note = ' The vision did not cover it: it is shown to the PO as an assumption, and must enter Vision.md at the reflect step.' if a.kind == 'vision-silent' else ''
+    return f'{ident} decided.{note}' + (f' {verdict["warning"]}' if verdict['warning'] else '')
+
+
+def po_escalate(root, p, ident, by, text):
+    """What only the PO can settle: asked once, in French, without blocking independent work."""
+    if not (text or '').strip():
+        raise LoopError('Pass --text in French: one clear question for the PO, with your recommendation')
+    ledger = load_po(root)
+    entry = po_find(ledger, ident)
+    if entry['status'] != 'open':
+        raise LoopError(f'{ident} is {entry["status"]}: only an open question can be escalated')
+    message = po_add(p, f'{ident} : {text}')
+    entry.update(status='escalated', escalated_by=require_actor(by), escalated_on=date.today().isoformat(), todo=message.split()[0])
+    write_json(root / 'po.json', ledger)
+    return f'{ident} escalated to the PO as {entry["todo"]}; it blocks only what depends on it.'
+
+
+def po_ruling(root, p, ident, action, quote):
+    """The PO's own words confirm or overturn what the PO agent decided."""
+    if not (quote or '').strip():
+        raise LoopError('Pass --quote with the PO\'s exact words, from the conversation or Retours-PO.md')
+    ledger = load_po(root)
+    entry = po_find(ledger, ident)
+    if action == 'overrule':
+        if entry['status'] not in {'decided', 'escalated', 'open'}:
+            raise LoopError(f'{ident} is already {entry["status"]}')
+        entry.update(status='overruled', po_quote=quote.strip(), ruled_on=date.today().isoformat())
+        message = f'{ident} overruled by the PO. Turn their words into a backlog item with origin PO, and correct Vision.md if it misled.'
+    elif action == 'answer':
+        if entry['status'] != 'escalated':
+            raise LoopError(f'{ident} is {entry["status"]}: only an escalated question takes the PO\'s answer')
+        entry.update(status='decided', choice=quote.strip(), why='Réponse du PO', basis='PO', kind='in-vision', reversible=True,
+                     by='PO', model='PO', tier='PO', decided_on=date.today().isoformat(), decided_cycle=p['loop']['cycle'], po_quote=quote.strip())
+        p['po_todo'] = [t for t in p.get('po_todo') or [] if t['id'] != entry.get('todo')]
+        message = f'{ident} answered by the PO.'
+    else:
+        if entry['status'] != 'decided':
+            raise LoopError(f'{ident} is {entry["status"]}: only a decided question can be confirmed')
+        entry.update(confirmed=quote.strip(), ruled_on=date.today().isoformat())
+        message = f'{ident} confirmed by the PO.'
+    write_json(root / 'po.json', ledger)
+    return message
+
+
+def po_decisions(root, status=None, limit=30):
+    entries = [e for e in load_po(root)['entries'] if not status or e['status'] == status]
+    lines = [f"{e['id']} | {e['status']} | {e.get('kind', '-')} | {e['question']}" + (f" => {e['choice']} [{e['basis']}]" if e.get('choice') else '')
+             for e in entries[-limit:]]
+    return f'{len(entries)} product decision(s).' + ('\n' + '\n'.join(lines) if lines else '')
+
+
+def po_mandate(root, p, entries, a):
+    """The intention of the cycle, by the PO agent: what it brings to the vision, and which promises the tester must judge."""
+    l = p['loop']
+    by = require_actor(a.by)
+    if l['state'] != 'running' or l['step'] != 'plan':
+        raise LoopError('The mandate is stated during the plan step of a running loop, after backlog plan')
+    if not (a.text or '').strip():
+        raise LoopError('Pass --text in French: what this cycle brings to the person described in Vision.md, and why now')
+    ids = project_ids(root)
+    targets = list(dict.fromkeys(a.targets or []))
+    unknown = [t for t in targets if t not in ids]
+    if unknown:
+        raise LoopError(f'Unknown vision ids: {", ".join(unknown)}. Vision.md defines: {", ".join(ids) or "none"}')
+    if ids and not targets:
+        raise LoopError(f'Name the promises this cycle advances or may break: --targets among {", ".join(ids)}. The beta tester must judge each of them.')
+    risk = cycle_risk(entries, planned_now(load_backlog(root)['items'], l['cycle']))
+    verdict = join_crew(root, p, 'po-agent', by, a.model, getattr(a, 'harness', ''), risk)
+    l['mandate'] = {'by': by, 'model': verdict['model'], 'tier': verdict['tier'], 'text': ' '.join(a.text.split()), 'targets': targets,
+                    'risk': risk, 'date': date.today().isoformat()}
+    return f'Mandate recorded for cycle {l["cycle"]} at {risk} risk; targets: {", ".join(targets) or "none, Vision.md has no numbered promise"}.' + (
+        f' {verdict["warning"]}' if verdict['warning'] else '')
+
+
 # ---------- Local gates ----------
 
 def remove_tree(path):
@@ -739,7 +1091,48 @@ def checked_gates(root):
     for step in [*gates.get('setup', []), *gates['checks']]:
         if not isinstance(step, dict) or not step.get('name') or not step.get('command'):
             raise LoopError('gates.json: every step is an object with a name and a command')
+        if step.get('kind') and step['kind'] not in CHECK_KINDS:
+            raise LoopError(f'gates.json: {step["name"]} has an unknown kind; kinds: {", ".join(CHECK_KINDS)}')
+        if not all(isinstance(i, str) and ID_TOKEN.fullmatch(i) for i in step.get('covers', [])):
+            raise LoopError(f'gates.json: {step["name"]}: covers lists vision ids such as P1')
+    policy = gates.get('policy') or {}
+    if not isinstance(policy, dict) or any(r not in RISKS or not set(kinds) <= set(CHECK_KINDS) for r, kinds in policy.items()):
+        raise LoopError(f'gates.json: policy maps {", ".join(RISKS)} to lists of check kinds')
     return gates
+
+
+TEST_PATH = re.compile(r'(^|/)(tests?|__tests__|specs?|e2e|journeys)/|(^|/)test_[^/]+\.py$|[._-](test|spec)\.[A-Za-z]+$'
+                       r'|_test\.(py|go|rs|rb|php)$|Tests?\.(java|kt|cs|swift)$')
+SKIP_MARK = re.compile(r'\.skip\(|\b(?:xit|xdescribe|xtest)\(|\.only\(|\.todo\(|pytest\.mark\.(?:skip|xfail)|unittest\.skip|pytest\.skip\('
+                       r'|@Ignore\b|@Disabled\b|\bt\.Skip\(|#\[ignore\]')
+ASSERTION = re.compile(r'\bassert|\bexpect\(|\.should\b|\bverify\(|\bEXPECT_|\bASSERT_')
+
+
+def integrity_base(root):
+    """The last integrated candidate: what the tests looked like when a cycle was last accepted."""
+    return next((c['candidate'] for c in reversed(load_cycles(root)['cycles']) if c.get('integration') and c.get('candidate')), None)
+
+
+def test_integrity(repo, base, commit):
+    """Deterministic signs that tests were weakened between two commits. Signs, not verdicts: the auditor explains each one."""
+    def mine(path):
+        return not path.startswith('.method/') and TEST_PATH.search(path)
+    status = git(repo, 'diff', '--name-status', '--no-renames', '--relative', base, commit, '--')
+    deleted = sorted(line.split('\t', 1)[1] for line in status.splitlines() if line.startswith('D\t') and mine(line.split('\t', 1)[1]))
+    skips, delta, current = set(), {}, None
+    for line in git(repo, 'diff', '-U0', '--no-renames', '--relative', base, commit, '--').splitlines():
+        if line.startswith('+++ '):
+            current = line[6:] if line.startswith('+++ b/') and mine(line[6:]) else None
+        elif line.startswith('--- ') or not current:
+            continue
+        elif line[:1] in '+-':
+            if line[0] == '+' and SKIP_MARK.search(line):
+                skips.add(current)
+            if ASSERTION.search(line):
+                delta[current] = delta.get(current, 0) + (1 if line[0] == '+' else -1)
+    fewer = sorted(path for path, count in delta.items() if count < 0)
+    return {'base': base, 'deleted_tests': deleted, 'skips_added': sorted(skips), 'assertions_removed': fewer,
+            'flags': len(deleted) + len(skips) + len(fewer)}
 
 
 def gate_baseline(gates):
@@ -806,9 +1199,11 @@ def gate_run(root, ref, by, force, lock):
             remove_tree(holder)
             git(repo, 'worktree', 'prune', check=False)
             leftover = str(holder) if holder.exists() else None
-    outcome = {'schema_version': 1, 'commit': commit, 'date': date.today().isoformat(), 'by': by, 'checkout': mode,
+    base = integrity_base(root)
+    integrity = test_integrity(repo, base, commit) if base and is_ancestor(repo, base, commit) else {'base': None, 'flags': 0}
+    outcome = {'schema_version': 2, 'commit': commit, 'date': date.today().isoformat(), 'by': by, 'checkout': mode,
                'platform': platform.platform(), 'config_sha256': config,
-               'result': 'pass' if all(r['exit_code'] == 0 for r in results) else 'fail', 'steps': results}
+               'result': 'pass' if all(r['exit_code'] == 0 for r in results) else 'fail', 'steps': results, 'integrity': integrity}
     if leftover:
         outcome['cleanup_warning'] = f'Could not remove the checkout, a process may hold it open: {leftover}'
     # Another command may hold the lock briefly; a finished gate must not lose its result.
@@ -905,6 +1300,14 @@ def finish_cycle(root, p, items, by, note, vision_unchanged):
     if p['vision']['revision'] == l['reports'].get('vision_revision') and not vision_unchanged:
         raise LoopError('Feed the living vision first: update Vision.md and run vision record, or pass --vision-unchanged when this cycle taught nothing for it')
     cycle = l['cycle']
+    ledger = load_po(root)['entries']
+    waiting = [e['id'] for e in ledger if e['status'] == 'open']
+    if waiting:
+        raise LoopError(f'Product questions still open: {", ".join(waiting)}. The PO agent decides them (po decide) or hands them to the PO (po escalate) before the cycle closes.')
+    silent = [e['id'] for e in ledger if e['status'] == 'decided' and e.get('kind') == 'vision-silent' and e.get('decided_cycle') == cycle]
+    if silent and p['vision']['revision'] == l['reports'].get('vision_revision'):
+        raise LoopError(f'{", ".join(silent)} decided what Vision.md did not cover. Write those choices into its living part, marked "Hypothèse", then vision record: '
+                        '--vision-unchanged does not apply to this cycle.')
     entries_found = [i for i in items if i['found_cycle'] == cycle]
     severe = sum(was_severe(i) for i in entries_found) + l['reports'].get('severe_fixed', 0)
     integrated = bool(l['integration'])
@@ -912,6 +1315,8 @@ def finish_cycle(root, p, items, by, note, vision_unchanged):
     l['failed_streak'] = 0 if integrated else l['failed_streak'] + 1
     done = 0
     backlog = load_backlog(root)
+    unproven = [i['id'] for i in backlog['items'] if integrated and i['status'] == 'planned' and i['planned_cycle'] == cycle
+                and i['type'] == 'bug' and was_severe(i) and not i.get('proof')]
     for item in backlog['items']:
         if integrated and item['status'] == 'planned' and item['planned_cycle'] == cycle:
             item.update(status='done')
@@ -925,21 +1330,37 @@ def finish_cycle(root, p, items, by, note, vision_unchanged):
         done = done or history['cycles'].pop()['done_items']
     history['cycles'].append({
         'cycle': cycle, 'date': date.today().isoformat(), 'candidate': l['candidate'], 'vision_revision': p['vision']['revision'],
-        'actors': {**l['actors'], 'orchestrator': by}, 'reports': {k: v for k, v in l['reports'].items() if k != 'gates'}, 'integration': l['integration'],
+        'actors': {**l['actors'], 'orchestrator': by},
+        'reports': {k: v for k, v in l['reports'].items() if k in {'audit', 'betatest', 'severe_fixed', 'vision_revision', 'last_candidate'}},
+        'integration': l['integration'],
         'tester': l.get('tester'), 'found_severe': severe, 'escaped_to_betatest': sum(i['type'] in {'bug', 'ui'} and i['origin'].startswith('BT-') for i in entries_found),
-        'ideas_added': sum(i['type'] == 'idea' for i in entries_found), 'done_items': done, 'note': ' '.join(note.split())})
+        'ideas_added': sum(i['type'] == 'idea' for i in entries_found), 'done_items': done, 'note': ' '.join(note.split()),
+        'risk': l.get('risk'), 'mandate': l.get('mandate'), 'crew': l.get('crew') or [], 'covers': l['reports'].get('covers') or {},
+        'integrity': l['reports'].get('integrity'), 'times': l['reports'].get('times') or {}, 'tokens': l['reports'].get('tokens') or {},
+        'fix_rounds': l['fix_rounds'], 'unproven_fixes': unproven,
+        'po_decisions': sum(e.get('decided_cycle') == cycle and e.get('by') != 'PO' for e in ledger),
+        'po_overruled': sum(e['status'] == 'overruled' and e.get('decided_cycle') == cycle for e in ledger)})
     write_json(root / 'cycles.json', history)
     items = backlog['items']
     holding = [i for i in items if i['status'] in {'open', 'planned', 'blocked'} and (must_fix(i) or i['origin'] == 'PO')]
     if roadmap_done(items) and l['clean_streak'] >= STABLE_CYCLES and not holding:
         recent = [c.get('tester') or {} for c in history['cycles'][-STABLE_CYCLES:]]
-        if any(t.get('missing') or t.get('tier') not in {'A', 'B'} for t in recent):
+        if any(t.get('missing') or t.get('tier') not in {'S', 'A', 'B'} for t in recent):
             l.update(state='stopped', step=None, reason='objective-unverified')
             reset_cycle(l)
             return 'Stopped: stable, but the tester could not see the whole product or is not rated. The objective is not reported as reached.'
-        l.update(state='done', step=None, reason='objective')
-        reset_cycle(l)
-        return 'Objective reached: roadmap done and stable. Remaining ideas stay in the backlog.'
+        seen = coverage(root)
+        owed = [i for i in project_ids(root) if i[0] == 'R' and seen.get(i, {}).get('state') != 'held']
+        # Work that can still bring an owed result keeps the loop going, up to its cap.
+        workable = owed and any(i['status'] == 'open' and i['type'] != 'idea' for i in items)
+        if owed and not workable:
+            l.update(state='stopped', step=None, reason='results-open')
+            reset_cycle(l)
+            return f'Stopped: roadmap done and stable, but these results of the vision were never observed as held: {", ".join(owed)}. The objective is not reported as reached.'
+        if not owed:
+            l.update(state='done', step=None, reason='objective')
+            reset_cycle(l)
+            return 'Objective reached: roadmap done, stable, and every numbered result observed as held. Remaining ideas stay in the backlog.'
     if cycle - l['first_cycle'] + 1 >= l['max_cycles']:
         l.update(state='stopped', step=None, reason='cycle-cap')
         reset_cycle(l)
@@ -954,7 +1375,8 @@ def finish_cycle(root, p, items, by, note, vision_unchanged):
 
 
 def reset_cycle(l):
-    l.update(candidate=None, vision_frozen=None, actors={}, reports={}, integration=None, fix_rounds=0, tester=None)
+    l.update(candidate=None, vision_frozen=None, actors={}, reports={}, integration=None, fix_rounds=0, tester=None,
+             risk=None, crew=[], mandate=None)
 
 
 def loop_start(root, p, max_cycles, ready_check, po_said=False):
@@ -1040,21 +1462,48 @@ def loop_advance(root, p, entries, a):
     else:
         assert_vision_frozen(root, l)
     items = load_backlog(root)['items']
+    harness = getattr(a, 'harness', '') or ''
+    model = getattr(a, 'model', None)
+    if (getattr(a, 'tokens', None) or 0) < 0:
+        raise LoopError('--tokens is the usage this role reports for the step, a positive number')
+    notes = l['reports']
+
+    def leave(role):
+        notes.setdefault('times', {})[step] = now()
+        if getattr(a, 'tokens', None):
+            notes.setdefault('tokens', {})[role] = notes.get('tokens', {}).get(role, 0) + a.tokens
+
     if step == 'plan':
         planned = plan_gate(items, l['cycle'])
         unready = {w: s for w, s in work_status(entries, planned).items() if s not in {'ready', 'active', 'review', 'accepted'}}
         if unready:
             raise LoopError(f'Frame these lots before building: {unready}')
+        risk = cycle_risk(entries, planned)
+        gates = checked_gates(root)
+        gaps = policy_gaps(gates, risk)
+        if gaps:
+            raise LoopError(f'gates.json promises these kinds of check at {risk} risk and declares none: {", ".join(gaps)}. '
+                            'Add the checks, lower the risk of the cycle, or change the policy with a recorded decision.')
+        mandate = l.get('mandate')
+        if not mandate:
+            raise LoopError('The PO agent states the intention of the cycle first: po mandate --by NAME --model MODEL --text "en français" --targets IDS')
+        if mandate.get('risk') != risk:
+            raise LoopError(f'The lots changed since the mandate: the cycle is now at {risk} risk. State the mandate again.')
         if not a.tester_model or not (a.tester_env or '').strip():
             raise LoopError('Name the future beta tester: --tester-model MODEL --tester-env "tool, local or cloud" --tester-means MEANS')
-        l['tester'] = dict(assess_tester(root, p, a.tester_model, a.tester_means or []), env=a.tester_env.strip(), limits=(a.tester_limits or '').strip())
+        l['risk'] = risk
+        verdict = join_crew(root, p, 'orchestrator', by, model, harness, risk)
+        l['tester'] = dict(assess_tester(root, p, a.tester_model, a.tester_means or [], risk), env=a.tester_env.strip(), limits=(a.tester_limits or '').strip())
         l.update(step='build', vision_frozen=text_sha(read_vision(root)))
-        l['reports']['vision_revision'] = p['vision']['revision']
-        l['reports']['gates'] = gate_baseline(checked_gates(root))
+        notes['vision_revision'] = p['vision']['revision']
+        notes['gates'] = gate_baseline(gates)
+        notes.setdefault('times', {})['start'] = notes.get('times', {}).get('start') or now()
+        leave('orchestrator')
         extra = '' if planned else ' Stabilization cycle: nothing to build; pass the current commit as candidate.'
-        if l['tester']['warning']:
-            extra += ' ' + l['tester']['warning']
-        return f'Vision frozen for cycle {l["cycle"]}. Step: build.{extra}'
+        for warning in (verdict['warning'], l['tester']['warning']):
+            if warning:
+                extra += ' ' + warning
+        return f'Vision frozen for cycle {l["cycle"]}, {risk} risk. Step: build.{extra}'
     if step == 'build':
         if not a.candidate:
             raise LoopError('Pass --candidate with the commit to verify')
@@ -1063,6 +1512,8 @@ def loop_advance(root, p, entries, a):
             raise LoopError(f'Lots not ready for audit: {unready}')
         candidate = resolve_commit(d.code_root(root), a.candidate)
         assert_really_fixed(root, items, l['cycle'], candidate)
+        join_crew(root, p, 'implementer', by, model, harness)
+        leave('implementer')
         add_actor(l, 'implementers', by)
         l['reports']['candidate_seen'] = True
         l.update(candidate=candidate, step='audit')
@@ -1089,6 +1540,16 @@ def loop_advance(root, p, entries, a):
             raise LoopError(f'{a.report}: verdict is not pass; use --fix or --carry')
         if a.severe_fixed is None or a.severe_fixed < 0:
             raise LoopError('Pass --severe-fixed N: the critical or high defects you fixed during this audit, 0 if none')
+        integrity = gate.get('integrity') or {}
+        if integrity.get('flags') and not (getattr(a, 'tests_reviewed', None) or '').strip():
+            signs = [f'{label}: {", ".join(integrity[key][:4])}' for key, label in (('deleted_tests', 'test files deleted'),
+                     ('skips_added', 'skip or only markers added'), ('assertions_removed', 'fewer assertions')) if integrity.get(key)]
+            raise LoopError(f'The gate saw signs that tests were weakened since the last integrated cycle ({"; ".join(signs)}). '
+                            'Check each one, restore what should not have gone, then pass --tests-reviewed "why the rest is legitimate".')
+        join_crew(root, p, 'auditor', by, model, harness)
+        leave('auditor')
+        if integrity.get('flags'):
+            notes['integrity'] = {'flags': integrity['flags'], 'reviewed': ' '.join(a.tests_reviewed.split())}
         add_actor(l, 'auditors', by)
         l['reports']['audit'] = a.report
         l['reports']['severe_fixed'] = l['reports'].get('severe_fixed', 0) + a.severe_fixed
@@ -1101,10 +1562,11 @@ def loop_advance(root, p, entries, a):
         assert_report_unused(root, a.report)
         # The tester may change during the cycle; the verdict counts only for what really tested.
         tester = l.get('tester') or {}
-        model, means = a.tester_model or tester.get('model'), a.tester_means if a.tester_means is not None else tester.get('means', [])
-        if not model:
-            raise LoopError('Pass --tester-model and --tester-means: no tester was declared for this cycle')
-        l['tester'] = dict(assess_tester(root, p, model, means), env=(a.tester_env or tester.get('env', '')).strip(),
+        judge = a.tester_model or model
+        means = a.tester_means if a.tester_means is not None else tester.get('means', [])
+        if not judge:
+            raise LoopError('Pass --model with the model that really tested, and --tester-means if they differ from the plan')
+        l['tester'] = dict(assess_tester(root, p, judge, means, l.get('risk') or 'normal'), env=(a.tester_env or tester.get('env', '')).strip(),
                            limits=(a.tester_limits or tester.get('limits', '')).strip())
         assert_no_drift(root, l['candidate'])
         record = verdict_record(entries, a.report, 'betatest', l)
@@ -1112,10 +1574,26 @@ def loop_advance(root, p, entries, a):
             raise LoopError(f'{a.report}: data-vision-sha must be the digest frozen for this cycle: {l["vision_frozen"]}')
         if record.get('verdict') != 'pass':
             raise LoopError(f'{a.report}: verdict is not pass; use --fix or --carry')
+        covers = parse_covers(record.get('covers'))
+        ids = project_ids(root)
+        if ids:
+            targets = (l.get('mandate') or {}).get('targets', [])
+            unknown = sorted(set(covers) - set(ids))
+            if unknown:
+                raise LoopError(f'{a.report}: data-covers names ids Vision.md does not define: {", ".join(unknown)}')
+            unjudged = [t for t in targets if t not in covers]
+            if unjudged or not covers:
+                raise LoopError(f'{a.report}: judge every promise the mandate targets in data-covers, as ID:state. Missing: {", ".join(unjudged) or "all"}')
+            broken = [f'{t} ({covers[t]})' for t in targets if covers[t] in {'failed', 'unseen'}]
+            if broken:
+                raise LoopError(f'{a.report}: a targeted promise that is not held or was not observed cannot pass: {", ".join(broken)}. Use --fix or --carry.')
         severe = [i['id'] for i in items if i['status'] == 'open' and must_fix(i)]
         if severe:
             raise LoopError(f'Open critical/high items: {", ".join(severe)}. Use --fix, correct them and link them with backlog fix, or use --carry')
         assert_lots_closed(root, entries, planned_now(items, l['cycle']), l['candidate'])
+        join_crew(root, p, 'beta-tester', by, judge, harness, verdict=l['tester'])
+        leave('beta-tester')
+        notes['covers'] = covers
         add_actor(l, 'testers', by)
         l['reports']['betatest'] = a.report
         l['step'] = 'integrate'
@@ -1137,9 +1615,13 @@ def loop_advance(root, p, entries, a):
             if problem:
                 raise LoopError(f'Cannot deploy on this verdict: {problem}. Stop and tell the PO once.')
             record_deployment(root, p, a.action[len('deploy-'):], l['candidate'], a.ref, by, a.rollback, 'level')
+        join_crew(root, p, 'orchestrator', by, model, harness, strict=False)
+        leave('orchestrator')
         l['integration'] = {'action': a.action, 'ref': a.ref.strip()}
         l['step'] = 'reflect'
         return 'Integration recorded. Step: reflect.'
+    join_crew(root, p, 'orchestrator', by, model, harness, strict=False)
+    leave('orchestrator')
     return finish_cycle(root, p, items, by, a.note, a.vision_unchanged)
 
 
@@ -1255,8 +1737,30 @@ def next_action(root, p):
         problem = vision_problem(root, p)
         if problem:
             attention.append(problem)
+    questions = [e['id'] for e in load_po(root)['entries'] if e['status'] == 'open']
     if l['state'] == 'running':
         out['do'], out['guide'] = TODO[l['step']], GUIDE[l['step']]
+        role = out['role']
+        out['role_card'] = f'docs/roles/{role}.html#role-{role}'
+        if l['step'] in {'plan', 'reflect'}:
+            out['also'] = {'role': 'po-agent', 'role_card': 'docs/roles/po-agent.html#role-po-agent'}
+        out['risk'] = l.get('risk')
+        out['minimum_tier'] = ROLE_MIN[role][l.get('risk') or 'normal']
+        if l.get('mandate'):
+            out['mandate'] = {'text': l['mandate']['text'], 'targets': l['mandate']['targets']}
+        if questions:
+            attention.append(f'Open product questions: {summarize(questions)}. The PO agent answers them with po decide, citing Vision.md; nobody waits for the PO.')
+        ids = project_ids(root)
+        if not ids and l['step'] in {'plan', 'reflect'}:
+            attention.append('Vision.md has no numbered promise (R1, P1…): testers cannot report coverage. Number the journeys in the living part now; '
+                             'numbering the results changes the foundations, so list it for the PO with po add.')
+        if ids and l['step'] in {'plan', 'betatest'}:
+            stale = stale_promises(root, p)
+            if stale:
+                attention.append(f'Promises to look at first, never or long observed: {", ".join(stale)}. See vision map.')
+        if l['step'] == 'build' and l['fix_rounds']:
+            attention.append('Fix round: do not retry with the same model and the same context. Give the defect to a stronger model or a fresh session, '
+                             'with the failing evidence only; prove a severe fix with proof run.')
         items = load_backlog(root)['items']
         if l['step'] == 'plan' and not any(i['status'] in {'open', 'planned'} and i['type'] != 'idea' for i in items):
             attention.append('Nothing left to plan. Do not invent a lot to keep going or to finish: first run an exploratory beta test and audit of the whole product against Vision.md, with the required means, and add what they find to the backlog.')
@@ -1264,7 +1768,7 @@ def next_action(root, p):
         if l['step'] == 'plan' and blocked:
             attention.append(f'Blocked items to recheck, their reason may be out of date: {summarize(blocked)}.')
         if l['step'] == 'plan' and registry_due(root, p):
-            attention.append('Model registry due: research current models from dated sources, update it with tester model-set, then tester reviewed (docs/tester-rules.html).')
+            attention.append('Model registry due: research current models from dated sources, update it with models set, then models reviewed (docs/routing.html).')
         if l['step'] == 'reflect':
             attention.extend(f'Merged worktree still present: {path}. Remove it and its branch unless it belongs to other work.' for path in merged_worktrees(root))
         if l['step'] == 'reflect' and l['cycle'] % VISION_AUDIT_EVERY == 0:
@@ -1355,6 +1859,9 @@ def your_part(root, p, items):
     wanted = [f"lire {len(ideas)} idée(s) qui touchent à la vision : " + summarize(ideas)] if ideas else []
     wanted += deployment_notes(root, p, items)[1]
     wanted += [f"{t['id']} : {t['text']}" for t in p.get('po_todo') or []]
+    assumed = [e['id'] for e in load_po(root)['entries'] if e['status'] == 'decided' and e.get('kind') == 'vision-silent' and not e.get('confirmed')]
+    if assumed:
+        wanted.append(f"facultatif, relire {len(assumed)} décision(s) prise(s) là où la vision ne disait rien : " + summarize(assumed))
     if p['pending_acceptance']:
         wanted.append(f"facultatif, {len(p['pending_acceptance'])} vérification(s) humaine(s) : " + summarize(p['pending_acceptance']))
     if p['blocked_on']:
@@ -1374,6 +1881,23 @@ def tester_label(tester):
     label = f"{tester['model']} (niveau {tester['tier']}) · {tester.get('env', '')}"
     label += f" · non testé : {', '.join(tester['missing'])}" if tester.get('missing') else ''
     return label + (f" · limites : {tester['limits']}" if tester.get('limits') else '')
+
+
+def crew_label(crew):
+    """Who held each role, in French; a star marks a model below the advised tier."""
+    if not crew:
+        return '-'
+    return ' · '.join(f"{ROLE_FR.get(c['role'], c['role'])} : {c['model']}{'*' if c.get('under') else ''}"
+                      + (f" ({c['harness']})" if c.get('harness') else '') for c in crew)
+
+
+def duration_label(times):
+    try:
+        spent = datetime.fromisoformat(times['reflect']) - datetime.fromisoformat(times['start'])
+    except (KeyError, ValueError, TypeError):
+        return '-'
+    minutes = int(spent.total_seconds() // 60)
+    return f'{minutes // 60} h {minutes % 60:02d}' if minutes >= 60 else f'{minutes} min'
 
 
 def bullets(values, empty):
@@ -1397,6 +1921,26 @@ def render_status(root, entries, p, version):
     cycles = load_cycles(root)['cycles'][-10:][::-1]
     cycle_rows = [[c['cycle'], esc(c['date']), 'Oui, ' + esc(c['integration']['action']) if c['integration'] else 'Non',
                    c['done_items'], c['found_severe'], c['ideas_added'], esc(tester_label(c.get('tester'))), esc(c['note'])] for c in cycles]
+    effort_rows = [[c['cycle'], RISK_FR.get(c.get('risk'), '-'), esc(crew_label(c.get('crew'))), duration_label(c.get('times') or {}),
+                    f"{sum((c.get('tokens') or {}).values()):,}".replace(',', ' ') if c.get('tokens') else '-', c.get('fix_rounds', 0),
+                    c.get('escaped_to_betatest', 0), esc(summarize(c.get('unproven_fixes') or [])) or '-',
+                    (c.get('integrity') or {}).get('flags', 0), f"{c.get('po_decisions', 0)} / {c.get('po_overruled', 0)}"] for c in cycles]
+    ids = project_ids(root)
+    promises = {r['id']: r for r in vision_map(root, p)['promises']}
+    promise_rows = [[i, COVER_FR.get(promises[i]['state'], 'jamais observé'), promises[i]['cycle'] or '-',
+                     esc(', '.join(promises[i]['replays'])) or '-'] for i in ids]
+    ledger = load_po(root)['entries']
+    kind_fr = {'in-vision': 'dans la vision', 'vision-silent': 'la vision ne disait rien : hypothèse'}
+    state_fr = {'open': 'en attente de l’agent PO', 'escalated': 'vous est posée', 'overruled': 'annulée par vous', 'decided': 'décidée'}
+    decision_rows = [[esc(e['id']), esc(e['question']), esc(e.get('choice') or '-'), esc(e.get('why') or '-'),
+                      esc(e.get('basis') or '-'), esc(kind_fr.get(e.get('kind'), '-') if e['status'] == 'decided' and e.get('by') != 'PO' else state_fr[e['status']]
+                                                     + (' par vous' if e.get('by') == 'PO' else '')),
+                      esc(f"{e.get('model', '-')}" + (', confirmée par vous' if e.get('confirmed') else ''))] for e in ledger[-12:][::-1]]
+    mandate = l.get('mandate') or next((c.get('mandate') for c in cycles if c.get('mandate')), None)
+    mandate_text = (f"{esc(mandate['text'])} Promesses visées : {esc(', '.join(mandate['targets']) or 'aucune')}. "
+                    f"Formulée par {esc(mandate['model'])}.") if mandate else 'Aucune intention de cycle enregistrée.'
+    under = [f"Cycle {c['cycle']} : {esc(ROLE_FR.get(m['role'], m['role']))} tenu par {esc(m['model'])} (niveau {esc(m['tier'])}, conseillé {esc(m['need'])})"
+             for c in ([{'cycle': l['cycle'], 'crew': l.get('crew') or []}] + cycles[:3]) for m in c.get('crew') or [] if m.get('under')]
     opened = sorted((i for i in items if i['status'] in {'open', 'planned', 'blocked'}), key=rank)[:15]
     item_rows = [[esc(i['id']), TYPE_FR[i['type']], SEVERITY_FR[i['severity']], esc(i['status']), esc(i['title'])] for i in opened]
     decisions = [e for e in entries if e['kind'] == 'decision' and e['status'] != 'archived'][-8:][::-1]
@@ -1408,8 +1952,16 @@ def render_status(root, entries, p, version):
     your_list = bullets([esc(x) for x in your_part(root, p, items)], nothing_due(p))
     online = bullets([esc(x) for x in deployment_notes(root, p, items)[0]], 'Rien n’est enregistré comme déployé.')
     autonomy_word = f" D'après vos mots : « {esc(p['autonomy']['quote'])} »." if p['autonomy'].get('quote') else ''
-    accepted = bullets([f"{esc(a['model'])}, niveau {esc(a['level'])} : « {esc(a['quote'])} »" for a in load_testers(root)['acceptances']],
-                       'Aucun risque accepté.')
+    accepted = bullets([f"{esc(a['model'])} comme {esc(ROLE_FR.get(a.get('role', 'beta-tester'), a.get('role', '')))}, niveau {esc(a['level'])} : « {esc(a['quote'])} »"
+                        for a in load_models(root)['acceptances']], 'Aucun risque accepté.')
+    effort_table = table(['Cycle', 'Risque', 'Équipe (* = sous le niveau conseillé)', 'Durée', 'Jetons déclarés', 'Tours de correction',
+                          'Défauts vus au beta-test', 'Corrections graves sans preuve', 'Signaux sur les tests', 'Décisions agent PO / annulées'],
+                         effort_rows, 'Aucun cycle terminé.')
+    promise_table = table(['Promesse', 'Dernier constat', 'Cycle', 'Rejouée sans modèle par'], promise_rows,
+                          'La vision ne numérote aucune promesse (R1, P1…) : le respect de la vision ne peut pas être suivi.')
+    decision_table = table(['N°', 'Question', 'Décision', 'Raison', 'Appui dans la vision', 'Nature', 'Par'], decision_rows,
+                           'Aucune décision produit enregistrée.')
+    under_list = bullets(under, 'Aucun.')
     cycle_table = table(['Cycle', 'Date', 'Intégré', 'Terminés', 'Graves trouvés', 'Idées', 'Testé par', 'Bilan'], cycle_rows, 'Aucun cycle terminé.')
     item_table = table(['N°', 'Type', 'Gravité', 'État', 'Sujet'], item_rows, 'Aucun élément ouvert.')
     journal = bullets([esc(x) for x in vision_journal(root)], 'Aucune évolution enregistrée.')
@@ -1417,17 +1969,22 @@ def render_status(root, entries, p, version):
     set_aside = bullets(dismissed, 'Aucun.')
     return f'''<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Avancement · {esc(p['name'])}</title><link rel="stylesheet" href="assets/method.css"></head>
-<body><header><a class="brand" href="index.html">METHOD / V7</a><span>avancement</span></header><main>
+<body><header><a class="brand" href="index.html">METHOD / V8</a><span>avancement</span></header><main>
 <p class="eyebrow">Page générée · révision {p['revision']} · {esc(p['updated_at'])}</p><h1>{esc(p['name'])}</h1>
 <p class="lede">Boucle {esc(STATE_FR[l['state']])}{esc(where)}{reason}.</p>
 <div class="note"><strong>Autonomie :</strong> {LEVEL_FR[p['autonomy']['level']]}.{autonomy_word}<br><strong>Prochaine action :</strong> {esc(p['next_action'])}</div>
 <h2>Ce qui vous attend</h2>{your_list}
+<h2>Intention du cycle</h2><p>{mandate_text}</p>
+<h2>Décisions prises pour vous par l’agent PO</h2><p>L’agent PO tranche à votre place en s’appuyant sur <code>{VISION}</code>. Pour annuler ou corriger une décision, écrivez son numéro et ce que vous voulez dans <code>{INBOX}</code>.</p>{decision_table}
+<h2>Respect de la vision</h2>{promise_table}
 <h2>En ligne</h2>{online}
 <h2>Réorienter le projet</h2><p>Écrivez dans <code>{INBOX}</code>, à la racine du projet, ou parlez à l’agent orchestrateur. Vos retours passent avant les choix des agents dès l’étape suivante. Pour arrêter, écrivez <code>PAUSE</code>.</p>
 <h2>Derniers cycles</h2>{cycle_table}
+<h2>Qui a fait quoi, et à quel coût</h2>{effort_table}
+<h2>Rôles tenus par un modèle sous le niveau conseillé</h2>{under_list}
 <h2>Backlog prioritaire</h2>{item_table}
 <h2>Vision · révision {p['vision'].get('revision', 0)}</h2>{journal}
-<h2>Décisions récentes des agents</h2>{agent_choices}
+<h2>Décisions techniques récentes des agents</h2>{agent_choices}
 <h2>Défauts graves écartés ou rétrogradés par les agents</h2>{set_aside}
 <h2>Risques de test que vous avez acceptés</h2>{accepted}
 </main><footer>METHOD {version} · Page générée, à ne pas modifier.</footer></body></html>

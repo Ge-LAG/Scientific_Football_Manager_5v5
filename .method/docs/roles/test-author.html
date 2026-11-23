@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Role card: Test author · METHOD V8</title><link rel="stylesheet" href="../../assets/method.css"></head>
+<body><header><a class="brand" href="../../index.html">METHOD / V8</a><span>guide · role-test-author</span></header><main>
+<article data-method data-revision="1" data-owner="Implementer" id="role-test-author" data-title="Role card: Test author" data-summary="Writes the acceptance tests of a lot from its criteria, apart from the implementation." data-tags="role card test-author test author rôle fiche" data-kind="guide" data-status="active">
+<p class="eyebrow">guide / role-test-author</p><h1>Role card: Test author</h1>
+<p><strong>You turn criteria into tests before, or apart from, the code that satisfies them.</strong> Rules: <a href="../test-quality.html#test-quality">test quality</a>.</p>
+<ul>
+<li>Read the work record and the journeys it serves. Do not read the implementation diff: a test written from the code repeats its mistakes.</li>
+<li>One test at least per criterion, named after it. Assert what a user or a caller observes, not how the code is built.</li>
+<li>Cover what goes wrong: empty, wrong, too long, twice, cancelled, unauthorized.</li>
+<li>State invariants as properties when the lot has them: round trips, idempotence, bounds, ordering.</li>
+<li>Mock only the outside world. Leave at least one test per feature that crosses the real layers.</li>
+<li>Check that each test fails for the right reason before the implementation exists, and say so in your report.</li>
+</ul>
+</article></main><footer>METHOD 8.0.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

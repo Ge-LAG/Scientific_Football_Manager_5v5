@@ -1,10 +1,10 @@
 {
-  "schema_version": 2,
-  "method_version": "7.1.1",
+  "schema_version": 3,
+  "method_version": "8.0.0",
   "template": false,
   "name": "Pro Scientific Soccer (anciennement Lab League — Scientific Football Manager 5v5)",
-  "revision": 20,
-  "updated_at": "2026-11-07",
+  "revision": 21,
+  "updated_at": "2026-11-23",
   "po": "Guillaume",
   "focus_id": "W-063",
   "next_action": "Vague 3 en cours sur sprint-8 (arbitrages D-004) : lots matchs (W-053 → W-048 → W-047), carriere (W-054 → W-051 → W-040 → W-042) et rpg (W-063 → W-046), plus le lot w2fix (smokes intégrés de la vague 2 : étape Manager du smoke audio, smoke-input N1, smoke-ui U10, PUBLIC_URL du smoke de la marque). Ensuite : fusion et vérification de la vague 3, W-043 (PWA) seule, puis vague 4 ; Guillaume relit, pousse et fusionne sur main.",
@@ -43,6 +43,9 @@
     "reports": {},
     "integration": null,
     "reason": null,
-    "resume_on": null
+    "resume_on": null,
+    "risk": null,
+    "crew": [],
+    "mandate": null
   }
 }

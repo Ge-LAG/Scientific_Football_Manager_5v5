@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Autonomy level · METHOD V7</title><link rel="stylesheet" href="../assets/method.css"></head>
-<body><header><a class="brand" href="../index.html">METHOD / V7</a><span>guide · autonomy</span></header><main>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Autonomy level · METHOD V8</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V8</a><span>guide · autonomy</span></header><main>
 <article data-method data-revision="1" data-owner="Orchestrator" id="autonomy" data-title="Autonomy level" data-summary="The PO chooses at project start how far the loop may go alone; working branch only by default." data-tags="autonomy autonomie level niveau branch preprod production push merge deploy mandate permission" data-kind="guide" data-status="active">
 <p class="eyebrow">guide / autonomy</p><h1>Autonomy level</h1>
 <p>Ask this once, at the very start of each project, because the right answer depends on the project. Until the PO answers, the loop does not start. If the PO does not answer or says to use the default, record <code>branch</code>. Agents may lower a level for safety but never raise it.</p>
@@ -32,4 +32,4 @@ python .method/tools/method.py deploy record --target production --commit REF --
 python .method/tools/method.py deploy record --target production --commit REF --ref URL --by SESSION --rollback "…" --question "the question asked" --po-said "exact words"</code></pre>
 <p>When the check refuses, ask the PO once. If they still want it, the third form records it as unverified, for that deployment only. The status page shows what is online and whether it was verified, and warns when a severe defect found since then or a later integrated cycle is not online. The tool cannot stop a deployment command it does not run: skipping this is a breach it will not see.</p>
 <p>At the production level, a critical path that nobody could verify, agent or human, stops at preproduction until someone has. Use <a href="release.html#release">release</a> for promotion and recovery. Existing <a href="../templates/authorization.html#tpl-authorization">authorization records</a> remain the way to grant a specific reserved action.</p>
-</article></main><footer>METHOD 7.1.1 · Canonical HTML · Read only the references needed for the task.</footer></body></html>
+</article></main><footer>METHOD 8.0.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tests that can fail · METHOD V8</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V8</a><span>guide · test-quality</span></header><main>
+<article data-method data-revision="1" data-owner="Auditor" id="test-quality" data-title="Tests that can fail" data-summary="Code-layer test quality for agent-written tests: criteria first, red-green proof, test integrity, properties, mutation and journey replays." data-tags="test quality tests unit integration mutation property red green proof integrity mock journey replay tdd acceptance oracle" data-kind="guide" data-status="active">
+<p class="eyebrow">guide / test-quality</p><h1>Tests that can fail</h1>
+<p>On the first pilot, about 2,000 agent-written tests and an audit let two severe defects through. A large suite proves little: agents tend to write tests that mirror the code, mock what they should exercise, and can be tempted to edit a test rather than fix the behavior. A test is worth what it would catch. These rules make that checkable.</p>
+<h2>Write tests from the criteria, not from the code</h2>
+<ul>
+<li><strong>Criteria first.</strong> On normal and high risk, the acceptance tests of a lot are written from its numbered criteria and fail before the implementation exists. Each test names its criterion.</li>
+<li><strong>Another author on high risk.</strong> A <a href="roles/test-author.html#role-test-author">test author</a> who does not read the implementation writes the acceptance tests; the implementer makes them pass and may add unit tests. Elsewhere one agent may do both, tests first.</li>
+<li><strong>Assert what is observed.</strong> Results a user or a caller can see, not private structure. A test that only repeats the implementation, or cannot fail, is removed at audit.</li>
+<li><strong>Mock the outside world only</strong>: network, clock, paid or remote services. What the lot is about runs for real, and each feature keeps at least one test that crosses the real layers.</li>
+<li><strong>What goes wrong counts as much</strong>: empty, wrong, too long, twice, cancelled, unauthorized, interrupted.</li>
+<li><strong>Properties for invariants.</strong> Where the lot has a rule that must always hold (round trip, idempotence, bounds, ordering, totals), state it as a property-based test rather than three examples.</li>
+</ul>
+<h2>Prove that a fix is a fix</h2>
+<p>A bug gets a test that fails on the code before the fix and passes with it. For a critical or high defect, prove it mechanically:</p>
+<pre><code>python .method/tools/method.py proof run --red COMMIT_BEFORE --green COMMIT_WITH_FIX --tests tests/test_import.py --cmd "pytest tests/test_import.py -q" --by SESSION --item B-012</code></pre>
+<p>The tool checks out both commits, lays the listed test files of the fix over the old code, and runs the command on each side. <code>proved</code> means it fails before and passes after; the result is kept in <code>evidence/proofs/</code> and linked to the item. Read the red log once: a test that fails for another reason proves nothing. When no automated reproduction exists, say why in the audit record; the status page counts severe fixes closed without proof.</p>
+<h2>Test integrity</h2>
+<p><strong>A test is never weakened to make a candidate pass.</strong> No deleted test, added skip, loosened assertion, special-cased input or widened tolerance. An agent that believes a test is wrong reports it, with <code>po ask</code> when the expected behavior is in question, and leaves it red: that is a valid result.</p>
+<p><code>gate run</code> compares the candidate with the last integrated cycle and lists, in the <code>integrity</code> section of its evidence, test files deleted, skip or only markers added, and test files that lost assertions. These are signs, not verdicts. The auditor checks each one, restores what should not have gone, and explains the rest:</p>
+<pre><code>python .method/tools/method.py loop advance --by SESSION --model MODEL --report AU-007 --severe-fixed 0 --tests-reviewed "test_old_export removed with the export feature, D-014"</code></pre>
+<p>Without that explanation the audit step does not pass. The scan reads paths and common markers; it does not replace reading the tests.</p>
+<h2>What the auditor asks of the tests</h2>
+<ol>
+<li>Is there a test for each criterion, and does it assert the observable result?</li>
+<li>Would it fail if the behavior broke? Break the code in your head, or for real on a risky path.</li>
+<li>Is anything mocked that the lot is about?</li>
+<li>Are failure paths and both languages covered where the lot touches them?</li>
+<li>Does anything depend on time, order or the network in a way that will flake?</li>
+</ol>
+<h2>Checks to declare in the gate</h2>
+<p>Each check in <code>gates.json</code> may carry a <code>kind</code>, and a <code>policy</code> states which kinds the project commits to at each risk. The tool then refuses to plan a cycle whose risk needs a kind nobody declared.</p>
+<pre><code>{"schema_version": 2, "checkout": "clean",
+ "setup":  [{"name": "install", "command": "npm ci", "timeout_s": 900}],
+ "checks": [{"name": "lint", "kind": "lint", "command": "npm run lint"},
+            {"name": "tests", "kind": "unit", "command": "npm test"},
+            {"name": "journeys", "kind": "journey", "command": "npx playwright test journeys", "covers": ["P1", "P2"]},
+            {"name": "mutation", "kind": "mutation", "command": "npx stryker run --incremental"},
+            {"name": "method", "kind": "method", "command": "python .method/tools/method.py validate --project-ready"}],
+ "policy": {"low": ["lint"], "normal": ["unit", "journey"], "high": ["mutation"]}}</code></pre>
+<table><thead><tr><th>Kind</th><th>What it catches</th><th>When it earns its cost</th></tr></thead><tbody>
+<tr><td>mutation</td><td>Tests that run the code without checking it: the tool breaks the code on purpose and counts what the suite notices.</td><td>High risk, scoped to changed code so it stays fast; a full run at milestones.</td></tr>
+<tr><td>property</td><td>Inputs nobody thought of.</td><td>Parsers, calculations, conversions, state machines.</td></tr>
+<tr><td>journey</td><td>Regressions a user would see, replayed without a model.</td><td>Every product with an interface, from the first cycle that has one.</td></tr>
+<tr><td>sensors</td><td>Console errors, failed requests, broken links, overflow, accessibility violations during the journeys.</td><td>Cheap once journeys exist.</td></tr>
+<tr><td>integration, e2e</td><td>Defects hidden by mocks.</td><td>Any lot crossing a boundary.</td></tr>
+</tbody></table>
+<p>Use the mutation and property tools of the stack; check their current options before declaring a command. Coverage is not a target here: a suite can execute every line and still notice almost nothing.</p>
+<h2>From beta test to regression</h2>
+<p>A defect the beta tester found ships with a test that would have caught it, or a journey replay when it lives in the interface. A journey the tester walked and found held becomes a replay script in the gate, with <code>covers</code> naming its promise: the next beta tests spend their effort on what changed instead of walking it again. <code>vision map</code> lists journeys without a replay. Replays are repaired outside the gate when the interface changes; the gate never calls a model.</p>
+<p>Watch on the status page: defects seen at the beta test, severe fixes without proof, signs on the tests and fix rounds. Rising numbers mean the tests or the audit need work, not more process.</p>
+</article></main><footer>METHOD 8.0.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

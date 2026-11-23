@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""METHOD V7: offline retrieval, deterministic views and the autonomous loop; Python 3.10+, stdlib only."""
+"""METHOD V8: offline retrieval, deterministic views and the autonomous loop; Python 3.10+, stdlib only."""
 from __future__ import annotations
 import argparse
 from datetime import date
@@ -20,8 +20,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import durability as d
 import loop as lp
+import extras
 from storage import workspace_lock, atomic_write
-VERSION = '7.1.1'
+VERSION = '8.0.0'
+SCHEMA = 3
 AUTO_PREFIX = {'work': 'W', 'audit': 'AU', 'betatest': 'BT', 'acceptance': 'UAT', 'authorization': 'AUTH',
                'constraint': 'C', 'decision': 'D', 'incident': 'INC', 'release': 'REL'}
 VOID = set('area base br col embed hr img input link meta param source track wbr'.split())
@@ -225,10 +227,14 @@ def project(root, content=None):
                 'blocked_on', 'pending_acceptance', 'external_authorizations'}
     if isinstance(p, dict) and p.get('schema_version') == 1:
         raise MethodError('project.json: V6 schema; run the upgrade command')
+    if isinstance(p, dict) and p.get('schema_version') == 2:
+        raise MethodError('project.json: V7 schema; run the upgrade command, then read docs/migration.html')
     if not isinstance(p, dict) or not required.issubset(p):
         raise MethodError('project.json: missing required fields')
-    if p['schema_version'] != 2:
+    if p['schema_version'] != SCHEMA:
         raise MethodError('project.json: unsupported schema')
+    for key, value in lp.default_loop().items():
+        p['loop'].setdefault(key, value)
     lp.check_schema(p)
     if type(p['template']) is not bool or type(p['revision']) is not int or p['revision'] < 1:
         raise MethodError('project.json: invalid template flag or revision')
@@ -279,9 +285,9 @@ def render(root, entries, p, part=0, archive=False, fingerprint=None):
     following = f'<a href="{stem}-{part + 2}.html">Next</a>' if (part + 1) * 100 < len(visible) else ''
     navigation = f'<p>{len(visible)} records · Page {part + 1} · {previous} {following} · <a href="{"index" if archive else "archive"}.html">{"Active records" if archive else "History"}</a></p>'
     return f'''<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="method-fingerprint" content="{fingerprint}"><title>METHOD V7 — Autonomous delivery method</title><link rel="stylesheet" href="assets/method.css"><script src="assets/index.js" defer></script></head>
-<body><header><a class="brand" href="index.html">METHOD / V7</a><a href="docs/adoption.html#adoption">Adopt the method</a></header><main>
-<p class="eyebrow">Production software · Autonomous loop</p><h1>Agents loop.<br>The PO holds the vision.</h1><p class="lede">English working instructions between agents. French for the PO, Vision.md and user-facing deliverables.</p>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="method-fingerprint" content="{fingerprint}"><title>METHOD V8 — Autonomous delivery method</title><link rel="stylesheet" href="assets/method.css"><script src="assets/index.js" defer></script></head>
+<body><header><a class="brand" href="index.html">METHOD / V8</a><a href="docs/adoption.html#adoption">Adopt the method</a></header><main>
+<p class="eyebrow">Production software · Autonomous loop · Routed by model tier</p><h1>Agents loop.<br>A PO agent decides inside the vision.</h1><p class="lede">The PO builds the vision once and may step in at any time. English working instructions between agents. French for the PO, Vision.md and user-facing deliverables.</p>
 <div class="note"><strong>{esc(p['name'])}</strong> · {'Template — not configured for production' if p['template'] else 'Loop ' + esc(p['loop']['state']) + ' · autonomy ' + esc(p['autonomy']['level'])} · Revision {p['revision']} · {esc(p['updated_at'])}<br>{esc(p['next_action'])}<br><a href="STATUS.html">Page d’avancement</a> · <a href="project.json">Canonical project state</a> · <a href="START.html#start">Start an agent</a></div>
 <h2>Find the next useful reference</h2>{navigation}<label for="search">Filter this page by title, summary or keyword</label><input id="search" type="search" placeholder="Try: loop, vision, beta test, gate…"><p id="results" role="status" aria-live="polite">{len(cards)} references</p><div class="grid">{''.join(cards)}</div>
 <h2>Current state · generated view</h2><pre><code>{esc(state_text(p))}</code></pre><p>Edit HTML sources and project.json, then run <code>python tools/method.py reindex</code> from this folder. This page is regenerated; do not edit it by hand. No external service or network request is needed.</p></main><footer>METHOD {VERSION} · Selective retrieval, explicit acceptance, reproducible evidence.</footer></body></html>
@@ -461,7 +467,7 @@ def write_record(root, kind, ident, title, summary, held):
     raw = raw.replace('data-kind="template"', f'data-kind="{kind}"')
     for attr, value in (('data-title', title), ('data-summary', summary)):
         raw = re.sub(attr + r'="[^"]*"', lambda m: attr + '="' + html.escape(value, quote=True) + '"', raw, count=1)
-    raw = re.sub(r'<title>.*?</title>', lambda m: '<title>' + html.escape(title) + ' · METHOD V7</title>', raw, count=1)
+    raw = re.sub(r'<title>.*?</title>', lambda m: '<title>' + html.escape(title) + ' · METHOD V8</title>', raw, count=1)
     raw = re.sub(r'<h1>.*?</h1>', lambda m: '<h1>' + html.escape(title) + '</h1>', raw, count=1)
     raw = re.sub(r'<p class="eyebrow">.*?</p>', lambda m: f'<p class="eyebrow">{kind} / {ident}</p>', raw, count=1)
     raw = raw.replace(f'template · {old}', f'{kind} · {ident}')
@@ -670,28 +676,57 @@ def save_state(root, p, tolerant=False):
         print(f'State saved; views not published: {exc}', file=sys.stderr)
 
 
+def upgrade_registry(root):
+    """V7 kept a beta-tester registry; V8 routes every role. The project's own tiers, sources and acceptances are kept."""
+    old, new = root / 'testers.json', root / 'models.json'
+    kit = lp.read_json(new, None)
+    if not old.exists():
+        if kit is None:
+            lp.write_json(new, lp.load_models(root))
+        return
+    mine = lp.read_json(old, {})
+    merged = kit or {'schema_version': 2, 'reviewed_on': None, 'review_every_days': 30, 'caution': '', 'models': []}
+    merged['required_means'] = mine.get('required_means', [])
+    merged['acceptances'] = [dict(a, role=a.get('role', 'beta-tester')) for a in mine.get('acceptances', [])]
+    known = {lp.model_key(m['name']) for m in merged['models']}
+    merged['models'] += [m for m in mine.get('models', []) if lp.model_key(m['name']) not in known]
+    lp.write_json(new, merged)
+    old.unlink()
+
+
 def upgrade_project(root):
-    """Move a V6 project.json to the V7 schema; never raises autonomy or accepts a vision."""
+    """Move a V6 or V7 project.json to the V8 schema; never raises autonomy, accepts a vision or rates a model."""
     p = json.loads((root / 'project.json').read_text(encoding='utf-8'))
-    if p.get('schema_version') == 2:
+    before = p.get('schema_version')
+    if before == SCHEMA:
         if p.get('method_version') == VERSION:
             return 'Already on this version.'
-        before = p.get('method_version')
+        earlier = p.get('method_version')
         p['method_version'] = VERSION
         save_state(root, p)
-        return f'Method version updated from {before} to {VERSION}.'
-    if p.get('schema_version') != 1:
+        return f'Method version updated from {earlier} to {VERSION}.'
+    if before not in {1, 2}:
         raise MethodError('Unknown project.json schema')
-    for field in ('mode', 'cto'):
-        p.pop(field, None)
-    p.update(schema_version=2, method_version=VERSION, revision=p['revision'] + 1, updated_at=date.today().isoformat(),
-             autonomy=lp.default_autonomy(), vision=lp.default_vision(), loop=lp.default_loop())
+    if before == 1:
+        for field in ('mode', 'cto'):
+            p.pop(field, None)
+        p.update(autonomy=lp.default_autonomy(), vision=lp.default_vision(), loop=lp.default_loop())
+    elif p['loop'].get('state') == 'running' and p['loop'].get('step') != 'plan':
+        raise MethodError('A V7 cycle is in progress: finish it or close it with loop advance --carry under the V7 tools, then upgrade at the plan step')
+    for key, value in lp.default_loop().items():
+        p['loop'].setdefault(key, value)
+    p.update(schema_version=SCHEMA, method_version=VERSION, revision=p['revision'] + 1, updated_at=date.today().isoformat())
     atomic_write(root / 'project.json', encode(p))
-    for name, value in (('backlog.json', lp.load_backlog(root)), ('cycles.json', lp.load_cycles(root)), ('gates.json', lp.load_gates(root)), ('testers.json', lp.load_testers(root))):
+    upgrade_registry(root)
+    for name, value in (('backlog.json', lp.load_backlog(root)), ('cycles.json', lp.load_cycles(root)), ('gates.json', lp.load_gates(root)),
+                        ('po.json', lp.load_po(root))):
         if not (root / name).exists():
             lp.write_json(root / name, value)
     verify_and_publish(root, write=True, full=True)
-    return 'Upgraded to the V7 schema. Autonomy stays branch and unconfirmed; the PO still chooses it and accepts Vision.md.'
+    if before == 1:
+        return 'Upgraded to the V8 schema. Autonomy stays branch and unconfirmed; the PO still chooses it and accepts Vision.md.'
+    return ('Upgraded from V7 to the V8 schema. Autonomy, vision and backlog are unchanged. Next: number the promises of Vision.md (R1, P1…), '
+            'add data-risk to open lots, and declare models with --model at each step. See docs/migration.html.')
 
 
 def main(argv=None):
@@ -699,8 +734,8 @@ def main(argv=None):
     pre.add_argument('--root', type=Path, default=ROOT)
     opts, rest = pre.parse_known_args(argv)
     try:
-        # A gate can run for a long time; it takes the lock only to write its result.
-        if rest[:2] == ['gate', 'run']:
+        # A gate or a proof can run for a long time; it takes the lock only to write its result.
+        if rest[:2] in (['gate', 'run'], ['proof', 'run']):
             return _main(argv)
         with workspace_lock(opts.root.resolve()):
             return _main(argv)
@@ -727,10 +762,53 @@ def loop_command(root, args):
     action = getattr(args, 'action', None)
     # Refuse a broken workspace before any state moves, so a retry never repeats a half-done step.
     safety = action in {'pause', 'stop'} or args.command == 'autonomy'
-    if args.command not in {'next', 'status'} and action not in {'show', 'init', 'check', 'list'} and not safety:
+    reading = args.command in {'next', 'status', 'route', 'brief', 'harness'} or action in {'show', 'init', 'check', 'list', 'map', 'depth', 'decisions'}
+    if not reading and not safety:
         verify_and_publish(root, check_only=True)
     if args.command == 'next':
         print(encode(lp.next_action(root, p)), end='')
+    elif args.command == 'route':
+        print(encode(lp.route(root, p, args.role, args.model, args.risk)), end='')
+    elif args.command == 'brief':
+        entries = load_index(root, fresh=True)
+        emit(extras.brief(root, p, entries, lambda ident: read_record(root, entries, ident), args.work, args.role, args.model), args.max_chars)
+    elif args.command == 'harness':
+        if action == 'list':
+            print(extras.harness_list(root))
+        elif action == 'show':
+            print(extras.harness_show(root, args.name))
+        else:
+            print(extras.harness_entry(root, args.name, args.write))
+    elif (args.command, action) == ('vision', 'map'):
+        print(encode(lp.vision_map(root, p)), end='')
+    elif (args.command, action) == ('vision', 'depth'):
+        print(encode(lp.vision_depth(root)), end='')
+    elif (args.command, action) == ('po', 'decisions'):
+        print(lp.po_decisions(root, args.status, args.limit))
+    elif args.command == 'po' and action in {'ask', 'decide', 'escalate', 'overrule', 'confirm', 'answer', 'mandate'}:
+        if action == 'ask':
+            message = lp.po_ask(root, p, args.by, args.text, args.work, args.options)[0] + ' filed. Continue what does not depend on it; the PO agent answers.'
+        elif action == 'decide':
+            message = lp.po_decide(root, p, args)
+        elif action == 'escalate':
+            message = lp.po_escalate(root, p, args.id, args.by, args.text)
+        elif action == 'mandate':
+            message = lp.po_mandate(root, p, scan(root)[0], args)
+        else:
+            message = lp.po_ruling(root, p, args.id, action, args.quote)
+        save_state(root, p)
+        print(message)
+    elif (args.command, action) == ('models', 'list'):
+        print(lp.tester_list(root))
+    elif args.command in {'models', 'crew'}:
+        if action == 'set':
+            message = lp.tester_model_set(root, p, args)
+        elif action == 'reviewed':
+            message = lp.tester_reviewed(root)
+        else:
+            message = lp.crew_accept(root, p, args)
+        verify_and_publish(root, write=True)
+        print(message)
     elif args.command == 'status':
         print(lp.status_summary(root, p))
     elif (args.command, action) == ('autonomy', 'show'):
@@ -852,7 +930,52 @@ def _main(argv=None):
     sub.add_argument('--baseline', type=Path, help='V5 directory for the historical mandatory method pair')
     commands.add_parser('next', help='What any agent resuming from nothing must do now')
     commands.add_parser('status', help='Short French progress summary for the PO')
-    commands.add_parser('upgrade', help='Move a V6 project.json to the V7 schema')
+    commands.add_parser('upgrade', help='Move a V6 or V7 project.json to the V8 schema')
+    sub = commands.add_parser('route', help='Minimum model tier per role at a risk, and whether a model fits')
+    sub.add_argument('--role', choices=sorted(lp.ROLE_MIN))
+    sub.add_argument('--model')
+    sub.add_argument('--risk', choices=lp.RISKS)
+    sub = commands.add_parser('brief', help='Bounded hand-over for one role on one lot; checks the routing')
+    sub.add_argument('work', nargs='?', help='Work record id; optional for the auditor, beta tester and explorer')
+    sub.add_argument('--role', required=True, choices=extras.BRIEF_ROLES)
+    sub.add_argument('--model', required=True, help='The model that will hold the role')
+    sub.add_argument('--max-chars', type=int, default=12000)
+    harness = commands.add_parser('harness', help='Rules and entry file for the tool an agent runs in').add_subparsers(dest='action', required=True)
+    harness.add_parser('list')
+    sub = harness.add_parser('show')
+    sub.add_argument('name')
+    sub = harness.add_parser('entry')
+    sub.add_argument('name')
+    sub.add_argument('--write', action='store_true', help='Create the entry file or append the pointer; never rewrites existing text')
+    proof = commands.add_parser('proof', help='Red-green proof that a test catches a defect').add_subparsers(dest='action', required=True)
+    sub = proof.add_parser('run')
+    sub.add_argument('--red', required=True, help='Commit before the fix')
+    sub.add_argument('--green', required=True, help='Commit with the fix and its test')
+    sub.add_argument('--cmd', required=True, help='Exact test command')
+    sub.add_argument('--tests', nargs='*', help='Test paths taken from green and laid over red')
+    sub.add_argument('--by', required=True)
+    sub.add_argument('--item', help='Backlog item this proof is for')
+    sub.add_argument('--no-setup', action='store_true', help='Skip the setup steps of gates.json')
+    sub.add_argument('--timeout', type=int, default=1800)
+    models = commands.add_parser('models', help='Model registry: tiers S, A, B, C for every role').add_subparsers(dest='action', required=True)
+    models.add_parser('list')
+    models.add_parser('reviewed')
+    sub = models.add_parser('set')
+    sub.add_argument('name')
+    sub.add_argument('--tier', required=True, choices=lp.TIERS)
+    sub.add_argument('--source', required=True)
+    sub.add_argument('--note')
+    sub.add_argument('--alias', action='append')
+    sub.add_argument('--family', help='Vendor or model family; a different family audits differently')
+    sub.add_argument('--price', help='Input / output price per million tokens, with its date')
+    crew = commands.add_parser('crew', help='Who may hold a role').add_subparsers(dest='action', required=True)
+    sub = crew.add_parser('accept', help='The PO accepts a model below the minimum for a role, at the current level')
+    sub.add_argument('--role', required=True, choices=sorted(lp.ROLE_MIN))
+    sub.add_argument('--model', required=True)
+    sub.add_argument('--missing', nargs='*', choices=lp.MEANS)
+    sub.add_argument('--by', required=True)
+    sub.add_argument('--question', required=True, help='What the PO was asked: name the role, the model and the level')
+    sub.add_argument('--quote', required=True)
     sub = commands.add_parser('close', help='Close a record and bind its evidence digest in one step')
     sub.add_argument('id')
     sub.add_argument('--status', default='accepted', choices=['accepted', 'released'])
@@ -873,6 +996,8 @@ def _main(argv=None):
     vision = commands.add_parser('vision', help='Vision.md lifecycle').add_subparsers(dest='action', required=True)
     vision.add_parser('init')
     vision.add_parser('check')
+    vision.add_parser('map', help='Each numbered promise: last observation, cycle, replays in the gate')
+    vision.add_parser('depth', help='What the vision gives agents to decide with, and what to ask the PO next')
     sub = vision.add_parser('accept')
     sub.add_argument('--by', required=True)
     sub.add_argument('--quote', required=True)
@@ -922,6 +1047,10 @@ def _main(argv=None):
     sub.add_argument('--po-said', action='store_true', help='The PO asked to start again after a stop')
     sub = control.add_parser('advance')
     sub.add_argument('--by')
+    sub.add_argument('--model', help='The model holding the role of this step; at build, the weakest model that wrote code')
+    sub.add_argument('--harness', help='The tool it runs in, such as "Claude Code, local"')
+    sub.add_argument('--tokens', type=int, help='Usage this role reports for the step, when the harness shows it')
+    sub.add_argument('--tests-reviewed', help='At audit: why each removed test, skip or assertion flagged by the gate is legitimate')
     sub.add_argument('--candidate')
     sub.add_argument('--report')
     sub.add_argument('--action', dest='integration')
@@ -954,6 +1083,40 @@ def _main(argv=None):
     sub.add_argument('--text', required=True)
     sub = po.add_parser('done')
     sub.add_argument('id')
+    sub = po.add_parser('mandate', help='PO agent: the intention of the cycle and the promises the tester must judge')
+    sub.add_argument('--by', required=True)
+    sub.add_argument('--model', required=True)
+    sub.add_argument('--harness')
+    sub.add_argument('--text', required=True, help='In French: what this cycle brings to the person described in Vision.md')
+    sub.add_argument('--targets', nargs='*', default=[], help='Vision ids, such as R1 P2')
+    sub = po.add_parser('ask', help='Any agent: file a product question instead of guessing or waiting')
+    sub.add_argument('--by', required=True)
+    sub.add_argument('--text', required=True)
+    sub.add_argument('--work')
+    sub.add_argument('--options')
+    sub = po.add_parser('decide', help='PO agent: answer in the PO\'s place, citing Vision.md')
+    sub.add_argument('id', help='PD-ID, or new with --text')
+    sub.add_argument('--by', required=True)
+    sub.add_argument('--model', required=True)
+    sub.add_argument('--harness')
+    sub.add_argument('--text', help='The question, when id is new')
+    sub.add_argument('--work')
+    sub.add_argument('--choice', required=True)
+    sub.add_argument('--why', required=True)
+    sub.add_argument('--basis', required=True, help='Vision.md id or section the choice rests on')
+    sub.add_argument('--class', dest='kind', required=True, choices=lp.PD_CLASSES)
+    sub.add_argument('--irreversible', action='store_true')
+    sub = po.add_parser('escalate', help='Hand a question to the PO, once, in French, without blocking the rest')
+    sub.add_argument('id')
+    sub.add_argument('--by', required=True)
+    sub.add_argument('--text', required=True)
+    for name, text in (('overrule', 'The PO overturns a decision'), ('confirm', 'The PO confirms a decision'), ('answer', 'The PO answers an escalated question')):
+        sub = po.add_parser(name, help=text)
+        sub.add_argument('id')
+        sub.add_argument('--quote', required=True, help="The PO's exact words")
+    sub = po.add_parser('decisions')
+    sub.add_argument('--status', choices=['open', 'decided', 'escalated', 'overruled'])
+    sub.add_argument('--limit', type=int, default=30)
     sub = commands.add_parser('rebind', help='Point an audit or beta-test report at a new candidate')
     sub.add_argument('id')
     sub.add_argument('--candidate', required=True)
@@ -1038,7 +1201,12 @@ def _main(argv=None):
         elif args.command == 'rebind':
             rebind_report(root, args.id, args.candidate, args.by, args.reverified)
             print(f'{args.id}: rebound.')
-        elif args.command in {'next', 'status', 'autonomy', 'vision', 'backlog', 'loop', 'tester', 'deploy', 'po'}:
+        elif args.command == 'proof':
+            result = extras.proof_run(root, project(root), args, lambda: workspace_lock(root))
+            print(encode(result), end='')
+            return 0 if result['result'] == 'proved' else 1
+        elif args.command in {'next', 'status', 'autonomy', 'vision', 'backlog', 'loop', 'tester', 'deploy', 'po',
+                              'models', 'crew', 'route', 'brief', 'harness'}:
             return loop_command(root, args)
         elif args.command == 'state':
             emit('REF project.json | sha256:' + digest((root / 'project.json').read_bytes()) + '\n' + state_text(project(root)), args.max_chars)

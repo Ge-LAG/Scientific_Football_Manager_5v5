@@ -1,24 +1,29 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Adopt V7 in a project · METHOD V7</title><link rel="stylesheet" href="../assets/method.css"></head>
-<body><header><a class="brand" href="../index.html">METHOD / V7</a><span>guide · adoption</span></header><main>
-<article data-method data-revision="1" data-owner="Orchestrator" id="adoption" data-title="Adopt V7 in a project" data-summary="Install once, build the vision with the PO, choose autonomy, declare gates, start the loop." data-tags="adoption setup install bootstrap agents configure démarrage kickoff lancement" data-kind="guide" data-status="active">
-<p class="eyebrow">guide / adoption</p><h1>Adopt V7 in a project</h1>
-<p>This setup is the one moment the PO is needed. Afterward the loop runs alone. Ask one short question at a time, and wait for the answer: a long form may not even display in the PO's tool.</p>
-<ol><li><strong>Install.</strong> Copy this folder, dot files included, to the target repository as <code>.method/</code>, without caches. Run <code>reindex</code>. For a V6 project, follow <a href="migration.html#migration">migration</a> instead.</li>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Adopt V8 in a project · METHOD V8</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V8</a><span>guide · adoption</span></header><main>
+<article data-method data-revision="1" data-owner="Orchestrator" id="adoption" data-title="Adopt V8 in a project" data-summary="Install once, build the vision in depth with the PO, declare models, tools and gates, then start the loop." data-tags="adoption install onboarding setup vision autonomy models harness gates demarrage installation" data-kind="guide" data-status="active">
+<p class="eyebrow">guide / adoption</p><h1>Adopt V8 in a project</h1>
+<p>This setup is the one moment the PO is needed. Afterward the loop runs alone and the PO agent decides inside the vision. Ask one short question at a time, and wait for the answer: a long form may not even display in the PO's tool.</p>
+<ol>
+<li><strong>Install.</strong> Copy this folder, dot files included, to the target repository as <code>.method/</code>, without caches. Run <code>reindex</code>. For a V6 or V7 project, follow <a href="migration.html#migration">migration</a> instead.</li>
+<li><strong>Point the tools at it.</strong> For each tool that will work on the project: <code>harness entry "Claude Code" --write</code>, <code>harness entry Codex --write</code>… It writes a pointer and nothing else. Read <code>harness show NAME</code> for the tool you run in.</li>
 <li><strong>Ask the autonomy level.</strong> Use the wording in <a href="autonomy.html#autonomy">autonomy</a>. The default is the working branch only.</li>
-<li><strong>Build Vision.md with the PO,</strong> following <a href="vision-guide.html#vision-guide">vision</a>, then <code>vision accept</code> with the PO's words. Spend the time here: it is what lets the PO leave.</li>
+<li><strong>Build Vision.md with the PO</strong>, following <a href="vision-guide.html#vision-guide">vision</a>: numbered results and journeys, the arbitration order, decided examples. Check with <code>vision depth</code>, then <code>vision accept</code> with the PO's words. Spend the time here: it is what lets the PO leave, and what the PO agent will decide from.</li>
 <li><strong>Fill the facts.</strong> <a href="profile.html#profile">Profile</a> with observed stack, commands and how to launch the product for testing; <a href="roadmap.html#roadmap">roadmap</a> with milestones from the vision and any plan. Set them active.</li>
-<li><strong>Declare gates.json</strong> with the real checks. See <a href="quality.html#quality">quality</a>. Do not add GitHub CI unless it passes the test there.</li>
-<li><strong>Declare what a beta test needs:</strong> <code>tester require web-ui cli</code>, and check the planned tester with <code>tester check</code>. See <a href="tester-rules.html#tester-rules">tester rules</a>. Warn the PO now if this environment or model will not do.</li>
-<li><strong>Configure project.json.</strong> Name, template=false, next_action, revision+1, date. Add <code>evidence/gates/logs/</code> to the Git ignore rules if the method folder's own .gitignore is not honored.</li>
-<li><strong>Check, then start:</strong></li></ol>
+<li><strong>Declare gates.json</strong> with the real checks, their kinds and the policy by risk. See <a href="quality.html#quality">quality</a> and <a href="test-quality.html#test-quality">test quality</a>. Do not add GitHub CI unless it passes the test in quality.</li>
+<li><strong>Say who will hold the roles.</strong> List the models and tools at hand, check them with <code>route --model NAME</code>, and give the PO agent role to the strongest. Warn the PO now if nothing at hand fits the autonomy level they chose: see <a href="routing.html#routing">routing</a>.</li>
+<li><strong>Declare what a beta test needs</strong>: <code>tester require web-ui cli</code>, and check the planned tester with <code>tester check</code>. See <a href="tester-rules.html#tester-rules">tester rules</a>.</li>
+<li><strong>Configure project.json.</strong> Name, template=false, next_action, revision+1, date. Add <code>evidence/gates/logs/</code> and <code>evidence/proofs/logs/</code> to the Git ignore rules if the method folder's own .gitignore is not honored.</li>
+<li><strong>Check, then start:</strong></li>
+</ol>
 <pre><code>python .method/tools/method.py validate --project-ready
 python .method/tools/method.py next
 python .method/tools/method.py loop start --max-cycles 10</code></pre>
-<p>Runtime: Python 3.10+ and Git are required. If Windows python points to an unavailable Store alias, use a working Python executable. A browser remains sufficient for manual reading.</p>
+<p><strong>Runtime:</strong> Python 3.10+ and Git 2.38+ are required. If Windows <code>python</code> points to an unavailable Store alias, use a working Python executable. A browser remains sufficient for manual reading.</p>
 <h2>Launch prompt</h2>
 <pre><code>Use .method/START.html for this project. Run next, act on it, and keep the loop
-moving until it stops by itself. Follow its audience language policy.</code></pre>
-<p>Put only that pointer in CLAUDE.md or AGENTS.md, retaining unrelated rules. Do not copy the method into them. For tools that discover other names, point their entry file at START.html and verify a fresh session loads it.</p>
-<p>This kit changes no global configuration. Open index.html to browse and STATUS.html to follow progress; both are static and generated. The search box filters metadata; the CLI provides bounded retrieval.</p>
-</article></main><footer>METHOD 7.1.1 · Canonical HTML · Read only the references needed for the task.</footer></body></html>
+moving until it stops by itself. Pass --model with the model you run on.
+Follow its audience language policy.</code></pre>
+<p>The entry file of each tool holds only that pointer, next to unrelated rules. Do not copy the method into it. Verify that a fresh session loads it.</p>
+<p>This kit changes no global configuration. Open <a href="../index.html">index.html</a> to browse and <a href="../STATUS.html">STATUS.html</a> to follow progress; both are static and generated. The search box filters metadata; the CLI provides bounded retrieval.</p>
+</article></main><footer>METHOD 8.0.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Release and operate · METHOD V7</title><link rel="stylesheet" href="../assets/method.css"></head>
-<body><header><a class="brand" href="../index.html">METHOD / V7</a><span>guide · release</span></header><main>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Release and operate · METHOD V8</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V8</a><span>guide · release</span></header><main>
 <article data-method data-revision="1" data-owner="Orchestrator" id="release" data-title="Release and operate" data-summary="Promote a tested candidate with explicit authority, recovery and operational checks." data-tags="release deploy deployment livraison production rollback monitoring incident" data-kind="guide" data-status="active">
 <p class="eyebrow">guide / release</p><h1>Release and operate</h1>
 <ol><li><strong>Identify.</strong> Record code revision, lockfiles, artifact identity/digest and target environment. Build reproducibly through the actual pipeline; test the packaged artifact where applicable.</li>
@@ -11,4 +11,4 @@
 <p>Use a <a href="../templates/release.html#tpl-release">release record</a>. Accepted means the candidate satisfies gates; released requires observed promotion to its target. The audit and the beta-test remain separate verdicts.</p>
 <p>The method tool validates records, not software quality. Add <code>python .method/tools/method.py validate --project-ready</code> to gates.json alongside actual stack checks. Required gates fail on errors; compile/test order follows dependencies. Configure the launch and deployment facts in <a href="profile.html#profile">profile</a>. No universal script supplies a project's deployment policy.</p>
 <p>For incidents, preserve evidence and stabilize within mandate, then assess impact, recover and check health. Record cause, correction and useful regression protection in <a href="../templates/incident.html#tpl-incident">incident</a>; prevention goes to owned backlog work.</p>
-</article></main><footer>METHOD 7.1.1 · Canonical HTML · Read only the references needed for the task.</footer></body></html>
+</article></main><footer>METHOD 8.0.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

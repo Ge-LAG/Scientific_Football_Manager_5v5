@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Guided mode for tier B and C models · METHOD V8</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V8</a><span>guide · guided</span></header><main>
+<article data-method data-revision="1" data-owner="Orchestrator" id="guided" data-title="Guided mode for tier B and C models" data-summary="Short, explicit rules for a mid or small model working from a brief: do the lot, prove it, report facts, stop early." data-tags="guided playbook tier b c small model brief checklist implementer explorer rules mode guidé" data-kind="guide" data-status="active">
+<p class="eyebrow">guide / guided</p><h1>Guided mode for tier B and C models</h1>
+<p>You received a brief. It contains everything you need: your role, one lot, its criteria, your boundaries and what to return. Do not read the rest of the method. Do not act outside the brief.</p>
+<h2>Before you start</h2>
+<ol>
+<li>Read the criteria of the lot. Each one must be something you can observe. If one is unclear, or two contradict each other, do not guess: run <code>po ask --by YOU --work W-ID --text "…"</code>, then work on what does not depend on the answer.</li>
+<li>Check where you are: the repository, the branch or worktree named in the brief, and that no change of someone else is in your way.</li>
+<li>List the files you expect to touch. If the lot needs many more than the brief suggests, stop and report: the lot is badly framed.</li>
+</ol>
+<h2>While you work</h2>
+<ul>
+<li>Change only what the lot needs. No refactor, rename or cleanup nobody asked for.</li>
+<li>Follow the patterns already in the code. Do not add a dependency unless the brief says so.</li>
+<li>Write or run the test for each criterion. A test must be able to fail: check that it fails without your change when that is cheap.</li>
+<li><strong>Never make a test pass by weakening it.</strong> Do not delete a test, skip it, loosen its assertion or special-case its input. If a test looks wrong, leave it and report it: that is a valid result.</li>
+<li>Do not mock what the lot is about. Mock only the outside world: network, clock, paid services.</li>
+<li>Keep both product languages when you touch user-facing text.</li>
+</ul>
+<h2>Before you report</h2>
+<ol>
+<li>Run the checks named in the brief and read their output. Copy the command and its real result. Never write that something passes because it should.</li>
+<li>Read your own diff once from top to bottom. Remove debug output and leftovers.</li>
+<li>Commit on the branch named in the brief. Never push further, never merge, never deploy.</li>
+<li>Report in the order the brief gives: state, result, evidence, open items, next action. Say plainly what you did not do or could not check.</li>
+</ol>
+<h2>Stop and report, instead of pushing on, when</h2>
+<ul>
+<li>The same approach failed twice. Report what you tried and the error; a stronger model takes over.</li>
+<li>The change needs a decision about the product, the architecture, security or data.</li>
+<li>You would have to touch files outside the scope, another lot's work, the method folder or Vision.md.</li>
+<li>A command asks for a password, a payment, a confirmation window or a permission you were not given.</li>
+</ul>
+<p>Stopping early with facts is a good result. A long run that ends with an invented success is the worst one.</p>
+<h2>If your role is explorer</h2>
+<p>Walk the journeys named in the brief like the person described, one step at a time. For each step write: what you did, what you expected, what you saw, and the path of the screenshot or snapshot. Report facts, not opinions on quality. Do not read the source code. Do not decide whether the lot is accepted: a stronger model replays what matters and judges.</p>
+</article></main><footer>METHOD 8.0.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

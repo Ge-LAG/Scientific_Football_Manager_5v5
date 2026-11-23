@@ -17,6 +17,7 @@ spec = importlib.util.spec_from_file_location('method', ROOT / 'tools' / 'method
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 TODAY = date.today().isoformat()
+MODEL = 'Claude Opus 5.5'
 
 
 class LoopCase(unittest.TestCase):
@@ -46,6 +47,10 @@ class LoopCase(unittest.TestCase):
         return self.git('rev-parse', 'HEAD')
 
     def cli(self, *args):
+        # Every step names its model; tests that care pass their own.
+        if args[:2] == ('loop', 'advance') and '--model' not in args and '--no-model' not in args:
+            args = (*args, '--model', MODEL)
+        args = tuple(a for a in args if a != '--no-model')
         out, err = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             code = m.main(['--root', str(self.root), *args])
@@ -117,10 +122,10 @@ class LoopCase(unittest.TestCase):
         self.ok(*args)
         return self.items()[-1]['id']
 
-    def verdict(self, ident, kind, verdict='pass', candidate=None, vision=None):
+    def verdict(self, ident, kind, verdict='pass', candidate=None, vision=None, covers='R1:held P1:held'):
         attrs = f'data-candidate="{candidate or self.state()["loop"]["candidate"]}" data-verdict="{verdict}"'
         if kind == 'betatest':
-            attrs += f' data-vision-sha="{vision or self.state()["loop"]["vision_frozen"]}"'
+            attrs += f' data-vision-sha="{vision or self.state()["loop"]["vision_frozen"]}" data-covers="{covers}"'
         path = self.root / 'records' / f'{ident}.html'
         path.parent.mkdir(exist_ok=True)
         path.write_text(
@@ -140,8 +145,13 @@ class LoopCase(unittest.TestCase):
         item = item or self.add_item(f'Lot {ident}')
         self.work(ident)
         self.ok('backlog', 'plan', item, '--work', ident)
+        self.mandate()
         self.ok('loop', 'advance', '--by', 'orchestrator', '--tester-model', 'Claude Opus 5.5', '--tester-env', 'test, local', '--tester-means', 'cli')
         return item
+
+    def mandate(self, *targets, model=MODEL):
+        return self.ok('po', 'mandate', '--by', 'po-agent', '--model', model, '--text', 'Ce cycle rend le parcours utilisable.',
+                       '--targets', *(targets or ('P1',)))
 
     def to_audit(self, ident='W-001'):
         self.set_work_status(ident, 'review')
@@ -155,11 +165,11 @@ class LoopCase(unittest.TestCase):
         self.verdict(f'AU-{cycle:03d}', 'audit')
         self.ok('loop', 'advance', '--by', 'auditor', '--report', f'AU-{cycle:03d}', '--severe-fixed', '0')
 
-    def to_integrate(self, candidate, cycle, ident='W-001'):
+    def to_integrate(self, candidate, cycle, ident='W-001', judge=MODEL):
         self.verdict(f'BT-{cycle:03d}', 'betatest')
         self.add_evidence(ident, candidate)
         self.ok('close', ident, '--candidate', candidate, '--environment', 'local')
-        self.ok('loop', 'advance', '--by', 'tester', '--report', f'BT-{cycle:03d}')
+        self.ok('loop', 'advance', '--by', 'tester', '--model', judge, '--report', f'BT-{cycle:03d}')
 
     def run_cycle(self, cycle, ident=None):
         ident = ident or f'W-{cycle:03d}'
@@ -840,6 +850,7 @@ class Backlog(LoopCase):
         idea = self.add_item('Idée seule', 'idea', 'BT-001', vision='Parcours')
         self.work()
         self.ok('backlog', 'plan', idea, '--work', 'W-001')
+        self.mandate()
         self.ok('loop', 'advance', '--by', 'o', '--tester-model', 'Claude Opus 5.5', '--tester-env', 'test, local', '--tester-means', 'cli')
 
     def test_status_page_escapes_agent_text(self):
@@ -1059,6 +1070,7 @@ class Tester(LoopCase):
         self.lot = self.add_item('Lot')
         self.work()
         self.ok('backlog', 'plan', self.lot, '--work', 'W-001')
+        self.mandate()
 
     def plan(self, model, *means, by='o'):
         return ['loop', 'advance', '--by', by, '--tester-model', model, '--tester-env', 'test, cloud', '--tester-means', *means]
@@ -1068,7 +1080,7 @@ class Tester(LoopCase):
 
     def test_strong_model_with_the_means_passes(self):
         self.ok(*self.plan('claude-opus-5-5', 'cli'))
-        self.assertEqual(self.state()['loop']['tester']['tier'], 'A')
+        self.assertEqual(self.state()['loop']['tester']['tier'], 'S')
 
     def test_strong_model_without_the_means_stops_and_says_so(self):
         self.ok('tester', 'require', 'desktop-ui')
@@ -1110,7 +1122,7 @@ class Tester(LoopCase):
         self.to_betatest(candidate, 1)
         self.verdict('BT-001', 'betatest')
         self.ok('autonomy', 'set', 'preprod', '--by', 'G', '--question', 'Q', '--quote', 'Oui')
-        self.refused('tier B', 'loop', 'advance', '--by', 'tester', '--report', 'BT-001')
+        self.refused('tier B', 'loop', 'advance', '--by', 'tester', '--model', 'GLM-5.3', '--report', 'BT-001')
 
     def test_registry_is_fixed_during_a_cycle(self):
         self.ok(*self.plan('GLM-5.3', 'cli'))
@@ -1123,7 +1135,7 @@ class Tester(LoopCase):
         self.assertIn('Nouveau Modele', self.ok('tester', 'list'))
 
     def test_next_asks_for_a_refresh_when_the_registry_is_old(self):
-        path = self.root / 'testers.json'
+        path = self.root / 'models.json'
         data = json.loads(path.read_text(encoding='utf-8'))
         data['reviewed_on'] = '2026-01-01'
         path.write_text(json.dumps(data), encoding='utf-8')
@@ -1138,7 +1150,7 @@ class Tester(LoopCase):
         self.to_integrate(candidate, 1)
         self.ok('loop', 'advance', '--by', 'o', '--action', 'commit-local', '--ref', 'HEAD')
         self.ok('loop', 'advance', '--by', 'o', '--note', 'Bilan', '--vision-unchanged')
-        self.assertIn('Claude Opus 5.5 (niveau A)', (self.root / 'STATUS.html').read_text(encoding='utf-8'))
+        self.assertIn('Claude Opus 5.5 (niveau S)', (self.root / 'STATUS.html').read_text(encoding='utf-8'))
 
 
 class PilotLessons(LoopCase):
@@ -1168,10 +1180,11 @@ class PilotLessons(LoopCase):
         item = self.add_item('Lot')
         self.work()
         self.ok('backlog', 'plan', item, '--work', 'W-001')
+        self.mandate()
         self.ok('loop', 'advance', '--by', 'o', '--tester-model', 'Modele B', '--tester-env', 'local', '--tester-means', 'cli')
         candidate = self.to_audit()
         self.to_betatest(candidate, 1)
-        self.to_integrate(candidate, 1)
+        self.to_integrate(candidate, 1, judge='Modele B')
         self.ok('loop', 'advance', '--by', 'o', '--action', 'commit-local', '--ref', 'HEAD')
         self.ok('loop', 'advance', '--by', 'o', '--note', 'Bilan', '--vision-unchanged')
         self.commit('method state')
@@ -1434,6 +1447,7 @@ class PilotLessons(LoopCase):
         item = self.add_item('Lot')
         self.work()
         self.ok('backlog', 'plan', item, '--work', 'W-001')
+        self.mandate()
         self.ok('loop', 'advance', '--by', 'o', '--tester-model', 'Claude Opus 5.5', '--tester-env', 'local', '--tester-means', 'cli', '--tester-limits', 'clics simulés')
         candidate = self.to_audit()
         self.to_betatest(candidate, 1)
@@ -1444,7 +1458,7 @@ class PilotLessons(LoopCase):
 
     def test_acceptance_records_the_question_and_shows_on_the_page(self):
         self.ok('tester', 'accept', '--model', 'GLM-5.3', '--by', 'G', '--question', 'GLM-5.3 en production ?', '--quote', 'Oui, ce risque')
-        self.assertEqual(json.loads((self.root / 'testers.json').read_text(encoding='utf-8'))['acceptances'][0]['question'], 'GLM-5.3 en production ?')
+        self.assertEqual(json.loads((self.root / 'models.json').read_text(encoding='utf-8'))['acceptances'][0]['question'], 'GLM-5.3 en production ?')
         self.assertIn('Oui, ce risque', (self.root / 'STATUS.html').read_text(encoding='utf-8'))
 
 
@@ -1459,7 +1473,7 @@ class Upgrade(LoopCase):
         self.refused('run the upgrade', 'state')
         self.assertIn('Upgraded', self.ok('upgrade'))
         p = self.state()
-        self.assertEqual((p['schema_version'], p['autonomy']['level'], p['autonomy']['chosen_by']), (2, 'branch', None))
+        self.assertEqual((p['schema_version'], p['autonomy']['level'], p['autonomy']['chosen_by']), (3, 'branch', None))
         self.assertNotIn('mode', p)
         self.assertTrue((self.root / 'backlog.json').exists())
         self.assertIn('Already', self.ok('upgrade'))

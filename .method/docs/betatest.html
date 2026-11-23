@@ -1,34 +1,66 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Beta-test by agents · METHOD V7</title><link rel="stylesheet" href="../assets/method.css"></head>
-<body><header><a class="brand" href="../index.html">METHOD / V7</a><span>guide · betatest</span></header><main>
-<article data-method data-revision="1" data-owner="Orchestrator" id="betatest" data-title="Beta-test by agents" data-summary="Agents use the software as a person would, judge it against Vision.md and enrich the backlog with bugs, UI problems and ideas." data-tags="betatest beta test testeur recette uat human mode usability ui ideas backlog test-dev acceptance" data-kind="guide" data-status="active">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Beta-test by agents · METHOD V8</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V8</a><span>guide · betatest</span></header><main>
+<article data-method data-revision="1" data-owner="Beta tester" id="betatest" data-title="Beta-test by agents" data-summary="How an agent tests like a person against Vision.md: mandate and targeted promises, personas, evidence, explorers and judge, replays and calibration." data-tags="beta test human mode tester journeys vision backlog ideas acceptance persona covers mandate recette test humain" data-kind="guide" data-status="active">
 <p class="eyebrow">guide / betatest</p><h1>Beta-test by agents</h1>
-<p>Automated tests check that the code does what the code says. The beta test checks that the product does what the vision promises. It complements the audit and regression suite; neither replaces the other. It runs on every cycle, on a candidate that has already passed the gate.</p>
+<p>Automated tests check that the code does what the code says. The beta test checks that the product does what the vision promises. It complements the audit and the regression suite; neither replaces the other. It runs on every cycle, on a candidate that has already passed the gate.</p>
 <p>Before testing, check that this model and environment may judge: see <a href="tester-rules.html#tester-rules">tester rules</a>.</p>
+<h2>What to test: the mandate</h2>
+<p>The <a href="po-agent.html#po-agent">PO agent</a> stated the intention of the cycle and the numbered promises it advances or may break. <code>next</code> shows that mandate, and the promises never observed or not observed for a long time. Judge every targeted promise; then spend what remains on the stale ones. The depth follows the risk of the cycle:</p>
+<table><thead><tr><th>Risk of the cycle</th><th>The test covers</th></tr></thead><tbody>
+<tr><td>Low</td><td>The product starts; the surfaces touched; the targeted promises. A tier B judge is enough.</td></tr>
+<tr><td>Normal</td><td>The targeted promises through their journeys, the human variants, and one stale promise.</td></tr>
+<tr><td>High, every third cycle, and before any production deployment</td><td>The above, a first-time discovery by a session with no memory of the product, one complete journey end to end, and both languages.</td></tr>
+</tbody></table>
 <h2>Test like a person</h2>
-<ol><li><strong>Read Vision.md first, not the code.</strong> Pick a person described there, with a goal and a level of ease. Never read the source before observing a defect; afterward, only to locate it.</li>
-<li><strong>Start the product the way a user would,</strong> on the candidate commit, in a test environment with test data. If it does not start, that is a critical finding.</li>
+<ol>
+<li><strong>Read Vision.md first, not the code.</strong> Pick a person described in "Pour qui", with their goal and their level of ease, and stay inside what that person knows. Never read the source before observing a defect; afterward, only to locate it.</li>
+<li><strong>Start the product the way a user would</strong>, on the candidate commit, in a test environment with test data. If it does not start, that is a critical finding.</li>
 <li><strong>Use only what a user has.</strong> Real clicks and typing, in a browser or desktop automation for interfaces, documented commands for a CLI. If only simulated clicks work, first check that the target is visible and on top at that point, because a covered button would still respond, and declare it with <code>--tester-limits</code>. No direct API calls when a UI exists, no database edits, no seeded state a user could not produce.</li>
-<li><strong>Walk the journeys:</strong> those touched by the cycle, one complete journey in rotation, and every cycle a first-time discovery by a session with no memory of the product. Then the human variants: wrong or empty input, cancel and back, refresh midway, retry after an error, both languages.</li>
-<li><strong>Judge as a user.</strong> Does it keep the promise? Is it obvious what to do? Are errors understandable? Is anything confusing, slow, ugly or silently lost?</li>
-<li><strong>Record facts:</strong> steps, expected, observed, screenshot path, written directly to files, never through a save window. A journey not performed is written as not performed. Stop everything you started.</li></ol>
+<li><strong>Walk the journey as that person, thinking aloud in your notes</strong>: what they are trying to do, what they expect to see, where they hesitate. Then the human variants: wrong or empty input, cancel and back, refresh midway, retry after an error, both languages, a narrow window.</li>
+<li><strong>Do not help the product.</strong> A model knows where menus usually are and forgives what a person would not. If the person described would not find it, guess it or wait for it, write that down as a finding. Give up where they would give up.</li>
+<li><strong>Stop everything you started.</strong></li>
+</ol>
 <p>A window that belongs to the product is part of the test. Point downloads at a test folder when the driver allows it. If a native window would leave the test waiting, close it, test what you can, and report that step as not observable.</p>
-<p>Several testers on different people or journeys find more than one tester twice. Each writes its own report before reading the others; the orchestrator merges duplicates in the backlog. For web products, a browser driven by the agent; for desktop, computer control or a test driver; when no means exists, say so and open a human check rather than pretending.</p>
+<h2>Evidence, or it did not happen</h2>
+<ul>
+<li>Every finding records steps, expected, observed and the path of a screenshot or page snapshot, written directly to files. A finding without evidence is dropped; a promise without an observation is <code>unseen</code>, never <code>held</code>.</li>
+<li>Keep the page's own signals on during every journey: console errors, failed requests, error status codes. A journey that ends well over a console full of errors is partial.</li>
+<li>A finding about ease or clarity that appears once may be an invention of the tester. Keep it when a second walk, or a second tester, meets it again; otherwise file it as low.</li>
+<li>A journey not performed is written as not performed.</li>
+</ul>
 <h2>Judge against the vision</h2>
-<p>For each result and journey touched, state: held, partial, not held or not observable. Use <code>vision_frozen</code> from <code>next</code> in data-vision-sha. The report is in French, from <a href="../templates/betatest.html#tpl-betatest">the template</a>.</p>
+<p>For each numbered promise looked at, state one of: <code>held</code>, <code>partial</code>, <code>failed</code>, <code>unseen</code>. One judgment per promise, not a global score. Put them on the report, with the frozen vision digest from <code>next</code>:</p>
 <pre><code>python .method/tools/method.py new betatest auto --title "Beta-test du cycle 7" --summary "Parcours d'import et première découverte"
-python .method/tools/method.py loop advance --by SESSION --report BT-007</code></pre>
-<p><strong>Verdict pass</strong> when no critical or high defect stays open, and everything touched by the cycle is held or partial with a backlog item. Severity follows <a href="tracking.html#tracking">tracking</a>. This verdict is the product acceptance of the lot: there is no separate wait for the PO.</p>
+# in the record: data-candidate, data-vision-sha, data-verdict, data-covers="R1:held P2:partial P3:unseen"
+python .method/tools/method.py loop advance --by SESSION --model MODEL --report BT-007</code></pre>
+<p>Verdict pass when no critical or high defect stays open and every targeted promise is held, or partial with a backlog item. The tool refuses a pass when a targeted promise is failed or unseen, or missing from <code>data-covers</code>. Severity follows <a href="tracking.html#tracking">tracking</a>. This verdict is the product acceptance of the lot: there is no separate wait for the PO. When the tester and the builders disagree on what the vision asks, the PO agent decides.</p>
+<h2>Explorers and judge, to test wide at low cost</h2>
+<p>Several small testers on different people or journeys find more than one tester twice. Each <a href="roles/explorer.html#role-explorer">explorer</a> receives a <code>brief</code>, walks its journeys and writes its facts before reading the others. The judge then replays what the verdict rests on: the targeted promises, and anything severe or doubtful. Its report says what it replayed.</p>
+<ul>
+<li>Drive pages through text snapshots of the page structure; take a screenshot only when the question is how it looks. Screenshot loops cost several times more for the same journey.</li>
+<li>Give each journey a step budget, as a person has limited patience: twice the steps the journey should take. Reaching it is a finding.</li>
+<li>For web products, a browser driven by the agent; for desktop, computer control or a test driver; for mobile, a device driver. When no means exists, say so and open a human check rather than pretending. See <a href="harness.html#harness">harness</a> for what each tool can drive.</li>
+</ul>
 <h2>Enrich the backlog</h2>
 <pre><code>python .method/tools/method.py backlog list --limit 30
 python .method/tools/method.py backlog add --type bug --title "…" --origin BT-007 --severity high --effort S
 python .method/tools/method.py backlog add --type ui --title "…" --origin BT-007 --severity medium
-python .method/tools/method.py backlog add --type idea --title "…" --origin BT-007 --vision "Parcours d'import" --impact 4 --effort M</code></pre>
-<ul><li><strong>Check first.</strong> List the backlog before adding; the tool refuses exact duplicates.</li>
-<li><strong>An idea cites the vision.</strong> Name the section it serves and the benefit. An idea with no anchor is noise, however clever.</li>
-<li><strong>At most 10 ideas per report,</strong> ranked. Fewer good ideas beat a long list; the backlog is read by agents who pay for each line.</li>
-<li><strong>Beyond the vision.</strong> An idea that contradicts Part A, or cannot be undone, takes <code>--changes-vision</code> or <code>--irreversible</code>. It waits for the PO and blocks nothing.</li></ul>
-<p>Agents then decide alone: an idea inside the vision can enter a later cycle, within the cap in <a href="loop.html#loop">the loop</a>.</p>
+python .method/tools/method.py backlog add --type idea --title "…" --origin BT-007 --vision "P2" --impact 4 --effort M</code></pre>
+<ul>
+<li><strong>Check first.</strong> List the backlog before adding; the tool refuses exact duplicates.</li>
+<li><strong>An idea cites the vision.</strong> Name the promise or section it serves and the benefit. An idea with no anchor is noise, however clever.</li>
+<li><strong>At most 10 ideas per report</strong>, ranked. The backlog is read by agents who pay for each line.</li>
+<li><strong>Beyond the vision.</strong> An idea that contradicts Part A, or cannot be undone, takes <code>--changes-vision</code> or <code>--irreversible</code>. It waits for the PO and blocks nothing.</li>
+</ul>
+<h2>Make the next test cheaper</h2>
+<p>At the reflect step, each journey walked and found held becomes a replay script in the gate, and each defect found becomes a test: see <a href="test-quality.html#test-quality">test quality</a>. The beta test then spends its effort on what is new, and regressions are caught without a model.</p>
+<h2>Is the tester any good?</h2>
+<p>An agent tester misses defects, and agents grading agents lean toward yes. Two checks keep the verdict honest:</p>
+<ul>
+<li><strong>Seeded defects.</strong> At the start of a project and every ten cycles, the orchestrator plants a few known defects of different kinds on a throwaway branch, visible to a user, and gives that build to the tester without saying so. Record how many were found in the retrospective note. A tester that misses most of them does not hold the verdict alone.</li>
+<li><strong>The PO's sample.</strong> List with <code>po add</code>, as optional, one accepted journey for the PO to try in five minutes. A defect the PO finds after an agent accepted enters the backlog with origin PO. When that keeps happening, deepen Vision.md first, then lower the tester's tier in the registry.</li>
+</ul>
 <h2>What stays human</h2>
-<p>What an agent truly cannot observe (real hardware, sound, a real payment, weeks of use) gets a short French sheet from <a href="../templates/acceptance.html#tpl-acceptance">the acceptance template</a>, listed in pending_acceptance. It appears on the status page as optional for the PO and never blocks the loop. It is reported as unverified, never as passed. Test accounts, cards and keys are test values only; an agent never uses real credentials or real payments.</p>
-</article></main><footer>METHOD 7.1.1 · Canonical HTML · Read only the references needed for the task.</footer></body></html>
+<p>What an agent truly cannot observe (real hardware, sound, a real payment, weeks of use) gets a short French sheet from the <a href="../templates/acceptance.html#tpl-acceptance">acceptance template</a>, listed in <code>pending_acceptance</code>. It appears on the status page as optional for the PO and never blocks the loop. It is reported as unverified, never as passed. Test accounts, cards and keys are test values only; an agent never uses real credentials or real payments.</p>
+</article></main><footer>METHOD 8.0.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Token economy · METHOD V8</title><link rel="stylesheet" href="../assets/method.css"></head>
+<body><header><a class="brand" href="../index.html">METHOD / V8</a><span>guide · economy</span></header><main>
+<article data-method data-revision="1" data-owner="Orchestrator" id="economy" data-title="Token economy" data-summary="Spend tokens where they buy quality: bounded context, briefs, effort before model, isolation, cheap observation and measured cycles." data-tags="economy tokens cost context cache effort subagent brief compaction budget efficiency économie jetons" data-kind="guide" data-status="active">
+<p class="eyebrow">guide / economy</p><h1>Token economy</h1>
+<p>Quality, speed and cost pull against each other only when tokens are spent in the wrong place. Most waste comes from loading what is not needed, repeating work that failed, and using a strong model for volume or a weak one for judgment. These rules are ordered by what they usually save.</p>
+<h2>Load less</h2>
+<ul>
+<li><strong>One entry, one role card, one lot.</strong> <code>next</code>, the role card it names and the work record are enough to act. Search before reading; read a record, not a folder. The entry file of the tool holds a pointer to the method, never a copy.</li>
+<li><strong>Hand over with <code>brief</code>.</strong> It prints the bounded context for one role on one lot. The orchestrator does not retype it, and the receiver does not rediscover it.</li>
+<li><strong>Keep long outputs out of the conversation.</strong> Send test and build logs to files and read the failing part. The gate already does this.</li>
+<li><strong>State in files, fresh sessions between lots.</strong> Starting clean from <code>next</code> costs less than carrying or compacting a long conversation, and loses nothing because the state is on disk.</li>
+</ul>
+<h2>Spend on the right model</h2>
+<ul>
+<li><strong>Follow <a href="routing.html#routing">routing</a>.</strong> The PO agent, the orchestrator of a risky cycle and the auditor are where a strong model pays for itself: few tokens, large consequences. Implementation volume, searches and journey walking go to cheaper models, from briefs.</li>
+<li><strong>Lower the effort before changing the model.</strong> Routine steps rarely need maximum effort. Raise it for product decisions, hard audits and second attempts.</li>
+<li><strong>Do not change model, effort or tool set in the middle of a lot.</strong> Most tools cache the start of a conversation and bill it at a fraction of the price while it stays identical; a change rebuilds it. Change between lots.</li>
+</ul>
+<h2>Do not pay twice</h2>
+<ul>
+<li><strong>Frame before building.</strong> An hour of a cheap model on a vague lot costs more than five minutes of a strong one framing it. A lot that fails twice is reframed, not retried.</li>
+<li><strong>Escalate, do not loop.</strong> After a failed attempt, pass the failing evidence to a stronger model or a fresh session. Fix rounds per cycle are limited for this reason.</li>
+<li><strong>A passing gate is reused</strong> while commit and configuration stay the same. Re-run only what a change invalidated.</li>
+<li><strong>Replays instead of re-walking.</strong> A journey held once becomes a script in the gate; the beta test spends its effort on what is new.</li>
+</ul>
+<h2>Use sub-agents for the right reasons</h2>
+<p>A sub-agent has its own context: use one to keep a large read, a search or a walk out of the main conversation, and for lots that are truly independent. Several agents in parallel use many times the tokens of one; that is worth it for fan-out work and wasted on a chain of dependent steps, where one agent at lower effort does better. A sub-agent returns a short report of facts, not its transcript.</p>
+<h2>Observe cheaply</h2>
+<ul>
+<li>Drive interfaces through text snapshots of the page; take a screenshot when the question is visual.</li>
+<li>Let deterministic checks look first: the gate, replays and page sensors cost no model call.</li>
+<li>Check status by reading state files, never by reading transcripts. Do not poll: wake on completion or on a long schedule.</li>
+</ul>
+<h2>Measure</h2>
+<p>When the tool shows usage, report it at each step with <code>--tokens N</code>. The status page then shows, per cycle, who held each role, the time spent, the tokens declared, fix rounds and defects that escaped to the beta test. Read them together: a cheap cycle that needed two fix rounds was not cheap, and a model that keeps causing them is in the wrong role.</p>
+<p>Two pricing traps seen in 2026: some small models cost several times more above a prompt size, and some large-context models cost more above a threshold. Keep the prompts of small models short, which they also follow better.</p>
+</article></main><footer>METHOD 8.0.0 · Canonical HTML · Read only the references needed for the task.</footer></body></html>

@@ -52,6 +52,8 @@ def metadata(page):
         'evidence_digest': m.get('data-evidence-digest', ''),
         'verdict': m.get('data-verdict', ''),
         'vision_sha': m.get('data-vision-sha', ''),
+        'covers': m.get('data-covers', ''),
+        'risk': m.get('data-risk', ''),
         'criteria': page.criteria,
         'evidence': page.evidence,
         'body_digest': sha(page.text.encode('utf-8')),
