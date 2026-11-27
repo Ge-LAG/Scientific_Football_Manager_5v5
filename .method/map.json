@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "next": 2,
+  "next": 3,
   "tickets": [
     {
       "id": "T-001",
@@ -22,6 +22,26 @@
         "why": "Vérification que seul un humain peut faire. Facultative.",
         "if_nothing": "Rien n’est bloqué : la vérification reste notée comme non faite."
       }
+    },
+    {
+      "id": "T-002",
+      "title": "Adapter la CI, les scripts et les consignes qui appellent encore les commandes de l’ancienne méthode",
+      "type": "deliver",
+      "for": "agent",
+      "status": "open",
+      "detail": "The V9 tool no longer has context, search, read, reindex, health, fingerprint, replace, new, close, backlog, loop or po ask, and `validate --project-ready` is now `validate` (docs/reference.md lists every command; docs/migration.md maps old to new). The old records moved to .method/archive/v8.0.0-2026-11-27/. The migration left the project's own files untouched; these still call or cite what is gone: .github/workflows/ci.yml line 22 (validate --project-ready); scripts/ci-local.mjs (calls validate --project-ready and falls back on scan() and main() of the old method.py, which no longer exist); tests/platform-ci.test.js, tests/platform-hardening.test.js and tests/platform-production.test.js (they assert on those calls); docs/PRODUCTION.md. Replace or remove each call, then run the project's checks.",
+      "criteria": [
+        "A1 No tracked file outside .method/archive calls a command the V9 tool does not have",
+        "A2 The project's checks pass on the commit that carries the change"
+      ],
+      "serves": [],
+      "blocked_by": [],
+      "origin": "migration V9",
+      "created": "2026-11-27",
+      "closed": null,
+      "claimed_by": null,
+      "risk": "normal",
+      "kind": "debt"
     }
   ],
   "fog": [],
