@@ -7,7 +7,7 @@ import subprocess
 
 from storage import atomic_write
 
-VERSION = '9.0.0'
+VERSION = '9.0.1'
 SCHEMA = 4
 VISION = 'Vision.md'
 INBOX = 'Retours-PO.md'
@@ -41,6 +41,14 @@ RUN_STATES = ('idle', 'running', 'paused', 'stopped', 'done')
 CHECK_KINDS = ('lint', 'types', 'build', 'unit', 'integration', 'e2e', 'journey', 'mutation', 'property',
                'security', 'a11y', 'sensors', 'method', 'other')
 
+# What the tools of METHOD V6 to V8 had and this one does not: whole commands, then forms and options of commands that stayed.
+GONE_COMMANDS = ('backlog', 'close', 'context', 'crew', 'fingerprint', 'health', 'loop', 'metrics', 'new', 'read', 'rebind',
+                 'reindex', 'replace', 'review', 'route', 'search', 'state', 'tester', 'upgrade')
+GONE_FORMS = {'po': ('add', 'ask', 'decide', 'decisions', 'done', 'escalate', 'list', 'mandate'), 'models': ('reviewed',)}
+GONE_OPTIONS = {'validate': ('--project-ready',), 'brief': ('--max-chars',), 'proof': ('--item',), 'vision': ('--po-said',),
+                'models': ('--alias',)}
+METHOD_CALL = re.compile(r'method\.py\\?["\']?[ \t]+(?:--root[ \t]+\S+[ \t]+)?([a-z][a-z-]*)(?![\w-])([^`&|;\r\n]*)')
+
 
 class MethodError(ValueError):
     """A refusal the agent can act on: the message says what is missing and what to run."""
@@ -63,6 +71,22 @@ def need(value, message):
 def code_root(root):
     """The repository the method serves: the parent of .method, or the standalone kit itself."""
     return root.parent if root.name == '.method' else root
+
+
+def gone_calls(text):
+    """What a text still asks of method.py that only an older method had, such as `reindex`, `po ask` or
+    `validate --project-ready`. Read from the text: a sign that a file was written for the tools of V6 to V8."""
+    found = []
+    for match in METHOD_CALL.finditer(text or ''):
+        command, words = match.group(1), match.group(2).split()
+        if command in GONE_COMMANDS:
+            found.append(command)
+        elif words and words[0] in GONE_FORMS.get(command, ()):
+            found.append(f'{command} {words[0]}')
+        else:
+            options = [option.group(0) for option in (re.match(r'--[a-z][a-z-]*', word) for word in words) if option]
+            found += [f'{command} {option}' for option in options if option in GONE_OPTIONS.get(command, ())]
+    return found
 
 
 # ---------- state files ----------

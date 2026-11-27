@@ -29,6 +29,16 @@ Validated by the PO on 26 November 2026.
 12. **A budget replaces the cycle cap.** The PO gives a number of deliveries, a date, or both.
 13. **Lessons become checks.** After each delivery the tool lists the defects caught late and asks for a check for each, rather than a written rule.
 
+## Decisions of 9.0.1
+
+On 27 November 2026 the migration was run on 13 real projects in V7.1.1 and V8.0.0. Every old state was kept byte for byte, but five things had to be put right by hand in each project. 9.0.1 puts them in the tool. The PO decided points 3 and 4 that day. No schema change.
+
+1. **What Git ignored stays ignored.** The old `.gitignore` moves to the archive with the files it covered and keeps applying there. `evidence/` stays in place, so the project's lines that cover it are written again in the new `.gitignore`. A path that a rule written elsewhere named, such as `.method/tmp/` in the repository's own `.gitignore`, gets a line of its own once it is in the archive. Without this, 794 MB of ignored evidence would have been staged in one project.
+2. **`STATUS.html` and the archive.** The kit ignores `/STATUS.html`, the page at the root of `.method`, and no longer every file of that name: the archived copy of the old page stays in Git like the rest. The migration stages nothing. It prints the Git commands to run, with `git rm --cached` for a page Git still tracks, and names any file of the old state that a rule of the repository now hides.
+3. **`gates.json`: one call is renamed, the others are reported.** `validate --project-ready` becomes `validate`, its exact equivalent; nothing else of the file changes. `validate` and `next` report, at any time, a check that calls a command or an option only an older method had: such a check can only fail.
+4. **The open HTML records get one ticket.** The migration reads the backlog item by item, not the records. What the records still held open is named in the plan and listed in one task ticket: work records not finished, findings not closed, constraints and decisions in force. Turning each into a ticket, with its real risk, is the orchestrator's call: an automatic conversion would put back on the frontier work the PO had paused. A lot the backlog names travels with its item and is not listed.
+5. **What lives outside `.method` is searched, never changed.** The plan names the tracked or new files that still call a command of the old tool, or its start page: CI workflows, scripts and their tests, agent definitions, documents. The tools' entry files are named apart, and `next` now flags in them every command V9 no longer has, not four of them.
+
 ## What is gone
 
 | V8 | V9 |
@@ -40,6 +50,9 @@ Validated by the PO on 26 November 2026.
 | `route`, `crew accept`, `tester require / check / model-set` | `means set`, `models set`; no gating by tier |
 | `new audit`, `new betatest` and their HTML records | A report file under `evidence/reports/` and `verdict add` |
 | `search`, `reindex`, `health`, `fingerprint`, `replace`, `metrics` | `ticket list --grep`, `validate` |
+| `validate --project-ready` | `validate` |
+| `context`, `read`, `state` | `next`, `ticket show`, `map` |
+| `upgrade` | `migrate`, run from the new kit |
 | 37 pages of guides | `START.md`, five role cards, fourteen skills, `reference.md`, the PO's guide |
 
 Unchanged: `Vision.md` and its commands, the autonomy levels and reserved actions, `gate run`, `proof run`, the signs on weakened tests, `deploy check / record`, `harness entry`, `Retours-PO.md`, the cross-tool checkpoint.
@@ -62,9 +75,23 @@ It reads METHOD V7 (schema 2) and V8 (schema 3).
 | Product questions, open or escalated | `decide` tickets, for the orchestrator or for the PO |
 | Product decisions taken | Resolved `decide` tickets with their class and basis |
 | Integrated cycles | Past deliveries, with what each observed of the promises |
-| `Vision.md`, `Retours-PO.md`, `gates.json`, `evidence/`, autonomy, accepted vision, deployments | Kept as they are |
+| Work records not finished, findings not closed, constraints and decisions in force | Listed in one task ticket; the records themselves stay in the archive |
+| `Vision.md`, `Retours-PO.md`, `evidence/`, autonomy, accepted vision, deployments | Kept as they are |
+| `gates.json` | Kept, except `validate --project-ready`, renamed `validate` |
 | Everything else: records, guides, tools, closed items, reports | Moved whole to `.method/archive/v<old>-<date>/`, byte for byte |
+| What Git ignored under `.method` | Still ignored: the lines needed are added to `.method/.gitignore` |
 
-It refuses a project whose cycle is under verification: finish or carry the cycle with the old tools first. It commits nothing. After it, run `next`: it lists the PO cards to rewrite. Set the real risk on tickets that are low or high risk, and check `--serves` on the tickets you plan to take.
+It refuses a project whose cycle is under verification: finish or carry the cycle with the old tools first. It commits nothing and stages nothing. In a Git repository, the plan also names the files outside `.method` that still call the old tool; it never changes them.
 
 Not carried: model acceptances recorded by the PO for a role, the cycle mandate, the clean-cycle counters. They have no counterpart in V9 and stay readable in the archive.
+
+### After the migration
+
+The migration changes `.method`, and writes its pointer in the entry files that already named `.method`. Everything else belongs to the project and is left as it is. What to adapt:
+
+1. **Commit on a branch**, with the Git commands the migration printed.
+2. **Entry files** (`AGENTS.md`, `CLAUDE.md`…): remove the lines that still send agents to `START.html` or to commands of the old tool. `next` lists them until they are gone. A project that had no entry file gets one with `harness entry NAME --write`.
+3. **`gates.json`**: fix or remove each check that `validate` reports.
+4. **What the plan named outside `.method`**: CI workflows, local CI scripts and the tests that assert on them, wrapper scripts, agent definitions, documents. The table of what is gone maps old commands to new ones. Paths to old records, guides and sources now start with `.method/archive/v<old>-<date>/`.
+5. **The map**: run `next`. Rewrite the PO cards with a place and steps, set the real risk on tickets that are low or high risk, check `--serves` on the tickets you plan to take, and work through the ticket that lists what the old records still held open.
+6. **Other checkouts**: a linked worktree or a clone keeps the old `.method` of its branch until that branch receives the migration commit.

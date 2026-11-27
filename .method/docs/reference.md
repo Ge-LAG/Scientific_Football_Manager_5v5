@@ -195,6 +195,7 @@ validate
 - `checkpoint` writes where things stand, the next action and how to resume. With a journal configured it also writes the cross-tool record, so another tool can pick the work up.
 - `next` shows the fifteen most pressing tickets of the frontier: severe defects first, then what the PO asked for.
 - `STATUS.html` is rewritten by every command that moves state. It is not tracked by Git: `status` rebuilds it anywhere.
+- `validate` checks that the state files agree with each other. It also reports a check of `gates.json` that calls a command only an older method had; `next` does too.
 
 ## Setup and registries
 
@@ -205,4 +206,4 @@ models list | models set NAME --tier S|A|B|C --source URL [--family F] [--note "
 migrate PROJECT_DIR [--apply]          # run from the new kit, on a project in V7 or V8
 ```
 
-`harness entry` writes into the tool's entry file a pointer to the method, never a copy. `migrate` prints its plan first and changes nothing without `--apply`; the old state is kept whole under `.method/archive/`.
+`harness entry` writes into the tool's entry file a pointer to the method, never a copy. `migrate` prints its plan first and changes nothing without `--apply`; the old state is kept whole under `.method/archive/`. It stages and commits nothing: it prints the Git commands to run, and names the files outside `.method` that still call the old tool (`docs/migration.md`, After the migration).

@@ -94,6 +94,20 @@ def checked_gates(root):
     return gates
 
 
+def gone_calls(gates):
+    """Steps of a gates.json that call this tool with a command or an option only an older method had: such a step can only fail."""
+    if not isinstance(gates, dict):
+        return []
+    steps = [*(gates.get('setup') or []), *(gates.get('checks') or [])]
+    return [(str(step.get('name') or '?'), call) for step in steps if isinstance(step, dict)
+            for call in b.gone_calls(str(step.get('command') or ''))]
+
+
+def gone_calls_text(calls):
+    return ('gates.json: ' + '; '.join(f'{name} calls method.py {call}' for name, call in calls)
+            + '. METHOD V9 no longer has that, so the gate can only fail: fix or remove each call (docs/migration.md, What is gone).')
+
+
 def gates_digest(gates):
     return hashlib.sha256(json.dumps(gates, sort_keys=True).encode()).hexdigest()
 

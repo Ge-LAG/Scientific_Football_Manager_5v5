@@ -254,6 +254,52 @@ class Validate(ProjectCase):
         self.assertIn('T-404', out)
         self.assertTrue(ident)
 
+    def test_a_check_that_calls_a_command_of_an_older_method_is_reported(self):
+        # Such a check can only fail: validate and next say so before a gate is run for nothing.
+        p = self.new()
+        p.setup()
+        p.set_gates(('python .method/tools/method.py validate', 'python .method/tools/method.py reindex --full'))
+        code, out, _ = p.run('validate')
+        self.assertEqual(code, 1, out)
+        self.assertIn('check2 calls method.py reindex', out)
+        self.assertNotIn('check1 calls', out)
+        attention = json.loads(p.ok('next', '--json'))['attention']
+        self.assertTrue(any('check2 calls method.py reindex' in a for a in attention), attention)
+        p.set_gates(('python .method/tools/method.py validate',))
+        self.assertEqual(p.run('validate')[0], 0)
+
+
+class OlderMethod(ProjectCase):
+    """What still asks an older method for something: read from text, by the tool that replaced it."""
+
+    def test_gone_calls_reads_commands_forms_and_options(self):
+        import base
+        cases = {'python .method/tools/method.py reindex --full': ['reindex'],
+                 'python ".method/tools/method.py" po ask "Trier par date ?"': ['po ask'],
+                 'python .method/tools/method.py validate --project-ready && echo ok': ['validate --project-ready'],
+                 'Run method.py --root .method health.': ['health'],
+                 'method.py next; method.py loop start --cycles 3': ['loop'],
+                 'python .method/tools/method.py validate': [],
+                 'python .method/tools/method.py po answer T-1 --quote "Oui"': [],
+                 'python .method/tools/method.py deploy record --target preprod --po-said "Vas-y"': [],
+                 'The tool is `.method/tools/method.py` and nothing else.': []}
+        for text, expected in cases.items():
+            with self.subTest(text=text):
+                self.assertEqual(base.gone_calls(text), expected)
+
+    def test_entry_file_lines_that_call_an_older_method_are_flagged(self):
+        p = self.new()
+        p.setup()
+        p.write('AGENTS.md', '# Projet\n\nRun `python .method/tools/method.py health` first.\nThen `python .method/tools/method.py next`.\n'
+                             'The start page is `.method/START.html`.\n')
+        p.ok('harness', 'entry', 'Codex', '--write')
+        attention = ' '.join(json.loads(p.ok('next', '--json'))['attention'])
+        self.assertIn('AGENTS.md, line 3', attention)
+        self.assertIn('AGENTS.md, line 5', attention)
+        self.assertNotIn('AGENTS.md, line 4', attention)
+        # The method's own pointer is never one of them.
+        self.assertEqual(attention.count('AGENTS.md, line'), 2)
+
 
 class HarnessEntry(ProjectCase):
     def setUp(self):

@@ -61,20 +61,25 @@ def setup_missing(root, p):
     return missing
 
 
-OLD_POINTER = re.compile(r'START\.html|method\.py\s+(?:context|loop|backlog|search)\b')
+OLD_START = re.compile(r'START\.html')
 
 
-def stale_entry_lines(root):
-    """Lines of the tools' entry files that still send agents to an older method: its start page or its commands."""
-    repo = b.code_root(root)
-    found, seen = [], set()
-    for harness in b.load_harnesses(root)['harnesses']:
-        name = harness['entry_file']
-        if name in seen or not (repo / name).is_file():
+def entry_files(root):
+    return list(dict.fromkeys(harness['entry_file'] for harness in b.load_harnesses(root)['harnesses']))
+
+
+def stale_entry_lines(root, repo=None, own_block=True):
+    """Lines of the tools' entry files that still send agents to an older method: its start page or its commands.
+    With own_block=False the method's own pointer block is skipped: a migration rewrites it."""
+    repo = repo or b.code_root(root)
+    found = []
+    for name in entry_files(root):
+        if not (repo / name).is_file():
             continue
-        seen.add(name)
+        inside = False
         for number, line in enumerate((repo / name).read_text(encoding='utf-8-sig', errors='replace').splitlines(), 1):
-            if OLD_POINTER.search(line):
+            inside = (inside or MARK_START in line) and MARK_END not in line
+            if (own_block or not (inside or MARK_END in line)) and (OLD_START.search(line) or b.gone_calls(line)):
                 found.append(f'{name}, line {number}')
     return found
 
@@ -107,6 +112,9 @@ def next_info(root, p):
     if stale_pointers:
         attention.append('Entry files still send agents to an older method (its start page or its commands): remove those lines, '
                          'then harness entry NAME --write. ' + '; '.join(stale_pointers[:6]) + '.')
+    broken_checks = gate.gone_calls(b.load_gates(root))
+    if broken_checks:
+        attention.append(gate.gone_calls_text(broken_checks[:6]))
     missing = setup_missing(root, p)
     if run['state'] == 'idle':
         info['do'] = ('Set the project up: ' + '; '.join(missing) + '.') if missing else 'Everything is set: run start, with the budget the PO gave.'
@@ -339,6 +347,9 @@ def validate(root, p):
             gate.checked_gates(root)
         except b.MethodError as exc:
             problems.append(str(exc))
+    broken_checks = gate.gone_calls(b.load_gates(root))
+    if broken_checks:
+        problems.append(gate.gone_calls_text(broken_checks))
     if p['vision'].get('foundations_sha256'):
         issue = vi.problem(root, p)
         if issue:

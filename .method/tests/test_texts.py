@@ -162,6 +162,22 @@ class WrittenCommands(unittest.TestCase):
                 with self.subTest(file=path.name, option=span):
                     self.assertIn(span, every)
 
+    def test_what_is_listed_as_gone_is_not_in_the_tool(self):
+        # base.GONE_* is what validate, next and migrate report as a call of an older method: it must never name what V9 has.
+        known = subcommands()
+        for command in base.GONE_COMMANDS:
+            self.assertNotIn(command, known)
+        for command, forms in base.GONE_FORMS.items():
+            self.assertIn(command, known)
+            for form in forms:
+                self.assertNotIn(form, known[command][1] or {}, f'{command} {form}')
+        for command, options in base.GONE_OPTIONS.items():
+            self.assertIn(command, known)
+            parser, actions, _ = known[command]
+            every = options_of(parser).union(*(options_of(child) for child in (actions or {}).values()))
+            for option in options:
+                self.assertNotIn(option, every, f'{command} {option}')
+
     def test_reference_commands_are_known(self):
         known = subcommands()
         text = (KIT / 'docs' / 'reference.md').read_text(encoding='utf-8')
