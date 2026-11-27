@@ -3,7 +3,7 @@
   "checked_on": "2026-11-11",
   "review_every_days": 60,
   "caution": "Read from vendor documentation on the date above, not from runs. Flags and defaults change often: check the tool's own help before an unattended run, and correct this file when the tool disagrees.",
-  "pointer": "## Development method\n\nThis project follows `.method/START.html` (METHOD V8). Run `python .method/tools/method.py next`, act on it, and keep the loop moving until it stops by itself. Pass `--model` with the model you run on at every step. Talk to the PO in French. Do not copy the method into this file.",
+  "pointer": "## Development method\n\nThis project follows `.method/START.md` (METHOD V9). Run `python .method/tools/method.py next` and act on it. Talk to the PO in French. Do not copy the method into this file.",
   "harnesses": [
     {
       "name": "Claude Code",

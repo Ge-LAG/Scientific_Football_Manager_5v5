@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "next": 2,
+  "tickets": [
+    {
+      "id": "T-001",
+      "for": "po",
+      "status": "open",
+      "detail": "Human check carried from UAT-001: see archive for the sheet.",
+      "criteria": [],
+      "serves": [],
+      "blocked_by": [],
+      "origin": null,
+      "created": "2026-11-27",
+      "closed": null,
+      "claimed_by": null,
+      "title": "Recette PO — Lab League v3",
+      "type": "task",
+      "legacy": "UAT-001",
+      "needs_card": true,
+      "card": {
+        "why": "Vérification que seul un humain peut faire. Facultative.",
+        "if_nothing": "Rien n’est bloqué : la vérification reste notée comme non faite."
+      }
+    }
+  ],
+  "fog": [],
+  "out_of_scope": []
+}

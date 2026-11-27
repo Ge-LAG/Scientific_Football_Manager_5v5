@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "checked_on": "2026-11-11",
+  "review_every_days": 60,
+  "caution": "Read from vendor documentation on the date above, not from runs. Flags and defaults change often: check the tool's own help before an unattended run, and correct this file when the tool disagrees.",
+  "pointer": "## Development method\n\nThis project follows `.method/START.html` (METHOD V8). Run `python .method/tools/method.py next`, act on it, and keep the loop moving until it stops by itself. Pass `--model` with the model you run on at every step. Talk to the PO in French. Do not copy the method into this file.",
+  "harnesses": [
+    {
+      "name": "Claude Code",
+      "aliases": ["claude", "claude-code", "Claude Code desktop", "Claude Code CLI"],
+      "entry_file": "CLAUDE.md",
+      "reads_agents_md": "Only when no CLAUDE.md exists at or above the folder; keep the pointer in CLAUDE.md.",
+      "models": "Claude only: Fable 5.x, Opus, Sonnet, Haiku 5.5. A model per sub-agent.",
+      "subagents": "Context-isolated, own model, optional worktree each. Good for one orchestrator driving implementers, an auditor and explorers.",
+      "unattended": "claude -p denies whatever would need approval: grant an explicit allowlist of tools and commands, or the classifier-based auto mode, before leaving it. Scheduled tasks and /loop keep a loop alive.",
+      "gates": "Rich hooks: a pre-tool hook can deny, a stop hook can send the agent back to next.",
+      "means": ["web-ui", "desktop-ui", "cli", "api"],
+      "means_note": "Browser pane and Chrome extension for web; computer use for desktop, in interactive sessions only and not through an API key or a third-party model endpoint.",
+      "fit": "Every role. The reference harness for PO agent, auditor and beta judge.",
+      "cautions": [
+        "A denial in -p is silent: read the result before concluding a step ran.",
+        "Changing model or effort in mid-session rebuilds the prompt cache: change between lots, not inside one.",
+        "With a non-Claude endpoint (DeepSeek, GLM), browser and computer use are unavailable: declare only the means you tried."
+      ],
+      "sources": ["https://code.claude.com/docs/en/headless", "https://code.claude.com/docs/en/sub-agents", "https://code.claude.com/docs/en/hooks"]
+    },
+    {
+      "name": "Codex",
+      "aliases": ["codex-cli", "Codex CLI", "Codex app", "Codex cloud", "OpenAI Codex"],
+      "entry_file": "AGENTS.md",
+      "reads_agents_md": "Yes, chained from the root to the folder, with a combined cap of about 32 KiB: later files are dropped silently.",
+      "models": "GPT-6 family, or a provider compatible with the Responses API. A model and an effort per sub-agent.",
+      "subagents": "Isolated threads with their own model; advised for reading-heavy work, since parallel writers conflict.",
+      "unattended": "codex exec starts read-only: grant write access to the workspace for a build step. Approvals can be routed to an automatic reviewer. Scheduling lives in the desktop app or the cloud, not in the CLI.",
+      "gates": "Hooks can deny a tool call and force continuation at stop; the vendor calls them a guardrail, not a boundary.",
+      "means": ["web-ui", "desktop-ui", "cli", "api"],
+      "means_note": "In-app browser and computer use in the desktop app. Not verified for the CLI, exec or cloud: try before declaring.",
+      "fit": "Implementer and auditor; a good second family to audit Claude-built code. Beta judge from the desktop app.",
+      "cautions": [
+        "The workspace sandbox keeps .git read-only: commits and merges may fail inside it. Check with a test commit before an unattended integrate step.",
+        "Network is off by default in the sandbox: declare the installs the gate needs, or run the gate outside it."
+      ],
+      "sources": ["https://learn.chatgpt.com/docs/non-interactive-mode", "https://learn.chatgpt.com/docs/agent-approvals-security", "https://learn.chatgpt.com/docs/hooks"]
+    },
+    {
+      "name": "ZCode",
+      "aliases": ["Zcode", "Z Code", "Z.ai ZCode"],
+      "entry_file": "AGENTS.md",
+      "reads_agents_md": "Yes, and passed to sub-agents.",
+      "models": "GLM-5.3 and its smaller siblings; other providers through compatible endpoints.",
+      "subagents": "User-level definitions, isolated, own model, parallel; no nesting.",
+      "unattended": "Goal mode loops until a check passes, under a usage cap. A permission prompt waits forever: set the permission mode before leaving it. Headless CLI flags are not documented.",
+      "gates": "Hooks at user level only; a project hook file is ignored. A stop hook reruns at most three times.",
+      "means": ["web-ui", "cli", "api"],
+      "means_note": "Built-in local browser with clicks, typing and screenshots. No file upload, no console access documented.",
+      "fit": "Implementer on low and normal risk, explorer. As orchestrator or beta judge on the working branch only, since its models are tier B.",
+      "cautions": [
+        "Context compacts early and this is not adjustable: keep lots small and rely on files, not on the conversation.",
+        "No sandbox documented: use a dedicated working branch and worktree."
+      ],
+      "sources": ["https://zcode.z.ai/cn/docs/welcome", "https://zcode.z.ai/cn/docs/hooks", "https://zcode.z.ai/cn/docs/goal"]
+    },
+    {
+      "name": "DeepSeek Harness",
+      "aliases": ["DSH", "dsh", "DeepSeek"],
+      "entry_file": "AGENTS.md",
+      "reads_agents_md": "Not verified for the harness itself. Through Claude Code with a DeepSeek endpoint, the Claude Code rules apply.",
+      "models": "DeepSeek V4.1 Flash and V4 Pro, one million tokens of context.",
+      "subagents": "As the host harness. Through Claude Code, sub-agents and worktrees work as usual.",
+      "unattended": "As the host harness. The official harness is a developer preview: prefer a host whose behavior is documented for long runs.",
+      "gates": "As the host harness.",
+      "means": ["cli", "api"],
+      "means_note": "V4 Pro replaces images with a placeholder, so it cannot judge a screen. Browser tools of the host need a vendor login that a DeepSeek endpoint does not give.",
+      "fit": "Implementer for volume on low and normal risk, test author, explorer on command-line and API products. Not the beta judge of a visual interface.",
+      "cautions": [
+        "Cache markers are ignored: do not count on prompt caching for cost.",
+        "Follows long instruction sets less well than the top models: give it a brief, never the whole method.",
+        "Forced tool choice fails in thinking mode."
+      ],
+      "sources": ["https://api-docs.deepseek.com/guides/coding_agents", "https://api-docs.deepseek.com/guides/anthropic_api"]
+    },
+    {
+      "name": "Mistral Vibe",
+      "aliases": ["Vibe", "Vibe CLI", "Mistral Vibe CLI", "mistral-vibe"],
+      "entry_file": "AGENTS.md",
+      "reads_agents_md": "Yes, in trusted folders only: trust the project folder first.",
+      "models": "Mistral models by default, other providers and local models by configuration. A model per sub-agent.",
+      "subagents": "Up to 32, text-only results, without MCP or plugin tools.",
+      "unattended": "--prompt denies what would need approval unless approvals are automatic. Prefer the classifier-based approval mode to the mode that approves everything. A price cap and a turn cap exist.",
+      "gates": "Three hook events, before a tool, after a tool and after the agent; they fail open unless set strict.",
+      "means": ["cli", "api"],
+      "means_note": "No browser built in. A browser through an MCP server is possible and unverified: try it before declaring web-ui.",
+      "fit": "Implementer on low risk and well-specified normal lots, explorer. Its default models are tier C: every lot needs a brief and an audit by a stronger model.",
+      "cautions": [
+        "No sandbox: dedicated branch and worktree.",
+        "Sub-agents cannot use MCP tools: a sub-agent cannot drive a browser."
+      ],
+      "sources": ["https://docs.mistral.ai/vibe/code/cli/configuration", "https://docs.mistral.ai/vibe/code/cli/hooks"]
+    },
+    {
+      "name": "OpenCode",
+      "aliases": ["opencode", "Open Code", "OpenCode desktop", "Open Code desktop"],
+      "entry_file": "AGENTS.md",
+      "reads_agents_md": "Yes; falls back to CLAUDE.md.",
+      "models": "Any provider, a model per agent: the easiest place to run one role per model family.",
+      "subagents": "Child sessions with a fresh context, their own model, permissions and step cap.",
+      "unattended": "opencode run rejects permission requests unless automatic approval is on, which then approves everything not denied: write deny rules first. No scheduler.",
+      "gates": "Hooks are plugin code, and the plugin interface changed between major versions: do not rely on a hook as the gate.",
+      "means": ["cli", "api"],
+      "means_note": "No browser built in is documented. Use a browser MCP server and try it before declaring web-ui.",
+      "fit": "Implementer and auditor with any model; convenient for a cross-family audit. Beta judge only once a browser means is proven.",
+      "cautions": [
+        "Permissive defaults and no sandbox: the shell has the user's authority. Set permissions per agent.",
+        "Configuration written for version 1 may not load in version 2."
+      ],
+      "sources": ["https://opencode.ai/docs/agents", "https://opencode.ai/docs/permissions", "https://opencode.ai/docs/rules"]
+    },
+    {
+      "name": "Cursor",
+      "aliases": ["cursor-agent", "Cursor CLI", "Cursor cloud agents"],
+      "entry_file": ".cursor/rules/method.mdc",
+      "entry_header": "---\ndescription: Development method entry point\nalwaysApply: true\n---\n",
+      "reads_agents_md": "Yes, including nested files, next to its own rules.",
+      "models": "Several vendors and its own; automatic routing unless a model is pinned. Pin the model: routing needs to know which one held the role.",
+      "subagents": "Isolated, own model, background, optional worktree; cloud sub-agents on their own machine.",
+      "unattended": "agent -p writes in the workspace and rejects the rest unless forced. Cloud agents work on their own branch and open a pull request; automations start them on a schedule or an event.",
+      "gates": "About twenty hook events; they fail open unless set to fail closed. A stop hook can send a follow-up a limited number of times.",
+      "means": ["web-ui", "desktop-ui", "cli", "api"],
+      "means_note": "Browser in the editor with console and network; computer use with video in cloud agents. Not verified for the CLI.",
+      "fit": "Implementer in parallel worktrees; beta judge from the editor or the cloud when the model is pinned and rated.",
+      "cautions": [
+        "With automatic model routing, the model is unknown: pin one, or the step is refused as unlisted.",
+        "Worktree cleanup may delete worktrees created outside Cursor: let one tool own the worktrees of a cycle.",
+        "A cloud agent has its own clone: method state changes reach the project only through its branch."
+      ],
+      "sources": ["https://cursor.com/docs/cli/headless", "https://cursor.com/docs/agent/hooks", "https://cursor.com/docs/cloud-agent"]
+    },
+    {
+      "name": "Devin",
+      "aliases": ["Devin CLI", "Devin cloud", "Devin Desktop"],
+      "entry_file": "AGENTS.md",
+      "reads_agents_md": "Yes, the first 16 KiB only: keep the pointer at the top.",
+      "models": "Several vendors and its own; a lead model with a cheaper sidekick is built in. Record the lead as the model of the role.",
+      "subagents": "Sub-agents in the CLI; in the cloud, managed sessions each on an isolated machine with a usage limit.",
+      "unattended": "devin -p with a permission mode; the fully autonomous mode requires its sandbox. Scheduled sessions and an API exist.",
+      "gates": "Hooks before and after tools and at stop, also in the cloud through plugins.",
+      "means": ["web-ui", "desktop-ui", "cli", "api"],
+      "means_note": "Browser and desktop inside the cloud machine, with recordings. The product must be able to start in that machine. Not verified for the local CLI.",
+      "fit": "A whole lot delegated end to end in the cloud; beta test of a web product in its machine. Product decisions stay with a PO agent that reads the project state.",
+      "cautions": [
+        "The OS sandbox is not supported on Windows.",
+        "A cloud session cannot reach a product that only runs on the PO's machine: declare the missing means."
+      ],
+      "sources": ["https://docs.devin.ai/cli/reference/commands", "https://docs.devin.ai/cli/sandbox", "https://docs.devin.ai/onboard-devin/agents-md"]
+    }
+  ]
+}

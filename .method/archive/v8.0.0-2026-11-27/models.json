@@ -1,0 +1,225 @@
+{
+  "schema_version": 2,
+  "reviewed_on": "2026-11-11",
+  "review_every_days": 30,
+  "caution": "Tiers are a dated judgment for autonomous software work, from the Artificial Analysis indexes, vendor figures and what projects observe. No public benchmark measures product decisions or beta testing. Effort settings move a model by about one tier: a tier assumes high effort. What the project observes counts more than this table.",
+  "required_means": [],
+  "models": [
+    {
+      "name": "Claude Fable 5.2",
+      "tier": "S",
+      "family": "Anthropic",
+      "aliases": [
+        "claude-fable-5-2",
+        "Claude Mythos 5.2",
+        "Fable 5.2"
+      ],
+      "price": "8 / 40 USD per M tokens, 2026-11",
+      "checked_on": "2026-11-11",
+      "source": "https://artificialanalysis.ai/leaderboards/models",
+      "note": "First on the Artificial Analysis Intelligence Index. Computer-use and coding figures are vendor-reported; not yet on the Coding Agent Index."
+    },
+    {
+      "name": "Claude Opus 5.5",
+      "tier": "S",
+      "family": "Anthropic",
+      "aliases": [
+        "claude-opus-5-5",
+        "Opus 5.5"
+      ],
+      "price": "4 / 20 USD per M tokens, 2026-11",
+      "checked_on": "2026-11-11",
+      "source": "https://benchlm.ai/md/benchmarks/aacodingagents.md",
+      "note": "First on the Coding Agent Index, in Claude Code, read through a third-party mirror on 2026-11-10."
+    },
+    {
+      "name": "Claude Sonnet 5.5",
+      "tier": "A",
+      "family": "Anthropic",
+      "aliases": [
+        "claude-sonnet-5-5",
+        "Sonnet 5.5"
+      ],
+      "price": "2 / 10 USD per M tokens, 2026-11",
+      "checked_on": "2026-11-11",
+      "source": "https://benchlm.ai/md/benchmarks/aacodingagents.md",
+      "note": "Close to the top of the Coding Agent Index at high effort; clearly weaker at low effort. Raised from B on 2026-11-11."
+    },
+    {
+      "name": "GPT-6 Astra",
+      "tier": "A",
+      "family": "OpenAI",
+      "aliases": [
+        "gpt-6-astra"
+      ],
+      "price": "10 / 50 USD per M tokens, 2026-11",
+      "checked_on": "2026-11-11",
+      "source": "https://artificialanalysis.ai/leaderboards/models",
+      "note": "OpenAI flagship. Astra and Sol are two models, not two names for one. Poor value next to Sol on per-task cost."
+    },
+    {
+      "name": "GPT-6.1 Sol",
+      "tier": "A",
+      "family": "OpenAI",
+      "aliases": [
+        "gpt-6.1-sol",
+        "GPT-6 Sol"
+      ],
+      "price": "2 / 10 USD per M tokens, 2026-11",
+      "checked_on": "2026-11-11",
+      "source": "https://artificialanalysis.ai/leaderboards/models",
+      "note": "About the same index as Astra for a fifth of the per-task cost."
+    },
+    {
+      "name": "Gemini 4 Carbon",
+      "tier": "A",
+      "family": "Google",
+      "aliases": [
+        "gemini-4-carbon"
+      ],
+      "price": "2 / 10 USD per M tokens, announced to double on 2026-12-01",
+      "checked_on": "2026-11-11",
+      "source": "https://artificialanalysis.ai/leaderboards/models",
+      "note": "High on both indexes; API availability reported as unclear. Check before relying on it."
+    },
+    {
+      "name": "GPT-6.1 Terra",
+      "tier": "B",
+      "family": "OpenAI",
+      "aliases": [
+        "gpt-6.1-terra"
+      ],
+      "price": "1 / 5 USD per M tokens, 2026-11",
+      "checked_on": "2026-11-11",
+      "source": "https://benchlm.ai/md/benchmarks/aacodingagents.md",
+      "note": "Mid tier; fast at computer use per the vendor."
+    },
+    {
+      "name": "GLM-5.3",
+      "tier": "B",
+      "family": "Z.ai",
+      "aliases": [
+        "glm-5.3",
+        "GLM 5.3"
+      ],
+      "price": "1.40 / 4.40 USD per M tokens, 2026-11",
+      "checked_on": "2026-11-11",
+      "source": "https://benchlm.ai/md/benchmarks/aacodingagents.md",
+      "note": "About 49 on the Coding Agent Index in OpenCode, but low on the general index. The V7 pilot ran on it: its beta test found real defects, which does not rate its judgment."
+    },
+    {
+      "name": "DeepSeek V4.1 Flash",
+      "tier": "B",
+      "family": "DeepSeek",
+      "aliases": [
+        "deepseek-flash",
+        "DeepSeek V4.1-Flash",
+        "deepseek-v4.1-flash"
+      ],
+      "price": "0.30 / 1.20 USD per M tokens at peak, 2026-11",
+      "checked_on": "2026-11-11",
+      "source": "https://benchlm.ai/md/benchmarks/aacodingagents.md",
+      "note": "Best price for its coding score below tier A. Accepts images, unlike V4 Pro."
+    },
+    {
+      "name": "DeepSeek V4 Pro",
+      "tier": "B",
+      "family": "DeepSeek",
+      "aliases": [
+        "deepseek-v4-pro",
+        "deepseek-reasoner"
+      ],
+      "price": "1.32 / 3.96 USD per M tokens at peak, 2026-11",
+      "checked_on": "2026-11-11",
+      "source": "https://api-docs.deepseek.com/quick_start/pricing",
+      "note": "Replaces images with a placeholder: never the judge of a visual interface. Follows long instruction sets less well than the top models."
+    },
+    {
+      "name": "Kimi K3.1 Pro",
+      "tier": "B",
+      "family": "Moonshot",
+      "aliases": [
+        "kimi-k3.1-pro",
+        "Kimi K3.1"
+      ],
+      "price": "about 2 / 10 USD per M tokens, aggregator figure",
+      "checked_on": "2026-11-11",
+      "source": "https://artificialanalysis.ai/leaderboards/models",
+      "note": "Mid tier on the general index; its predecessor scores lower on the Coding Agent Index."
+    },
+    {
+      "name": "Grok 4.7",
+      "tier": "B",
+      "family": "xAI",
+      "aliases": [
+        "grok-4.7"
+      ],
+      "price": "about 2 / 6 USD per M tokens, aggregator figure",
+      "checked_on": "2026-11-11",
+      "source": "https://benchlm.ai/md/benchmarks/aacodingagents.md",
+      "note": "Mid tier on the Coding Agent Index."
+    },
+    {
+      "name": "Claude Haiku 5.5",
+      "tier": "C",
+      "family": "Anthropic",
+      "aliases": [
+        "claude-haiku-5-5",
+        "Haiku 5.5"
+      ],
+      "price": "0.10 / 0.50 USD per M tokens; five times more above 100K-token prompts",
+      "checked_on": "2026-11-11",
+      "source": "https://benchlm.ai/md/benchmarks/aacodingagents.md",
+      "note": "Recommended by its vendor for sub-agent tasks. Keep its prompts short."
+    },
+    {
+      "name": "GPT-6 Luna",
+      "tier": "C",
+      "family": "OpenAI",
+      "aliases": [
+        "gpt-6-luna"
+      ],
+      "price": "0.10 / 0.50 USD per M tokens, 2026-11",
+      "checked_on": "2026-11-11",
+      "source": "https://benchlm.ai/md/benchmarks/aacodingagents.md",
+      "note": "Weak alone, effective as a sidekick under a strong lead."
+    },
+    {
+      "name": "Mistral Large 4",
+      "tier": "C",
+      "family": "Mistral",
+      "aliases": [
+        "mistral-large-4",
+        "Devstral",
+        "Devstral 2"
+      ],
+      "price": "about 1.36 / 4.18 USD per M tokens, aggregator figure",
+      "checked_on": "2026-11-11",
+      "source": "https://benchlm.ai/md/benchmarks/aacodingagents.md",
+      "note": "About 35 on the Coding Agent Index in Mistral Vibe. The model behind Vibe is described only as Devstral: check the session settings."
+    },
+    {
+      "name": "Gemini 3.8 Flash",
+      "tier": "C",
+      "family": "Google",
+      "aliases": [
+        "gemini-3.8-flash"
+      ],
+      "price": "0.75 / 3.75 USD per M tokens, 2026-11",
+      "checked_on": "2026-11-11",
+      "source": "https://benchlm.ai/md/benchmarks/aacodingagents.md",
+      "note": "Small and fast."
+    },
+    {
+      "name": "Claude Fable 5.1",
+      "tier": "A",
+      "aliases": [
+        "claude-fable-5-1"
+      ],
+      "checked_on": "2026-10-31",
+      "source": "https://www.anthropic.com/claude-opus-5-5",
+      "note": "Below Opus 5.5 on FrontierCode in vendor figures, a gap the vendor calls narrower in use. Its predecessor Fable 5 is the best general model listed on OSWorld-Verified."
+    }
+  ],
+  "acceptances": []
+}

@@ -6,3 +6,4 @@ __pycache__/
 .method-tmp-*
 evidence/gates/logs/
 evidence/proofs/logs/
+STATUS.html
