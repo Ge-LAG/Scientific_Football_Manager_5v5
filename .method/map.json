@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "next": 3,
+  "next": 4,
   "tickets": [
     {
       "id": "T-001",
@@ -42,6 +42,24 @@
       "claimed_by": null,
       "risk": "normal",
       "kind": "debt"
+    },
+    {
+      "id": "T-003",
+      "title": "Reprendre sur la carte ce que l’ancienne méthode tenait encore ouvert",
+      "type": "task",
+      "for": "agent",
+      "status": "open",
+      "detail": "The migration from METHOD 8.0.0 carried backlog items, product questions and what waited for the PO. It did not carry the HTML records of the earlier method: they are whole under .method/archive/v8.0.0-2026-11-27/, and the tool no longer reads them. What they still held open:\nWork records not finished (11, in .method/archive/v8.0.0-2026-11-27/work/): W-030 [active] Recette exploratoire joueur et backlog de corrections; W-040 [ready] Temps forts d'après-match (Arène); W-042 [ready] Carte de résumé de match partageable (image); W-043 [ready] Jeu hors ligne installable (PWA); W-046 [ready] Nouveaux scientifiques invités et domaines; W-047 [ready] Tournoi entre amis (Manager); W-048 [ready] Séries entre amis (au meilleur des 3 ou 5); W-051 [ready] Carrière du Labo : réglages de match, style adverse et sauvegarde compte; W-053 [ready] Arène : prolongation « But en or » ou tirs au but en cas d'égalité; W-054 [ready] Carrière du Labo : statistiques individuelles et distinctions de saison; W-063 [ready] Progression RPG horizontale : XP, niveaux et spécialisations des scientifiques.\nFindings not closed (1, in .method/archive/v8.0.0-2026-11-27/records/): TD-005 [blocked] Évaluer Higgsfield pour les assets et les commentaires du jeu.\nAlso there, built and never formally closed: 53 work record(s) and 10 finding(s) in status review. They need no ticket.\nFor each work record and finding listed: add a ticket (ticket add, with its real risk, the promises it serves, a severity for a defect), or note why not: done since, superseded, or already on the map (ticket list --grep). Read the resume point first: it says what the PO paused or postponed, and that still holds. Decide where the constraints and decisions that still bind must live now: Vision.md part B for product rules, the entry file for technical ones. Then ticket resolve.",
+      "criteria": [
+        "A1 Every work record and finding listed is a ticket, or has a stated reason not to be",
+        "A2 The constraints and decisions that still bind are where agents read them"
+      ],
+      "serves": [],
+      "blocked_by": [],
+      "origin": "migration V9",
+      "created": "2026-11-27",
+      "closed": null,
+      "claimed_by": null
     }
   ],
   "fog": [],

@@ -4,7 +4,7 @@
   "template": false,
   "name": "Pro Scientific Soccer (anciennement Lab League — Scientific Football Manager 5v5)",
   "po": "Guillaume",
-  "revision": 2,
+  "revision": 3,
   "updated_at": "2026-11-27",
   "autonomy": {
     "level": "branch",
