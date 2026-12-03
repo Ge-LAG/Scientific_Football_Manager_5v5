@@ -67,6 +67,89 @@
       "severe_found": 0,
       "skills_named": [],
       "skills_opened": []
+    },
+    {
+      "n": 2,
+      "date": "2026-12-03",
+      "at": "2026-12-03T11:16",
+      "commit": "c0b21bca718ef125aee4246b09da9170c988f4df",
+      "tip": "c0b21bca718ef125aee4246b09da9170c988f4df",
+      "merge_brought": 0,
+      "action": "push-branch",
+      "ref": "update-method-9.0.1",
+      "tickets": [
+        "T-004",
+        "T-005",
+        "T-006"
+      ],
+      "titles": [
+        "Créateur de personnage personnalisé (en plus des 16 consultants)",
+        "Améliorations gameplay et graphismes Arène : tutoriel de touches, HUD interactif et dribbles avancés",
+        "Préparation production et déploiement (sécurité, robustesse, vérification complète)"
+      ],
+      "risk": "high",
+      "by": "orchestrator",
+      "model": "Claude Sonnet 5.5",
+      "builders": [
+        {
+          "by": "builder-t004",
+          "model": "Claude Sonnet 5.5"
+        },
+        {
+          "by": "builder-t005",
+          "model": "Claude Sonnet 5.5"
+        },
+        {
+          "by": "builder-t006",
+          "model": "Claude Sonnet 5.5"
+        }
+      ],
+      "verdicts": [
+        {
+          "kind": "review",
+          "by": "reviewer-v4",
+          "model": "Claude Sonnet 5.5",
+          "tier": "A",
+          "result": "pass",
+          "report": "evidence/reports/review-T004-T006.md",
+          "missing_means": null,
+          "limits": null
+        },
+        {
+          "kind": "use",
+          "by": "tester-v4",
+          "model": "Claude Sonnet 5.5",
+          "tier": "A",
+          "result": "pass",
+          "report": "evidence/reports/use-T004-T006.md",
+          "missing_means": [],
+          "limits": null
+        }
+      ],
+      "gate": "evidence/gates/c0b21bca718e.json",
+      "integrity": {
+        "flags": 0,
+        "explained": null
+      },
+      "covers": {
+        "R3": "held",
+        "R4": "held",
+        "R5": "held",
+        "P2": "held",
+        "P3": "held",
+        "P6": "held"
+      },
+      "vision_sha256": "b3aa5b3b4cadf04809448251250a216d1b53273f3288e244b0700587f6eef690",
+      "unverified": null,
+      "note": "Livraison complète v4.0.0 sur update-method-9.0.1 : créateur de scientifiques personnalisés (T-004), dribbles avancés + HUD touches interactif + tutoriel + FX 3D & FOV dynamique (T-005), et préparation production complète (CSP WebSocket, ErrorBoundary, manifeste PWA, Docker Compose, T-006). 944/944 tests verts, revue indépendante (reviewer-v4) et test d'usage réel API + navigateur (tester-v4) validés.",
+      "tokens": null,
+      "late": {
+        "review": [],
+        "use": []
+      },
+      "severe_found": 0,
+      "skills_named": [],
+      "skills_opened": []
     }
   ],
   "briefs": []

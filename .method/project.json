@@ -4,7 +4,7 @@
   "template": false,
   "name": "Pro Scientific Soccer (anciennement Lab League — Scientific Football Manager 5v5)",
   "po": "Guillaume",
-  "revision": 26,
+  "revision": 37,
   "updated_at": "2026-12-03",
   "autonomy": {
     "level": "branch",
@@ -25,17 +25,17 @@
     "started_on": "2026-12-03",
     "deliveries": 4,
     "until": null,
-    "delivered": 1,
+    "delivered": 2,
     "reason": null,
     "resume_on": null,
     "po_said": "1. Branch / 2. Je valide la Vision"
   },
   "resume": {
-    "state": "Livraison 1 : CI, scripts locaux, tests plateforme et guide de production adaptés à METHOD 9.0.1 (porte verte : tous les tests, build et validate).",
-    "next": "Construire et livrer T-004 (Créateur de personnage personnalisé), T-005 (Gameplay/Graphismes/Dribbles/Tutoriel Arène) et T-006 (Préparation production).",
+    "state": "Livraison 2 : Livraison complète v4.0.0 sur update-method-9.0.1 : créateur de scientifiques personnalisés (T-004), dribbles avancés + HUD touches interactif + tutoriel + FX 3D & FOV dynamique (T-005), et préparation production complète (CSP WebSocket, ErrorBoundary, manifeste PWA, Docker Compose, T-006). 944/944 tests verts, revue indépendante (reviewer-v4) et test d'usage réel API + navigateur (tester-v4) validés.",
+    "next": "La branche update-method-9.0.1 est prête pour revue PO, fusion vers main ou déploiement (Docker Compose / VPS) sur validation explicite de Guillaume.",
     "how": "cd \"/home/antigravity/Ge-LAG/Scientific_Football_Manager_5v5\" ; python .method/tools/method.py next",
     "by": "orchestrator",
-    "at": "2026-12-03T10:38",
+    "at": "2026-12-03T11:16",
     "blocker": null
   },
   "checkpoint": {
