@@ -154,7 +154,7 @@ test("B1 (API) : profil complet au-delà de 16 Kio accepté ; différences fusio
     assert.equal(Object.keys(d.json.user.looks).length, 15, "les autres scientifiques sont conservés");
     assert.equal(Object.keys(d.json.user.loadouts).length, 16, "champ absent de la différence : inchangé");
     assert.equal((await s.call("PATCH", "/api/me", { token, body: { delta: true } })).status, 400, "différence vide");
-    assert.equal((await s.call("PATCH", "/api/me", { token, raw: JSON.stringify({ looks: prof.looks, pad: "x".repeat(70 * 1024) }) })).status, 413, "au-delà de 64 Kio");
+    assert.equal((await s.call("PATCH", "/api/me", { token, raw: JSON.stringify({ looks: prof.looks, pad: "x".repeat(85 * 1024) }) })).status, 413, "au-delà de 80 Kio");
   } finally { await s.stop(); }
 });
 
