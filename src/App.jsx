@@ -31,6 +31,7 @@ import { useSessionPhase } from "./ui/sessionState.js";
 import { JoinRoom } from "./ui/JoinRoom.jsx";
 import VersionBanner from "./net/VersionBanner.jsx"; // W-064 A2 : « Nouvelle version — recharger »
 import { versionLabel } from "./net/version.js";
+import { ErrorBoundary } from "./ui/ErrorBoundary.jsx";
 // Three.js chargé à la demande ; si les fichiers ont changé (nouvelle version déployée), on recharge la page une fois.
 const ArenaRoomPage = lazy(() => import("./pages/arena/ArenaRoomPage.jsx").catch(reloadOnChunkError));
 const LookEditor = lazy(() => import("./pages/LookEditor.jsx").catch(reloadOnChunkError));
@@ -122,7 +123,7 @@ function WithGame() {
   useReducedFxClass(settings);
   useTextScale(settings); // taille du texte 100 / 115 / 130 % (W-045)
   useUiSounds();          // sons d'interface par le moteur audio unique (A11)
-  return <GameProvider navigate={navigate}><Shell path={path} navigate={navigate} /></GameProvider>;
+  return <ErrorBoundary><GameProvider navigate={navigate}><Shell path={path} navigate={navigate} /></GameProvider></ErrorBoundary>;
 }
 
 export default function App() {
