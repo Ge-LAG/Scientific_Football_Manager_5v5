@@ -113,7 +113,7 @@ export const LEGAL_TEXTS = {
             rows: [
               ["`ll.token`", "jeton de connexion (avec un compte)"],
               ["`ll.lang`, `ll.settings`", "langue et réglages (son, graphismes, commandes, accessibilité)"],
-              ["`ll.club`, `ll.looks`, `ll.loadouts`, `ll.statAlloc`", "votre club, l'apparence, l'équipement et la répartition des points de vos scientifiques"],
+              ["`ll.club`, `ll.looks`, `ll.loadouts`, `ll.statAlloc`, `ll.customChars`", "votre club, l'apparence, l'équipement, la répartition des points et vos scientifiques personnalisés"],
               ["`ll.guestName`, `ll.guestId`", "nom et identifiant d'invité"],
               ["`ll.season`, `ll.challenges`, `ll.training`", "carrière Manager, défis du jour, progression de l'entraînement"],
               ["`ll.lastRoom`, `ll.reloaded`, `ll.setupSync` (sessionStorage)", "reprendre une partie en ligne après un rechargement de la page ; recharger une seule fois après une mise à jour du jeu ; garder la composition déjà envoyée au Labo Tactique"],
@@ -286,7 +286,7 @@ export const LEGAL_TEXTS = {
             rows: [
               ["`ll.token`", "sign-in token (with an account)"],
               ["`ll.lang`, `ll.settings`", "language and settings (sound, graphics, controls, accessibility)"],
-              ["`ll.club`, `ll.looks`, `ll.loadouts`, `ll.statAlloc`", "your club, and your scientists' looks, loadouts and stat points"],
+              ["`ll.club`, `ll.looks`, `ll.loadouts`, `ll.statAlloc`, `ll.customChars`", "your club, your scientists' looks, loadouts, stat points, and your custom scientists"],
               ["`ll.guestName`, `ll.guestId`", "guest name and ID"],
               ["`ll.season`, `ll.challenges`, `ll.training`", "Manager career, daily challenges, training progress"],
               ["`ll.lastRoom`, `ll.reloaded`, `ll.setupSync` (sessionStorage)", "resume an online match after reloading the page; reload only once after a game update; keep the line-up already sent in the Tactics Lab"],
