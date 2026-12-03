@@ -11,7 +11,7 @@ import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { brotliCompressSync, gzipSync } from "node:zlib";
 import {
   parseArgs, planSteps, runPipeline, summarizeTest, summarizeSmoke, findPython, npmCommand, portFree, freePort,
-  waitForHealth, validateMethod, runCommand, httpChecks, main, UsageError, StepError, SMOKE_PRESETS, STEPS, METHOD_SAME_CONTENT,
+  waitForHealth, validateMethod, runCommand, httpChecks, main, UsageError, StepError, SMOKE_PRESETS, STEPS,
 } from "../scripts/ci-local.mjs";
 import { createServer } from "../server/index.js";
 import { PROTOCOL_VERSION } from "../shared/protocol.js";
@@ -141,31 +141,16 @@ test("santé : attend le 200 { ok:true }, refuse un autre build, signale un serv
   await assert.rejects(waitForHealth(`http://127.0.0.1:${closed}`, { timeoutMs: 300, sleep }), e => e instanceof StepError && /santé du serveur indisponible/.test(e.message));
 });
 
-test("méthode : commande officielle ; index « stale » d'une copie fraîche → même validation à dates ignorées ; --strict-method", async () => {
+test("méthode : commande officielle METHOD V9 (validate, sans __pycache__)", async () => {
   const py = { cmd: "python3.11", args: [] };
   const fake = (...answers) => { const calls = []; return { calls, run: async (cmd, args) => { calls.push([cmd, ...args]); return answers.shift(); } }; };
-  const ok = { code: 0, lines: ["OK: 112 HTML records; links, dependencies, lifecycle structure and generated views verified."] };
-  const stale = { code: 1, lines: ["ERROR: Generated index/view stale; run reindex"] };
+  const ok = { code: 0, lines: ["State is sound."] };
   let f = fake(ok);
   assert.deepEqual(await validateMethod({ python: py, run: f.run, root: "/repo" }), { ok: true, summary: ok.lines[0] });
-  assert.deepEqual(f.calls, [["python3.11", "-B", path.join("/repo", ".method", "tools", "method.py"), "validate", "--project-ready"]], "-B : aucun __pycache__ écrit dans .method/tools");
-  f = fake(stale, ok);
-  const r = await validateMethod({ python: py, run: f.run, root: "/repo" });
-  assert.equal(r.ok, true); assert.match(r.summary, /seules les dates de fichiers diffèrent/); assert.match(r.note, /reindex/);
-  assert.deepEqual(f.calls[1], ["python3.11", "-B", "-c", METHOD_SAME_CONTENT, path.join("/repo", ".method")]);
-  f = fake(stale);
-  assert.equal((await validateMethod({ python: py, run: f.run, root: "/repo", strict: true })).ok, false);
-  assert.equal(f.calls.length, 1, "strict : pas de seconde validation");
-  f = fake({ code: 1, lines: ["ERROR: work/W-064.html: broken link x"] });
+  assert.deepEqual(f.calls, [["python3.11", "-B", path.join("/repo", ".method", "tools", "method.py"), "validate"]], "-B : aucun __pycache__ écrit dans .method/tools");
+  f = fake({ code: 1, lines: ["ERROR: map.json invalid"] });
   const broken = await validateMethod({ python: py, run: f.run, root: "/repo" });
-  assert.equal(broken.ok, false); assert.match(broken.summary, /broken link/); assert.equal(f.calls.length, 1, "vraie erreur : jamais contournée");
-  f = fake(stale, { code: 1, lines: ["ERROR: Generated index/view stale; run reindex"] });
-  const real = await validateMethod({ python: py, run: f.run, root: "/repo" });
-  assert.equal(real.ok, false); assert.match(real.summary, /index de la méthode périmé/);
-  // le programme de secours ne fait que remplacer les dates des sources inchangées, puis appelle la validation officielle
-  assert.match(METHOD_SAME_CONTENT, /s\.get\('sha256'\) == e\['sha256'\] and s\.get\('size'\) == e\['size'\]/);
-  assert.match(METHOD_SAME_CONTENT, /m\.main\(\['--root', str\(root\), 'validate', '--project-ready'\]\)/);
-  assert.doesNotMatch(METHOD_SAME_CONTENT, /reindex|write_text|atomic_write/);
+  assert.equal(broken.ok, false); assert.match(broken.summary, /map\.json invalid/); assert.equal(f.calls.length, 1, "vraie erreur : jamais contournée");
 });
 
 test("processus : sortie capturée et journalisée, code de sortie, délai dépassé = arrêt du processus", async t => {

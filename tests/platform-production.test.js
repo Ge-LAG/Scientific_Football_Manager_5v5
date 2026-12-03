@@ -44,7 +44,7 @@ test("chemins cités : tous existent dans le dépôt ; commandes npm citées : t
 test("porte de qualité : étapes et options décrites = celles du script", () => {
   const s = section(3);
   for (const step of ["test", "build", "method", "server", "http", "smoke"]) assert.match(s, new RegExp("\\| `" + step + "` \\|"), step);
-  const flags = [...new Set([...s.matchAll(/(?<![\w-])(--[a-z][a-z-]+)/g)].map(m => m[1]))].filter(f => !["--include", "--project-ready"].includes(f)); // options de npm ci et de method.py
+  const flags = [...new Set([...s.matchAll(/(?<![\w-])(--[a-z][a-z-]+)/g)].map(m => m[1]))].filter(f => f !== "--include"); // option de npm ci
   assert.ok(flags.length >= 10, flags.join(" "));
   const sample = { "--port": "8794", "--smoke": "none", "--slow": "2", "--skip": "test", "--only": "http", "--retries": "1", "--report": "r.json", "--out": "x", "--timeout-min": "5" };
   for (const f of flags) assert.doesNotThrow(() => parseArgs(f in sample ? [f, sample[f]] : [f]), f);

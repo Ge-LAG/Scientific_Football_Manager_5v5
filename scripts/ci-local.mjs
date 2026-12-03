@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Porte de qualité locale (W-064 A7) : la CI GitHub n'a pas de crédits Actions, tout se vérifie sur ce poste.
 // Enchaîne, en s'arrêtant à la première erreur : tests (npm test) → build (npm run build) → validation de la méthode
-// (python .method/tools/method.py validate --project-ready) → serveur de test jetable (vrai point d'entrée
+// (python .method/tools/method.py validate) → serveur de test jetable (vrai point d'entrée
 // server/index.js, données temporaires, port libre) → vérifications HTTP et WebSocket → parcours navigateur (smoke)
 // → arrêt du serveur et nettoyage. Code de sortie : 0 si tout est vert, 1 sinon (2 : options invalides).
 //
@@ -18,7 +18,7 @@
 //     --out <dossier>     journaux et captures (défaut : smoke-out/ci-<date>, ignoré par Git)
 //     --report <fichier>  bilan JSON (étapes, durées, verdict, remarques)
 //     --verbose           affiche toute la sortie des étapes (sinon : dans <out>/<étape>.log, fin affichée en cas d'erreur)
-//     --strict-method     refuser un index de méthode dont seules les dates de fichiers diffèrent (copie fraîche)
+//     --strict-method     option conservée pour compatibilité (METHOD V9 valide directement l'état sans index)
 //
 // Prérequis : Node ≥ 22.12, Python 3 (python3.11 / python3 / python, ou variable PYTHON) pour la méthode,
 // Chrome ou Edge pour les parcours (variable CHROME sinon). Documentation : docs/PRODUCTION.md (« Porte de qualité »).
@@ -33,7 +33,7 @@ import { fileURLToPath } from "node:url";
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const STEPS = Object.freeze(["test", "build", "method", "server", "http", "smoke"]);
 export const LABELS = Object.freeze({
-  test: "tests (npm test)", build: "build (npm run build)", method: "méthode (validate --project-ready)",
+  test: "tests (npm test)", build: "build (npm run build)", method: "méthode (validate)",
   server: "serveur de test", http: "vérifications HTTP et WebSocket", smoke: "parcours navigateur",
 });
 // Parcours navigateur : script et arguments (adresse du serveur, dossier de captures, options propres au script)
@@ -267,70 +267,14 @@ export function rawGet(url, headers = {}) {
 }
 
 // ── Méthode ──────────────────────────────────────────────────────────────────────────────────────────────────
-// Dans une copie de travail fraîche (clone, worktree), les dates des fichiers de .method/ ne sont plus celles de
-// l'index généré : la validation officielle répond « index stale » alors que le contenu est identique. Ce
-// programme rejoue la MÊME validation (method.py, rien n'est écrit) en reprenant la date indexée des seules
-// sources dont le contenu est inchangé (empreinte SHA-256 et taille) : un vrai changement non réindexé échoue.
-// Garde-fous : rien n'est écrit (pas de __pycache__ dans .method/tools) ; si l'API interne de method.py change
-// (scan/main absents, forme du résultat de scan inattendue), le repli s'arrête avec le code 3 et un message clair —
-// jamais un faux vert (l'étape échoue ; « reindex » dans le dépôt principal, ou --strict-method).
-export const METHOD_FALLBACK_BROKEN = 3;
-export const METHOD_SAME_CONTENT = `import sys, json
-sys.dont_write_bytecode = True
-try:
-    sys.stdout.reconfigure(encoding='utf-8')
-except Exception:
-    pass
-from pathlib import Path
-root = Path(sys.argv[1]).resolve()
-sys.path.insert(0, str(root / 'tools'))
-import method as m
-def broken(why):
-    print('repli « même contenu » indisponible : ' + why + ' — réindexer la méthode dans le dépôt principal')
-    sys.exit(${METHOD_FALLBACK_BROKEN})
-if not callable(getattr(m, 'scan', None)) or not callable(getattr(m, 'main', None)):
-    broken('method.py ne fournit plus scan() / main()')
-stored = {}
-for name in ('index.json', 'archive-index.json'):
-    try:
-        for e in json.loads((root / name).read_text(encoding='utf-8'))['entries']:
-            stored[e['path']] = e
-    except (OSError, ValueError, KeyError, TypeError):
-        pass
-scan = m.scan
-KEYS = {'path', 'sha256', 'size', 'mtime_ns'}
-def same_content_scan(*args, **kwargs):
-    out = scan(*args, **kwargs)
-    if not (isinstance(out, tuple) and len(out) == 2 and isinstance(out[0], list)):
-        broken('forme du résultat de scan() inattendue')
-    entries, pages = out
-    for e in entries:
-        if not isinstance(e, dict) or not KEYS <= set(e):
-            broken('entrées de scan() sans ' + ', '.join(sorted(KEYS)))
-        s = stored.get(e['path'])
-        if s and s.get('sha256') == e['sha256'] and s.get('size') == e['size']:
-            e['mtime_ns'] = s['mtime_ns']
-    return entries, pages
-m.scan = same_content_scan
-sys.exit(m.main(['--root', str(root), 'validate', '--project-ready']))
-`;
-
 /**
- * Validation de la méthode : commande officielle, puis — seulement si elle signale un index « stale » et que
- * `strict` est faux — la même validation où seules les dates de fichiers sont ignorées.
+ * Validation de la méthode (METHOD V9) : commande officielle `method.py validate` avec `-B` (aucun __pycache__).
  */
-export async function validateMethod({ python, run, root = ROOT, strict = false }) {
+export async function validateMethod({ python, run, root = ROOT }) {
   const methodDir = path.join(root, ".method");
-  const official = await run(python.cmd, [...python.args, "-B", path.join(methodDir, "tools", "method.py"), "validate", "--project-ready"]); // -B : aucun __pycache__ écrit dans .method/tools
-  const out = official.lines.join("\n");
+  const official = await run(python.cmd, [...python.args, "-B", path.join(methodDir, "tools", "method.py"), "validate"]); // -B : aucun __pycache__ écrit dans .method/tools
   if (official.code === 0) return { ok: true, summary: lastLine(official.lines) || "OK" };
-  if (strict || !/stale/i.test(out)) return { ok: false, summary: lastLine(official.lines) || `code ${official.code}`, lines: official.lines };
-  const again = await run(python.cmd, [...python.args, "-B", "-c", METHOD_SAME_CONTENT, methodDir]);
-  if (again.code === 0) {
-    return { ok: true, summary: `${lastLine(again.lines) || "OK"} — index identique au contenu (seules les dates de fichiers diffèrent : copie de travail fraîche)`, note: "méthode : lancer « python3.11 .method/tools/method.py reindex » dans le dépôt principal remettra les dates de l'index (aucun contenu à réindexer)." };
-  }
-  if (again.code === METHOD_FALLBACK_BROKEN) return { ok: false, summary: lastLine(again.lines) || "repli « même contenu » indisponible", lines: [...official.lines, ...again.lines] };
-  return { ok: false, summary: `index de la méthode périmé : ${lastLine(again.lines) || lastLine(official.lines)} — lancer « reindex » après avoir modifié .method/`, lines: [...official.lines, ...again.lines] };
+  return { ok: false, summary: lastLine(official.lines) || `code ${official.code}`, lines: official.lines };
 }
 const lastLine = lines => [...lines].reverse().find(l => l.trim())?.trim() || "";
 

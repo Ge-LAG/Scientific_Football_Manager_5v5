@@ -1,4 +1,4 @@
-# Intégration continue : tests Node, build du client, validation de la méthode V6.
+# Intégration continue : tests Node, build du client, validation de la méthode V9.
 name: CI
 on:
   push:
@@ -19,4 +19,4 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python .method/tools/method.py validate --project-ready
+      - run: python .method/tools/method.py validate

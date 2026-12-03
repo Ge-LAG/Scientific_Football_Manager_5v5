@@ -25,7 +25,7 @@ import { PROTOCOL_VERSION, DEFAULT_FRAME_BYTES, MAX_FRAME_BYTES } from "../share
 import { recheckSession, staleTokenCleanup } from "../src/net/session-check.js";
 import { createWsConnection } from "../src/net/connection.js";
 import { resetVersionState } from "../src/net/version.js";
-import { METHOD_SAME_CONTENT, METHOD_FALLBACK_BROKEN, validateMethod } from "../scripts/ci-local.mjs";
+import { validateMethod } from "../scripts/ci-local.mjs";
 import { planOffsiteBackup } from "../scripts/backup-offsite.mjs";
 import { LEGAL_TEXTS } from "../src/pages/legal/texts.js";
 import fr from "../src/i18n/fr.js";
@@ -405,20 +405,16 @@ test("copie hors site : « chiffrée » n'est jamais affirmé par défaut (page 
 });
 
 const PYTHON = (() => { for (const cmd of ["python3.11", "python3", "python"]) { const r = spawnSync(cmd, ["--version"], { encoding: "utf8" }); if (r.status === 0) return cmd; } return null; })();
-test("ci-local, méthode : si l'API interne de method.py change, le repli échoue franchement (code 3) sans écrire de __pycache__", { skip: !PYTHON && "Python introuvable" }, async t => {
+test("ci-local, méthode (V9) : validate échoue franchement sur état invalide sans écrire de __pycache__", { skip: !PYTHON && "Python introuvable" }, async t => {
   const root = await mkdtemp(path.join(tmpdir(), "pss-method-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const m = path.join(root, ".method");
   mkdirSync(path.join(m, "tools"), { recursive: true });
-  writeFileSync(path.join(m, "index.json"), JSON.stringify({ entries: [] }));
   writeFileSync(path.join(m, "tools", "helper.py"), "X = 1\n");
-  // scan() renvoie désormais autre chose qu'un couple (entrées, pages) ; la validation officielle dit « stale »
-  writeFileSync(path.join(m, "tools", "method.py"), "import sys, helper\ndef scan(r, incremental=False, overrides=None):\n    return {'entries': []}\ndef main(argv):\n    scan(None)\n    return 0\nif __name__ == '__main__':\n    print('ERROR: Generated index/view stale; run reindex'); sys.exit(1)\n");
+  writeFileSync(path.join(m, "tools", "method.py"), "import sys, helper\nprint('ERROR: invalid map.json')\nsys.exit(1)\n");
   const run = async (cmd, args) => { const r = spawnSync(cmd, args, { encoding: "utf8", env: { ...process.env, PYTHONIOENCODING: "utf-8" } }); return { code: r.status, lines: `${r.stdout}${r.stderr}`.split(/\r?\n/) }; };
   const r = await validateMethod({ python: { cmd: PYTHON, args: [] }, run, root });
   assert.equal(r.ok, false, "jamais un faux vert");
-  assert.match(r.summary, /repli « même contenu » indisponible : forme du résultat de scan\(\) inattendue/);
-  const direct = spawnSync(PYTHON, ["-B", "-c", METHOD_SAME_CONTENT, m], { encoding: "utf8" });
-  assert.equal(direct.status, METHOD_FALLBACK_BROKEN);
+  assert.match(r.summary, /invalid map\.json/);
   assert.equal(readdirSync(path.join(m, "tools")).includes("__pycache__"), false, "rien d'écrit dans .method/tools");
 });
