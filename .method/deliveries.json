@@ -219,6 +219,94 @@
       "severe_found": 0,
       "skills_named": [],
       "skills_opened": []
+    },
+    {
+      "n": 4,
+      "date": "2026-12-03",
+      "at": "2026-12-03T17:35",
+      "commit": "58cdee94b677559ea0e91b8d4bb7aea650c72811",
+      "tip": "58cdee94b677559ea0e91b8d4bb7aea650c72811",
+      "merge_brought": 0,
+      "action": "push-branch",
+      "ref": "update-method-9.0.1",
+      "tickets": [
+        "T-007",
+        "T-008",
+        "T-010",
+        "T-011"
+      ],
+      "titles": [
+        "Arène : prolongation « But en or » ou tirs au but en cas d'égalité (ex W-053)",
+        "Séries et tournois entre amis (ex W-048, W-047)",
+        "Spectacle d'après-match : temps forts Arène et carte de résumé partageable (ex W-040, W-042)",
+        "Jeu hors ligne installable en PWA complète (ex W-043)"
+      ],
+      "risk": "normal",
+      "by": "orchestrator",
+      "model": "Claude Sonnet 5.5",
+      "builders": [
+        {
+          "by": "builder-t007",
+          "model": "Claude Sonnet 5.5"
+        },
+        {
+          "by": "builder-t008",
+          "model": "Claude Sonnet 5.5"
+        },
+        {
+          "by": "builder-t010",
+          "model": "Claude Sonnet 5.5"
+        },
+        {
+          "by": "builder-t011",
+          "model": "Claude Sonnet 5.5"
+        }
+      ],
+      "verdicts": [
+        {
+          "kind": "review",
+          "by": "reviewer-v41",
+          "model": "Claude Sonnet 5.5",
+          "tier": "A",
+          "result": "pass",
+          "report": "evidence/reports/review-T007-T011.md",
+          "missing_means": null,
+          "limits": null
+        },
+        {
+          "kind": "use",
+          "by": "tester-v41",
+          "model": "Claude Sonnet 5.5",
+          "tier": "A",
+          "result": "pass",
+          "report": "evidence/reports/use-T007-T011.md",
+          "missing_means": [],
+          "limits": null
+        }
+      ],
+      "gate": "evidence/gates/58cdee94b677.json",
+      "integrity": {
+        "flags": 0,
+        "explained": null
+      },
+      "covers": {
+        "R1": "held",
+        "R2": "held",
+        "R3": "held",
+        "R5": "held",
+        "P4": "held"
+      },
+      "vision_sha256": "b3aa5b3b4cadf04809448251250a216d1b53273f3288e244b0700587f6eef690",
+      "unverified": null,
+      "note": "Livraison 4/4 sur update-method-9.0.1 : prolongation But en or et séance de tirs au but en Arène (T-007), séries BO3 et tournois 4/8 équipes entre amis (T-008), temps forts d'après-match et carte de résumé PNG 1200×630 partageable (T-010), PWA hors ligne avec Service Worker (T-011) + 2 micro-finitions (ME_BODY_LIMIT 80 Kio, HUD .live-keys zéro chevauchement en 1280×720). 949/949 tests verts, revue indépendante (reviewer-v41) et test d'usage réel navigateur/API (tester-v41) PASS.",
+      "tokens": null,
+      "late": {
+        "review": [],
+        "use": []
+      },
+      "severe_found": 0,
+      "skills_named": [],
+      "skills_opened": []
     }
   ],
   "briefs": []

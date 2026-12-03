@@ -4,7 +4,7 @@
   "template": false,
   "name": "Pro Scientific Soccer (anciennement Lab League — Scientific Football Manager 5v5)",
   "po": "Guillaume",
-  "revision": 43,
+  "revision": 71,
   "updated_at": "2026-12-03",
   "autonomy": {
     "level": "branch",
@@ -21,21 +21,21 @@
     "accepted_on": "2026-12-03"
   },
   "run": {
-    "state": "running",
+    "state": "stopped",
     "started_on": "2026-12-03",
     "deliveries": 4,
     "until": null,
-    "delivered": 3,
-    "reason": null,
+    "delivered": 4,
+    "reason": "budget",
     "resume_on": null,
     "po_said": "1. Branch / 2. Je valide la Vision"
   },
   "resume": {
-    "state": "Livraison 3 : Livraison T-013 sur update-method-9.0.1 : refonte direction artistique 3D stylisée mature, compétitive et flashy (PBR stylisé fluide + micro-spéculaire + Fresnel électrique, contour graphique fin, proportions adultes athlétiques HS=0.85, stade nocturne pro contrasté aux LEDs électriques, étalonnage cinéma, HUD eSport). 944/944 tests verts, revue (reviewer-t013) et test visuel WebGL réel (tester-t013) PASS.",
-    "next": "Branche update-method-9.0.1 prête pour revue PO, fusion vers main ou déploiement sur validation explicite de Guillaume.",
+    "state": "Livraison 4 : Livraison 4/4 sur update-method-9.0.1 : prolongation But en or et séance de tirs au but en Arène (T-007), séries BO3 et tournois 4/8 équipes entre amis (T-008), temps forts d'après-match et carte de résumé PNG 1200×630 partageable (T-010), PWA hors ligne avec Service Worker (T-011) + 2 micro-finitions (ME_BODY_LIMIT 80 Kio, HUD .live-keys zéro chevauchement en 1280×720). 949/949 tests verts, revue indépendante (reviewer-v41) et test d'usage réel navigateur/API (tester-v41) PASS.",
+    "next": "Run 4/4 livraisons terminé avec succès sur update-method-9.0.1. Prêt pour revue PO, ouverture de PR / fusion vers main et déploiement production sur accord de Guillaume.",
     "how": "cd \"/home/antigravity/Ge-LAG/Scientific_Football_Manager_5v5\" ; python .method/tools/method.py next",
     "by": "orchestrator",
-    "at": "2026-12-03T12:02",
+    "at": "2026-12-03T17:35",
     "blocker": null
   },
   "checkpoint": {

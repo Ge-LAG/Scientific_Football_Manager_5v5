@@ -172,7 +172,7 @@
       "title": "Arène : prolongation « But en or » ou tirs au but en cas d'égalité (ex W-053)",
       "type": "deliver",
       "for": "agent",
-      "status": "open",
+      "status": "resolved",
       "detail": "",
       "criteria": [],
       "serves": [
@@ -181,17 +181,23 @@
       "blocked_by": [],
       "origin": "roadmap",
       "created": "2026-12-03",
-      "closed": null,
-      "claimed_by": null,
+      "closed": "2026-12-03",
+      "claimed_by": "builder-t007",
       "risk": "normal",
-      "kind": "feature"
+      "kind": "feature",
+      "claimed_on": "2026-12-03",
+      "model": "Claude Sonnet 5.5",
+      "branch": "update-method-9.0.1",
+      "base": "5cbecb1c8a595ab850ff09ac9ce520a548594271",
+      "commit": "58cdee94b677559ea0e91b8d4bb7aea650c72811",
+      "delivery": 4
     },
     {
       "id": "T-008",
       "title": "Séries et tournois entre amis (ex W-048, W-047)",
       "type": "deliver",
       "for": "agent",
-      "status": "open",
+      "status": "resolved",
       "detail": "",
       "criteria": [],
       "serves": [
@@ -201,10 +207,16 @@
       "blocked_by": [],
       "origin": "roadmap",
       "created": "2026-12-03",
-      "closed": null,
-      "claimed_by": null,
+      "closed": "2026-12-03",
+      "claimed_by": "builder-t008",
       "risk": "normal",
-      "kind": "feature"
+      "kind": "feature",
+      "claimed_on": "2026-12-03",
+      "model": "Claude Sonnet 5.5",
+      "branch": "update-method-9.0.1",
+      "base": "5cbecb1c8a595ab850ff09ac9ce520a548594271",
+      "commit": "58cdee94b677559ea0e91b8d4bb7aea650c72811",
+      "delivery": 4
     },
     {
       "id": "T-009",
@@ -230,7 +242,7 @@
       "title": "Spectacle d'après-match : temps forts Arène et carte de résumé partageable (ex W-040, W-042)",
       "type": "deliver",
       "for": "agent",
-      "status": "open",
+      "status": "resolved",
       "detail": "",
       "criteria": [],
       "serves": [
@@ -239,17 +251,23 @@
       "blocked_by": [],
       "origin": "roadmap",
       "created": "2026-12-03",
-      "closed": null,
-      "claimed_by": null,
+      "closed": "2026-12-03",
+      "claimed_by": "builder-t010",
       "risk": "normal",
-      "kind": "feature"
+      "kind": "feature",
+      "claimed_on": "2026-12-03",
+      "model": "Claude Sonnet 5.5",
+      "branch": "update-method-9.0.1",
+      "base": "5cbecb1c8a595ab850ff09ac9ce520a548594271",
+      "commit": "58cdee94b677559ea0e91b8d4bb7aea650c72811",
+      "delivery": 4
     },
     {
       "id": "T-011",
       "title": "Jeu hors ligne installable en PWA complète (ex W-043)",
       "type": "deliver",
       "for": "agent",
-      "status": "open",
+      "status": "resolved",
       "detail": "",
       "criteria": [],
       "serves": [
@@ -259,10 +277,16 @@
       "blocked_by": [],
       "origin": "roadmap",
       "created": "2026-12-03",
-      "closed": null,
-      "claimed_by": null,
+      "closed": "2026-12-03",
+      "claimed_by": "builder-t011",
       "risk": "normal",
-      "kind": "feature"
+      "kind": "feature",
+      "claimed_on": "2026-12-03",
+      "model": "Claude Sonnet 5.5",
+      "branch": "update-method-9.0.1",
+      "base": "5cbecb1c8a595ab850ff09ac9ce520a548594271",
+      "commit": "58cdee94b677559ea0e91b8d4bb7aea650c72811",
+      "delivery": 4
     },
     {
       "id": "T-012",
