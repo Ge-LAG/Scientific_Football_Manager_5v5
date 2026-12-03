@@ -172,6 +172,8 @@ export class ArenaSim {
     this.rng = makeRng(seed);
     this.fxRng = makeRng(o.fxSeed ?? ((seed ^ 0x5bd1e995) >>> 0)); // aléa cosmétique (narration, rebonds) : B13
     this.halfSeconds = o.halfSeconds || 180;
+    this.tiebreak = ["golden", "penalties"].includes(o.tiebreak) ? o.tiebreak : "draw";
+    this.goldenGoal = false; this.goldenWinner = -1; this.overtimeLimit = 0; this.shootout = null;
     this.holdHalftime = o.halftime === "hold";
     this.halftimeSeconds = o.halftimeSeconds ?? 5;
     this.fatigue = !!o.fatigue;
@@ -375,15 +377,16 @@ export class ArenaSim {
       if (this.phase === "halftime" && this.holdHalftime) return true; // mi-temps pilotée de l'extérieur (Manager)
       if (this.time >= this.phaseUntil) {
         if (this.phase === "halftime") this.startSecondHalf();
-        else if (this.playClock >= this.halfSeconds * this.half) { // but marqué pendant la prolongation de fin de période
-          if (this.half === 1) this.startHalftime(); else { this.finish(); return false; }
+        else if (this.goldenGoal && this.goldenWinner >= 0) { this.finish(); return false; }
+        else if (this.playClock >= this.periodEnd()) { // but marqué pendant la prolongation de fin de période
+          if (this.half === 1) this.startHalftime(); else return this.handleFullTime();
         } else this.kickoff(this.pendingKick ?? 0);
       }
       return true;
     }
-    if (this.playClock >= this.halfSeconds * this.half && !this.inGrace()) {
+    if (this.playClock >= this.periodEnd() && !this.inGrace()) {
       if (this.half === 1) { this.startHalftime(); return true; }
-      this.finish(); return false;
+      return this.handleFullTime();
     }
     // le jeu démarre à la fin du compte à rebours ou dès que le porteur HUMAIN touche le ballon
     if (this.phase === "kickoff" && (this.time >= this.phaseUntil || (this.owner() && this.owner().human && (this.inputs[this.ball.owner].shoot || this.inputs[this.ball.owner].pass)))) this.phase = "play";
@@ -414,9 +417,58 @@ export class ArenaSim {
     return true;
   }
 
+  periodEnd() { return this.goldenGoal ? this.overtimeLimit : this.halfSeconds * this.half; }
+
+  // Fin du temps réglementaire (ou fin du But en or) : départage selon tiebreak (T-007)
+  handleFullTime() {
+    if (this.score[0] !== this.score[1] || this.tiebreak === "draw") { this.finish(); return false; }
+    if (this.tiebreak === "golden" && !this.goldenGoal) {
+      this.goldenGoal = true; this.half = 3; this.playClock = this.halfSeconds * 2; this.overtimeLimit = this.playClock + 120;
+      this.pendingShot = null; this.pendingPass = null; this.setPiece = null;
+      for (const p of this.players) { p.stamina = 100; p.charging = false; p.charge = 0; p.stunUntil = 0; p.diveUntil = 0; }
+      this.event("OVERTIME", -1, { mode: "golden" });
+      this.kickoff(0);
+      return true;
+    }
+    this.runShootout();
+    this.finish();
+    return false;
+  }
+
+  // Séance de tirs au but déterministe (5 tirs par équipe + mort subite) basée sur Finition/Sang-froid vs Gardien/Réflexes
+  runShootout() {
+    const kicks = [[], []], score = [0, 0];
+    const order = team => this.players.filter(p => p.team === team).sort((a, b) => (this.isKeeper(a) ? 1 : 0) - (this.isKeeper(b) ? 1 : 0) || (statOf(b, "Finition", this) + statOf(b, "Sang-froid", this)) - (statOf(a, "Finition", this) + statOf(a, "Sang-froid", this)));
+    const takers = [order(0), order(1)];
+    const keepers = [this.players[0], this.players[5]];
+    const takeKick = (team, idx) => {
+      const taker = takers[team][idx % takers[team].length];
+      const gk = keepers[1 - team];
+      const atk = 0.6 * statOf(taker, "Finition", this) + 0.4 * statOf(taker, "Sang-froid", this);
+      const def = 0.55 * statOf(gk, "Gardien", this) + 0.45 * statOf(gk, "Réflexes", this);
+      const prob = clamp(0.74 + (atk - def) / 260, 0.45, 0.92);
+      const ok = this.rng() < prob;
+      kicks[team].push({ slot: taker.slot, ok });
+      if (ok) score[team]++;
+    };
+    for (let r = 0; r < 5; r++) {
+      takeKick(0, r);
+      const rem0 = 4 - r, rem1 = 5 - r;
+      if (score[0] > score[1] + rem1 || score[1] > score[0] + rem0) break;
+      takeKick(1, r);
+      if (score[0] > score[1] + rem0 || score[1] > score[0] + rem0) break;
+    }
+    let round = 5;
+    while (score[0] === score[1] && round < 20) { takeKick(0, round); takeKick(1, round); round++; }
+    if (score[0] === score[1]) { kicks[0].push({ slot: takers[0][0].slot, ok: true }); score[0]++; }
+    const winner = score[0] > score[1] ? 0 : 1;
+    this.shootout = { kicks, score, winner };
+    this.event("SHOOTOUT", -1, { kicks, score, winner });
+  }
+
   // prolongation de fin de période : tir ou coup franc en l'air (B15)
   inGrace() {
-    if (this.ball.owner >= 0 || this.playClock >= this.halfSeconds * this.half + 4) return false;
+    if (this.ball.owner >= 0 || this.playClock >= this.periodEnd() + 4) return false;
     const ps = this.pendingShot, pp = this.pendingPass;
     return !!((ps && this.time - ps.t < 3) || (pp && pp.setPiece && this.time - pp.t < 3));
   }
@@ -454,7 +506,7 @@ export class ArenaSim {
   }
 
   playTime() { return this.playClock; }
-  clock() { return Math.max(0, this.halfSeconds * this.half - this.playTime()); }
+  clock() { return Math.max(0, this.periodEnd() - this.playTime()); }
 
   stepPlayer(p, inp) {
     const t = this.time;
@@ -659,6 +711,7 @@ export class ArenaSim {
 
   goal(team) {
     this.score[team]++;
+    if (this.goldenGoal) this.goldenWinner = team;
     const last = this.ball.last >= 0 ? this.players[this.ball.last] : null;
     const scorer = last && last.team === team ? last : null;
     let assist = -1;
@@ -1306,7 +1359,7 @@ export class ArenaSim {
     this.phase = "ended";
     this.pendingShot = null; this.pendingPass = null;
     const r = this.ratings();
-    this.event("END", -1, { score: [...this.score], mvp: r.mvp });
+    this.event("END", -1, { score: [...this.score], mvp: r.mvp, ...(this.goldenGoal ? { goldenGoal: true } : {}), ...(this.shootout ? { shootout: this.shootout } : {}) });
   }
 
   ratings() {
@@ -1327,6 +1380,8 @@ export class ArenaSim {
     const b = this.ball; const cd = u => (u ? Math.max(0, r2(u.cd - this.time)) : 0);
     return {
       k: this.tick, t: r2(this.time), ph: this.phase, h: this.half, c: Math.ceil(this.clock()), s: [...this.score],
+      ...(this.goldenGoal ? { gg: 1 } : {}),
+      ...(this.shootout ? { so: this.shootout } : {}),
       sp: this.setPiece ? { k: this.setPiece.kind, tm: this.setPiece.team, x: r2(this.setPiece.x), z: r2(this.setPiece.z), p: this.setPiece.taker, r: Math.max(0, r2(this.setPiece.until - this.time)) } : null,
       b: [r2(b.x), r2(b.y), r2(b.z), r2(b.vx), r2(b.vy), r2(b.vz), b.owner],
       // p : [x, z, vx, vz, regard, endurance, drapeaux, charge, action, recharge PU1, sens du plongeon, recharge PU2, PU actifs (bits)]

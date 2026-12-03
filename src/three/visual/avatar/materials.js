@@ -1,4 +1,4 @@
-// Matériaux partagés des avatars : toon (dégradé 4 paliers) + lueur/liseré par sommet, contour « coque inversée ».
+// Matériaux partagés des avatars : PBR stylisé fluide (64 paliers) + micro-spéculaire + Fresnel + contour fin.
 import * as THREE from "three";
 import { cached } from "../util.js";
 

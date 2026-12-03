@@ -14,11 +14,12 @@ export default function ArenaHub({ navigate }) {
   const game = useGame();
   const [level, setLevel] = useState("normal");
   const [half, setHalf] = useState(180);
+  const [tiebreak, setTiebreak] = useState("golden");
   const [code, setCode] = useState("");
   const [mod, setMod] = useState("bases"); // module d'entraînement choisi
   const [rooms, setRooms] = useState([]);
   useEffect(() => { if (serverUp) { const f = () => api("/api/rooms").then(d => setRooms(d.rooms.filter(r => r.mode === "arena")), () => {}); f(); const h = setInterval(f, 5000); return () => clearInterval(h); } }, [serverUp]); // eslint-disable-line react-hooks/exhaustive-deps
-  const opts = { botLevel: level, halfSeconds: half };
+  const opts = { botLevel: level, halfSeconds: half, tiebreak };
   return (
     <div className="page">
       <h1 className="h1 t-magenta"><Icon name="stadium" />{t("home.arena.title")}</h1>
@@ -30,14 +31,17 @@ export default function ArenaHub({ navigate }) {
           <Seg value={level} onChange={setLevel} options={Object.entries(BOT_LEVELS).map(([k, v]) => ({ value: k, label: v[lang] }))} />
           <div className="label mt16">{t("ah.halfLength")}</div>
           <Seg value={half} onChange={setHalf} options={[60, 120, 180, 300].map(s => ({ value: s, label: `${s / 60} min` }))} />
+          <div className="label mt16">{t("ah.tiebreak")}</div>
+          <Seg value={tiebreak} onChange={setTiebreak} options={["draw", "golden", "penalties"].map(v => ({ value: v, label: t("ah.tiebreak." + v) }))} />
           {/* même logique que le Labo Tactique (A6) : match instantané (coup d'envoi automatique) ou salon d'avant-match */}
           <div className="col gap-2 mt24 flow-cta">
-            <Button variant="magenta" size="lg" block icon="rocket" data-flow="instant" onClick={() => launchPlan(game, quickPlayPlan({ mode: "arena", botLevel: level, halfSeconds: half }))}>{t("ah.instant")}</Button>
+            <Button variant="magenta" size="lg" block icon="rocket" data-flow="instant" onClick={() => launchPlan(game, quickPlayPlan({ mode: "arena", botLevel: level, halfSeconds: half, tiebreak }))}>{t("ah.instant")}</Button>
             <Button block icon="users" data-flow="lobby" onClick={() => launchPlan(game, { mode: "arena", opts, intent: null })}>{t("ah.practice")}</Button>
           </div>
           <div className="label mt16">{t("ah.trainingModule")}</div>
           <Seg value={mod} onChange={setMod} options={MODULE_IDS.map(id => ({ value: id, label: t("training.mod." + id) }))} />
           <Button variant="lime" block icon="grad" className="mt8" onClick={() => launchPlan(game, { mode: "arena", opts: { training: true, module: mod }, intent: null }, { remember: false })}>{t("ah.training")}</Button>
+          <Button block icon="trophy" className="mt8" onClick={() => navigate("/tournaments")}>{t("tourney.title")}</Button>
           <p className="tiny muted mt8">{t("ah.practiceNote")}</p>
         </Card>
         <Card>

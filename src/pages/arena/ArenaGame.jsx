@@ -27,10 +27,11 @@ import { touchSizeOf, touchVibrateOn } from "./touchModel.js";
 import { adaptTeams } from "../../../shared/colors.js";
 import { colorBlindOn } from "../../ui/a11yPrefs.js";
 import { LiveControlsBar, SkillCallout, ControlsTutorialModal } from "../../ui/ArenaControlsHud.jsx";
+import { MatchHighlights, ShareSummaryButton } from "../../ui/MatchShareCard.jsx";
 
 // écran de fin : boutons inactifs pendant 1 s après le coup de sifflet final (A, Espace ou clic martelés en jeu)
 const END_GRACE_MS = 1000;
-const FEED_TYPES = new Set(["GOAL", "SAVE", "TACKLE", "POWERUP", "FOUL", "FREEKICK", "PENALTY", "POST", "FIREWALL", "SKILL", "HALFTIME", "SECOND_HALF", "END"]);
+const FEED_TYPES = new Set(["GOAL", "SAVE", "TACKLE", "POWERUP", "FOUL", "FREEKICK", "PENALTY", "POST", "FIREWALL", "SKILL", "HALFTIME", "SECOND_HALF", "OVERTIME", "SHOOTOUT", "END"]);
 
 export function ArenaGame({ room, init, end, onLeave }) {
   const { t, lang } = useI18n(); const { conn, settings, setSettings } = useSession(); const game = useGame();
@@ -133,6 +134,8 @@ export function ArenaGame({ room, init, end, onLeave }) {
     if (ev.type === "FOUL") return t("arena.foulBy", { name: p?.nom || "" });
     if (ev.type === "GOAL" && ev.own) return t("arena.ownGoal");
     if (ev.type === "FIREWALL") return t("arena.firewall", { name: p?.nom });
+    if (ev.type === "OVERTIME") return t("arena.goldenGoal");
+    if (ev.type === "SHOOTOUT") return t("arena.shootout");
     if (ev.type === "POST") return t("ev.post", { name: p?.nom || "" });
     return t("ev." + ({ HALFTIME: "halftime", SECOND_HALF: "secondHalf", END: "end" }[ev.type] || "end"));
   };
@@ -362,7 +365,8 @@ function EndScreen({ end, slots, mySlot, training, roomCode, onLeave, again, rem
     }));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const myTeam = mySlot != null ? slots[mySlot].team : 0;
-  const res = end.score[myTeam] > end.score[1 - myTeam] ? "W" : end.score[myTeam] < end.score[1 - myTeam] ? "L" : "D";
+  const winTeam = end.score[0] > end.score[1] ? 0 : end.score[1] > end.score[0] ? 1 : (end.shootout ? end.shootout.winner : -1);
+  const res = winTeam < 0 ? "D" : winTeam === myTeam ? "W" : "L";
   const prog = end.progression?.[mySlot];
   // jingle de résultat (bus musique), puis « niveau gagné » si le grade monte
   useEffect(() => {
@@ -387,6 +391,23 @@ function EndScreen({ end, slots, mySlot, training, roomCode, onLeave, again, rem
       <div className="center">
         <ScoreBug variant="final" kicker={mySlot != null ? t("report.result." + res) : t("report.final")} tone={{ W: "var(--lime)", L: "var(--coral)", D: "var(--gold)" }[res]}
           home={{ name: teams[0].name, color: teams[0].color }} away={{ name: teams[1].name, color: teams[1].color }} score={end.score} />
+        {(end.goldenGoal || end.shootout) && (
+          <div className="row center-x mt8 gap-2">
+            {end.goldenGoal && !end.shootout && <span className="chip t-gold">⚡ {t("arena.goldenGoal")}</span>}
+            {end.shootout && (
+              <div className="shootout-box">
+                <span className="chip t-gold">🥅 {t("arena.shootout")} : {end.shootout.score[0]} – {end.shootout.score[1]}</span>
+                <div className="row center-x gap-2 mt4 tiny">
+                  {[0, 1].map(tm => (
+                    <span key={tm} style={{ color: teams[tm].color }}>
+                      {teams[tm].name} {(end.shootout.kicks?.[tm] || []).map((k, idx) => <span key={idx}>{k.ok ? "●" : "○"}</span>)}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         {!prog && mySlot != null && <p className="tiny muted mt8">{t("report.soloNoXp")}</p>}
         {prog && <div className="row mt8 center-x"><span className="chip t-lime">+{prog.xpGained} XP</span><span className="chip t-gold"><Icon name="grad" />{prog.grade[lang]}{prog.gradeUp && <Icon name="arrow-up" label={t("arena.gradeUp")} />}</span>{prog.newAchievements.map(id => { const a = ACHIEVEMENTS.find(x => x.id === id); return a && <span key={id} className="chip" style={{ color: "var(--magenta)" }}>{a.icon} {a[lang].name}</span>; })}</div>}
       </div>
@@ -402,9 +423,14 @@ function EndScreen({ end, slots, mySlot, training, roomCode, onLeave, again, rem
             <thead><tr><th>{t("arena.player")}</th>{END_COLS.map(([k, icon]) => <th key={k} className="num-col" title={t("arena.col." + k)}><Icon name={icon} label={t("arena.col." + k)} /></th>)}<th>{t("arena.rating")}</th></tr></thead>
             <tbody>{order.map(s => { const p = slotPlayer(s); return <tr key={s.slot} className={s.slot === mySlot ? "me" : ""}><td><span className="dot mr6" style={{ background: teams[s.team].color }} />{p.nom} <span className="tiny muted">{s.human ? s.pseudo : <Icon name="bot" label={t("ah.botSlot")} />}</span></td><td className="num">{s.st.goals}</td><td className="num">{s.st.assists}</td><td className="num">{s.st.onTarget}/{s.st.shots}</td><td className="num">{s.st.saves}</td><td className="num">{s.st.tackles}</td><td className={"num " + (s.rating >= 7.5 ? "t-lime" : "t-cyan")}>{s.rating.toFixed(1)}</td></tr>; })}</tbody>
           </table>
+          <MatchHighlights highlights={end.highlights || []} slots={slots} teams={teams} slotPlayer={slotPlayer} />
         </div>
       </div>
-      <fieldset ref={actions} disabled={!armed} className="row mt16 end-actions">{rematch ? <Rematch rematch={rematch} onVote={onRematch} onJoin={onJoinRematch} /> : <button className="btn magenta" data-sound="confirm" onClick={again}><Icon name="cycle" />{t("report.again")}</button>}<button className="btn ghost" data-pad-back onClick={onLeave}><Icon name="home" />{t("arena.backToMenu")}</button></fieldset>
+      <fieldset ref={actions} disabled={!armed} className="row mt16 end-actions">
+        {rematch ? <Rematch rematch={rematch} onVote={onRematch} onJoin={onJoinRematch} /> : <button className="btn magenta" data-sound="confirm" onClick={again}><Icon name="cycle" />{t("report.again")}</button>}
+        <ShareSummaryButton teams={teams} score={end.score} shootout={end.shootout} goldenGoal={end.goldenGoal} mvpName={mvpPlayer?.nom} mvpRating={end.ratings?.[end.mvp]} highlights={end.highlights || []} slots={slots} slotPlayer={slotPlayer} />
+        <button className="btn ghost" data-pad-back onClick={onLeave}><Icon name="home" />{t("arena.backToMenu")}</button>
+      </fieldset>
     </Card>
   );
 }

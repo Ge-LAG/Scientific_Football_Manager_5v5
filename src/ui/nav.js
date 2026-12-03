@@ -109,6 +109,7 @@ export function routeTitle(path, { user = null } = {}) {
     case "u": return { key: "nav.profileOf", params: { pseudo: decode(seg[1] || "") } };
     case "settings": return { key: "nav.settings" };
     case "create": return { key: "creator.title" };
+    case "tournaments": return { key: "tourney.title" };
     case "bench": return { key: "bench.title" };
     case "legal": return { key: "legal." + (LEGAL_DOCS.has(seg[1]) ? seg[1] : "notice") };
     case "join": return { key: "mr.room" };
@@ -123,7 +124,7 @@ export function routeTitle(path, { user = null } = {}) {
 export const sectionOf = path => String(path || "/").split("/").filter(Boolean)[0] || "";
 // pages dont les sous-chemins sont des onglets ou un choix dans la même page (vestiaire : scientifique, apparence /
 // statistiques ; fiche : précédent / suivant) : le défilement est conservé et rien n'est animé (A7 : saut de défilement)
-const SAME_PAGE = new Set(["look", "player", "create"]);
+const SAME_PAGE = new Set(["look", "player", "create", "tournaments"]);
 export const samePage = (prev, next) => { const s = sectionOf(prev); return s === sectionOf(next) && SAME_PAGE.has(s); };
 const inMatch = path => /^\/(manager|arena)\/play(\/|$)/.test(String(path || "")) || sectionOf(path) === "join";
 

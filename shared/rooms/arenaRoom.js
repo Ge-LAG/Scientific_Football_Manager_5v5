@@ -27,7 +27,8 @@ export class ArenaRoom extends BaseRoom {
     const hs = HALVES.includes(this.opts.halfSeconds) ? this.opts.halfSeconds : 180;
     const training = !!this.opts.training && !this.opts.public;
     const module = ["bases", "skills", "setpieces", "defense"].includes(this.opts.module) ? this.opts.module : "bases";
-    this.opts = { halfSeconds: training ? 300 : hs, botLevel: training ? "training" : BOT_LEVELS[this.opts.botLevel] ? this.opts.botLevel : "normal", public: !!this.opts.public, quick: !!this.opts.quick, training, module };
+    const tiebreak = ["draw", "golden", "penalties"].includes(this.opts.tiebreak) ? this.opts.tiebreak : "draw";
+    this.opts = { halfSeconds: training ? 300 : hs, tiebreak: training ? "draw" : tiebreak, botLevel: training ? "training" : BOT_LEVELS[this.opts.botLevel] ? this.opts.botLevel : "normal", public: !!this.opts.public, quick: !!this.opts.quick, training, module };
     this.rng = makeRng(randomSeed());
     this.slots = Array.from({ length: 10 }, (_, i) => ({ slot: i, team: i < 5 ? 0 : 1, memberId: null, identity: null, pseudo: null, userId: null, charId: null, left: false, loadout: null, look: null, stats: null, pick: null }));
     // statistiques par humain (identité), créditées au pilote du joueur AU MOMENT de l'action (tir, tacle, arrêt,
@@ -316,7 +317,7 @@ export class ArenaRoom extends BaseRoom {
       if (!s.memberId) s.stats = null; // les bots jouent le profil par défaut
     }
     this.phase = "playing";
-    this.sim = new ArenaSim({ seed: randomSeed(), halfSeconds: this.opts.halfSeconds, slots: this.slots.map(s => ({ charId: s.charId, customChar: s.customChar || undefined, name: s.pseudo || undefined, human: !!s.memberId, loadout: s.loadout, stats: s.stats || undefined })) });
+    this.sim = new ArenaSim({ seed: randomSeed(), halfSeconds: this.opts.halfSeconds, tiebreak: this.opts.tiebreak, slots: this.slots.map(s => ({ charId: s.charId, customChar: s.customChar || undefined, name: s.pseudo || undefined, human: !!s.memberId, loadout: s.loadout, stats: s.stats || undefined })) });
     this.acc = Object.create(null); this.touchBy = new Array(10).fill(null); this.lastSeen = -1;
     for (const s of this.slots) if (s.memberId && s.identity) this.noteDomain(s.identity, s.charId);
     this.brain = new ArenaBrain(this.sim, this.opts.botLevel);
@@ -393,7 +394,12 @@ export class ArenaRoom extends BaseRoom {
       const domaines = [...new Set([...(pickDom ? [pickDom] : []), ...(a.domaines || [])])];
       bySlot[s.slot] = { goals: a.goals, assists: a.assists, saves: a.saves, tackles: a.tackles, shots: a.shots, powerups: a.powerups, mvp: mvpId ? mvpId === s.identity : mvp === s.slot, domaines, scorerDomaines: a.scorerDomaines || [] };
     }
-    this.results = { score: [...sim.score], ratings, mvp, stats: sim.stats, personal: bySlot, slots: this.slotInfo(), teams: this.teams, progression };
+    const HL_TYPES = new Set(["GOAL", "SAVE", "POST", "OVERTIME", "SHOOTOUT"]);
+    const highlights = (sim.events || [])
+      .filter(e => HL_TYPES.has(e.type) || (e.type === "SKILL" && e.beat >= 0))
+      .slice(-10)
+      .map(e => ({ t: Math.round(e.t || 0), type: e.type, slot: e.slot ?? -1, team: e.team, move: e.move, assist: e.assist, own: !!e.own, score: e.score }));
+    this.results = { score: [...sim.score], ratings, mvp, stats: sim.stats, personal: bySlot, slots: this.slotInfo(), teams: this.teams, progression, goldenGoal: !!sim.goldenGoal, shootout: sim.shootout || null, highlights };
     this.broadcast({ t: "a.end", ...this.results });
     this.broadcastState();
     this.after(10 * 60 * 1000, () => this.lobby?.closeRoom(this));

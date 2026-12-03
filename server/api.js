@@ -13,9 +13,8 @@ import { RETENTION } from '../shared/retention.js';
 import { randomBytes } from 'node:crypto';
 
 const BODY_LIMIT = 16 * 1024;
-// PATCH /api/me : somme des plafonds par champ (apparences 24 Kio + power-ups 8 + répartitions 8 + réglages 2 + club 4) ;
-// à 16 Kio, un profil complet envoyé à la première connexion d'un compte pouvait être refusé en silence (B1)
-const ME_BODY_LIMIT = 64 * 1024;
+// PATCH /api/me : somme des plafonds par champ (apparences 24 Kio + customChars 20 + power-ups 8 + répartitions 8 + réglages 2 + club 4)
+const ME_BODY_LIMIT = 80 * 1024;
 const FIELD_CAPS = { looks: 24576, loadouts: 8192, statAlloc: 8192 };
 const STATUS = {
   PSEUDO_INVALID: 400, PSEUDO_RESERVED: 400, PASSWORD_INVALID: 400, BAD_INPUT: 400, BAD_JSON: 400,

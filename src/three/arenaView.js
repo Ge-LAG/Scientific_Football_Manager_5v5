@@ -831,7 +831,7 @@ export function createArenaView(container, options) {
     const skillLeft = skillBuf.left(serverNow());
     const nearWall = me ? (FIELD.HZ - Math.abs(me[1]) < 3.0 || (Math.abs(me[1]) > FIELD.GOAL_HW + 0.5 && FIELD.HX - Math.abs(me[0]) < 3.0)) : false;
     return {
-      score: L.s, clock: L.c, half: L.h, phase: L.ph, mySlot, sp: L.sp || null,
+      score: L.s, clock: L.c, half: L.h, phase: L.ph, mySlot, sp: L.sp || null, gg: !!L.gg, so: L.so || null,
       me: me && { stamina: me[5], charging: !!(me[6] & 16), charge: me[7], sprinting: !!(me[6] & 1), nearWall, puActive: !!(me[6] & 8), puCd: me[9], hasBall: L.b[6] === mySlot,
         pus: lo.map((id, k) => ({ id, cd: k === 0 ? me[9] : me[11] || 0, active: !!((me[12] || 0) & (1 << k)) })),
         skill: { cd: skillLeft, max: skillBuf.length, pending: skillBuf.pending } },

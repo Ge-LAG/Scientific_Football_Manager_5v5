@@ -1129,5 +1129,13 @@ html.reduced-fx .sc-sheen { display: none; }
 .tut-dribbles { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 8px; }
 .tut-dribble { padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.09); border-left: 3px solid var(--sc, var(--cyan)); }
 .reduced-fx .live-key, .reduced-fx .live-dir, .reduced-fx .skill-callout { transition: none; animation: none; box-shadow: none; }
+@media (max-width: 1380px) { .live-keys { gap: 5px; padding: 4px 9px; max-width: calc(100vw - 340px); } .live-key { padding: 2px 6px; } .live-key-lbl { font-size: 0.66rem; } .live-dpad { display: none; } }
 @media (max-width: 900px) { .live-keys { display: none; } }
+
+/* Temps forts, tirs au but & tournois (T-007 / T-008 / T-010) */
+.shootout-box { display: flex; flex-direction: column; align-items: center; padding: 6px 12px; border-radius: 8px; background: rgba(255, 215, 0, 0.08); border: 1px solid rgba(255, 215, 0, 0.35); }
+.match-highlights { text-align: left; }
+.hl-list { display: grid; gap: 5px; }
+.hl-item { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.035); border-left: 3px solid var(--cyan); }
+.tourney-match { padding: 10px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.1); }
 
