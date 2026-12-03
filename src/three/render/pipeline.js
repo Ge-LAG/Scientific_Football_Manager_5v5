@@ -14,19 +14,19 @@ import { normLevel } from "./quality.js";
 export const PIPELINE_PRESETS = {
   low: { composer: false, maxRatio: 1, exposure: 1.0 },
   medium: {
-    composer: true, maxRatio: 1, exposure: 1.0, msaa: 0, aa: "smaa", ao: false,
-    bloom: { strength: 0.45, radius: 0.3, threshold: 1.0, scale: 0.5, mips: 4 }, // 4 niveaux de flou au lieu de 5 : −2 appels (budget A6)
-    grade: { vignette: 0.32, contrast: 0.14, saturation: 1.1, grain: 0, chroma: 0, split: 0.5 },
+    composer: true, maxRatio: 1, exposure: 1.02, msaa: 0, aa: "smaa", ao: false,
+    bloom: { strength: 0.52, radius: 0.34, threshold: 0.96, scale: 0.5, mips: 4 }, // 4 niveaux de flou au lieu de 5 : −2 appels (budget A6)
+    grade: { vignette: 0.36, contrast: 0.18, saturation: 1.14, grain: 0, chroma: 0, split: 0.6 },
   },
   high: {
-    composer: true, maxRatio: 1.5, exposure: 1.0, msaa: 0, aa: "smaa", ao: false,
-    bloom: { strength: 0.5, radius: 0.35, threshold: 1.0, scale: 1 },
-    grade: { vignette: 0.36, contrast: 0.16, saturation: 1.12, grain: 0.028, chroma: 0, split: 0.7 },
+    composer: true, maxRatio: 1.5, exposure: 1.02, msaa: 0, aa: "smaa", ao: false,
+    bloom: { strength: 0.58, radius: 0.38, threshold: 0.95, scale: 1 },
+    grade: { vignette: 0.40, contrast: 0.20, saturation: 1.16, grain: 0.025, chroma: 0, split: 0.78 },
   },
   ultra: {
-    composer: true, maxRatio: 2, exposure: 1.0, msaa: 4, aa: "smaa", ao: true,
-    bloom: { strength: 0.55, radius: 0.38, threshold: 1.0, scale: 1 },
-    grade: { vignette: 0.38, contrast: 0.17, saturation: 1.13, grain: 0.032, chroma: 0.0012, split: 0.8 },
+    composer: true, maxRatio: 2, exposure: 1.02, msaa: 4, aa: "smaa", ao: true,
+    bloom: { strength: 0.64, radius: 0.42, threshold: 0.94, scale: 1 },
+    grade: { vignette: 0.42, contrast: 0.22, saturation: 1.18, grain: 0.028, chroma: 0.0014, split: 0.85 },
   },
 };
 

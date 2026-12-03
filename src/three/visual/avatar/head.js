@@ -7,8 +7,8 @@ import { headModel, skullGeo, earGeos, noseGeos, eyeGeos, browGeos, mouthGeos, f
 import { hairStyle } from "./hair.js";
 
 const TAU = Math.PI * 2;
-// échelle de la tête (proportions adultes : tête un peu plus petite que le modèle d'origine)
-export const HS = 0.93;
+// échelle de la tête (proportions adultes athlétiques ~1:7,5, moins cartoon)
+export const HS = 0.85;
 
 // Masquage des cheveux sous les couvre-chefs
 const HIDE = {

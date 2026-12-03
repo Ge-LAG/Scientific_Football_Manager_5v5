@@ -19,8 +19,8 @@ const HL = FIELD.HX, HW = FIELD.HZ;           // demi-longueur / demi-largeur du
 const GOAL_HW = FIELD.GOAL_HW, GOAL_H = FIELD.GOAL_H, GOAL_D = FIELD.GOAL_D;
 const WALL_H = 4;
 const ROWS = 7, ROW_D = 0.9, ROW_RISE = 0.5, ROW_H0 = 0.9;
-// intensités HDR (> 1 = capté par le bloom)
-const HDR = { strip: 2.3, team: 1.7, lamp: 4.2, led: 1.55, screen: 1.25, lines: 0.6 };
+// intensités HDR (> 1 = capté par le bloom) : LEDs électriques et lignes plus nettes sur stade nocturne contrasté
+const HDR = { strip: 2.75, team: 2.05, lamp: 4.8, led: 1.85, screen: 1.35, lines: 0.85 };
 const FLASHES = { low: 0, medium: 140, high: 260, ultra: 360 };
 const SHADOW = { high: [2048, 2.5], ultra: [3072, 3.5] };
 const WEAR_SIZE = 256; // masque d'usure du gazon (texels)
@@ -945,14 +945,14 @@ export function createStadium(scene, { quality = "high", homeColor = NEON.coral,
   })();
   group.add(stars);
 
-  // ── Éclairage : soleil (clé) chaud, contre-jour froid, débouchage chaud, accent magenta ──
-  const hemi = new THREE.HemisphereLight(0xaebcff, 0x2a1830, 0.95);
-  const sun = new THREE.DirectionalLight(0xfff0e0, 2.7);
+  // ── Éclairage nocturne compétitif : clé blanche nette, ombres profondes, contre-jours cyan & magenta électriques ──
+  const hemi = new THREE.HemisphereLight(0x90b4ff, 0x101524, 0.72);
+  const sun = new THREE.DirectionalLight(0xf6f8ff, 2.95);
   sun.position.set(15, 26, 16);
   sun.target.position.set(0, 0, 0);
-  const rim = new THREE.DirectionalLight(0x66dcff, 1.25); rim.position.set(-18, 11, -24);
-  const fill = new THREE.DirectionalLight(0xffb27a, 0.45); fill.position.set(-12, 6, 22);
-  const accent = new THREE.DirectionalLight(NEON.magenta, 0.35); accent.position.set(22, 8, -26);
+  const rim = new THREE.DirectionalLight(0x38e8ff, 1.55); rim.position.set(-18, 11, -24);
+  const fill = new THREE.DirectionalLight(0xffa66b, 0.38); fill.position.set(-12, 6, 22);
+  const accent = new THREE.DirectionalLight(NEON.magenta, 0.55); accent.position.set(22, 8, -26);
   const flashLight = new THREE.HemisphereLight(0xffffff, 0x000000, 0);
   group.add(hemi, sun, sun.target, rim, fill, accent, flashLight);
   parts.sun = sun;

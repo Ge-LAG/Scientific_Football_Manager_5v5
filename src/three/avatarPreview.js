@@ -15,12 +15,12 @@ export function createAvatarPreview(container, { charId, player = null, appearan
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.05, 50);
-  // éclairage studio : lumière principale chaude, contre-jour froid, remplissage
-  scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x1a1030, 0.9));
-  const key = new THREE.DirectionalLight(0xfff1dd, 2.2); key.position.set(2.5, 4, 3); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
+  // éclairage studio eSport : clé blanche nette, ombres profondes, contre-jours cyan & magenta électriques
+  scene.add(new THREE.HemisphereLight(0x98beff, 0x0e1222, 0.72));
+  const key = new THREE.DirectionalLight(0xf6f8ff, 2.5); key.position.set(2.5, 4, 3); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1, near: 0.5, far: 12 }); scene.add(key);
-  const rim = new THREE.DirectionalLight(0x66e8ff, 2.4); rim.position.set(-3, 2.5, -3); scene.add(rim);
-  const rim2 = new THREE.DirectionalLight(0xff66e5, 1.4); rim2.position.set(3, 1.5, -2.5); scene.add(rim2);
+  const rim = new THREE.DirectionalLight(0x2eeeff, 2.8); rim.position.set(-3, 2.5, -3); scene.add(rim);
+  const rim2 = new THREE.DirectionalLight(0xff2ae0, 1.8); rim2.position.set(3, 1.5, -2.5); scene.add(rim2);
   // socle néon
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.95, 0.12, 64), new THREE.MeshStandardMaterial({ color: 0x0c1022, roughness: 0.35, metalness: 0.6 }));
   base.position.y = -0.06; base.receiveShadow = true; scene.add(base);

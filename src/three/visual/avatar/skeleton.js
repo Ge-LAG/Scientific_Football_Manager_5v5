@@ -25,10 +25,10 @@ export const PARENT_INDEX = BONES.map(n => (PARENT[n] ? B[PARENT[n]] : -1));
 
 // Morphologies : largeur (w), profondeur (d), poitrine, ventre, épaules, hanches, membres, cou
 export const BUILDS = {
-  slim:     { w: 0.86, d: 0.88, chest: 0.94, belly: 0.92, sh: 0.92, hip: 0.95, limb: 0.84, neck: 0.9 },
-  normal:   { w: 1, d: 1, chest: 1, belly: 1, sh: 1, hip: 1, limb: 1, neck: 1 },
-  athletic: { w: 1.04, d: 1.05, chest: 1.16, belly: 0.94, sh: 1.1, hip: 1, limb: 1.13, neck: 1.14 },
-  stocky:   { w: 1.17, d: 1.2, chest: 1.08, belly: 1.32, sh: 1.08, hip: 1.12, limb: 1.2, neck: 1.22 },
+  slim:     { w: 0.88, d: 0.88, chest: 0.98, belly: 0.90, sh: 0.96, hip: 0.94, limb: 0.86, neck: 0.92 },
+  normal:   { w: 1.02, d: 1.0, chest: 1.05, belly: 0.96, sh: 1.06, hip: 0.98, limb: 1.02, neck: 1.02 },
+  athletic: { w: 1.06, d: 1.05, chest: 1.18, belly: 0.90, sh: 1.15, hip: 0.98, limb: 1.14, neck: 1.14 },
+  stocky:   { w: 1.17, d: 1.18, chest: 1.12, belly: 1.24, sh: 1.12, hip: 1.10, limb: 1.20, neck: 1.20 },
 };
 
 // Profil du tronc (y, demi-largeur, demi-profondeur, décalage z) — morphologie normale
