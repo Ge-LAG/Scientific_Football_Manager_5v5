@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "next": 13,
+  "next": 14,
   "tickets": [
     {
       "id": "T-001",
@@ -282,6 +282,32 @@
       "claimed_by": null,
       "risk": "normal",
       "kind": "feature"
+    },
+    {
+      "id": "T-013",
+      "title": "Refonte direction artistique 3D : rendu stylisé mature, compétitif et flashy",
+      "type": "deliver",
+      "for": "agent",
+      "status": "resolved",
+      "detail": "Remplacer le cel-shading cartoon + gros contour noir par un PBR stylisé athlétique avec Fresnel compétitif, proportions adultes (tête 0.85), stade nocturne pro contrasté aux accents LED flashy, étalonnage cinéma et HUD eSport.",
+      "criteria": [],
+      "serves": [
+        "R4",
+        "R3"
+      ],
+      "blocked_by": [],
+      "origin": null,
+      "created": "2026-12-03",
+      "closed": "2026-12-03",
+      "claimed_by": "builder-t013",
+      "risk": "normal",
+      "kind": "ui",
+      "claimed_on": "2026-12-03",
+      "model": "Claude Sonnet 5.5",
+      "branch": "update-method-9.0.1",
+      "base": "9760b2399c44b379a9b1415dd5ff5d8791e1fbf8",
+      "commit": "deca50c01ce753bf93ec4ffb1a0ef25ba39c4f34",
+      "delivery": 3
     }
   ],
   "fog": [

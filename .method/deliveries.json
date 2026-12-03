@@ -150,6 +150,75 @@
       "severe_found": 0,
       "skills_named": [],
       "skills_opened": []
+    },
+    {
+      "n": 3,
+      "date": "2026-12-03",
+      "at": "2026-12-03T12:02",
+      "commit": "deca50c01ce753bf93ec4ffb1a0ef25ba39c4f34",
+      "tip": "deca50c01ce753bf93ec4ffb1a0ef25ba39c4f34",
+      "merge_brought": 0,
+      "action": "push-branch",
+      "ref": "update-method-9.0.1",
+      "tickets": [
+        "T-013"
+      ],
+      "titles": [
+        "Refonte direction artistique 3D : rendu stylisé mature, compétitif et flashy"
+      ],
+      "risk": "normal",
+      "by": "orchestrator",
+      "model": "Claude Sonnet 5.5",
+      "builders": [
+        {
+          "by": "builder-t013",
+          "model": "Claude Sonnet 5.5"
+        }
+      ],
+      "verdicts": [
+        {
+          "kind": "review",
+          "by": "reviewer-t013",
+          "model": "Claude Sonnet 5.5",
+          "tier": "A",
+          "result": "pass",
+          "report": "evidence/reports/review-T-013.md",
+          "missing_means": null,
+          "limits": null
+        },
+        {
+          "kind": "use",
+          "by": "tester-t013",
+          "model": "Claude Sonnet 5.5",
+          "tier": "A",
+          "result": "pass",
+          "report": "evidence/reports/use-T-013.md",
+          "missing_means": [
+            "api"
+          ],
+          "limits": null
+        }
+      ],
+      "gate": "evidence/gates/deca50c01ce7.json",
+      "integrity": {
+        "flags": 0,
+        "explained": null
+      },
+      "covers": {
+        "R4": "held",
+        "R3": "held"
+      },
+      "vision_sha256": "b3aa5b3b4cadf04809448251250a216d1b53273f3288e244b0700587f6eef690",
+      "unverified": null,
+      "note": "Livraison T-013 sur update-method-9.0.1 : refonte direction artistique 3D stylisée mature, compétitive et flashy (PBR stylisé fluide + micro-spéculaire + Fresnel électrique, contour graphique fin, proportions adultes athlétiques HS=0.85, stade nocturne pro contrasté aux LEDs électriques, étalonnage cinéma, HUD eSport). 944/944 tests verts, revue (reviewer-t013) et test visuel WebGL réel (tester-t013) PASS.",
+      "tokens": null,
+      "late": {
+        "review": [],
+        "use": []
+      },
+      "severe_found": 0,
+      "skills_named": [],
+      "skills_opened": []
     }
   ],
   "briefs": []

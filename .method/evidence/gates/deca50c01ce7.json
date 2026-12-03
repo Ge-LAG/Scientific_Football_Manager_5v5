@@ -1,0 +1,51 @@
+{
+  "schema_version": 2,
+  "commit": "deca50c01ce753bf93ec4ffb1a0ef25ba39c4f34",
+  "date": "2026-12-03",
+  "by": "orchestrator",
+  "checkout": "clean",
+  "platform": "Linux-6.18.65-x86_64-with-glibc2.39",
+  "config_sha256": "e7c772e852b309778176a9a390eba10a6d910bc965a879f9cb17b7624cef007a",
+  "result": "pass",
+  "steps": [
+    {
+      "name": "install",
+      "command": "npm ci",
+      "exit_code": 0,
+      "duration_s": 7.1,
+      "log_sha256": "410541a2036e81b1e78defbe01ebbd87bfcb26a124a63933ad439666bce09c74",
+      "log_bytes": 223
+    },
+    {
+      "name": "tests",
+      "command": "npm test",
+      "exit_code": 0,
+      "duration_s": 442.0,
+      "log_sha256": "032898467de249e48a4589aff759d1479791c06a9b5ed37c06557eed47fc0bfc",
+      "log_bytes": 263247
+    },
+    {
+      "name": "build",
+      "command": "npm run build",
+      "exit_code": 0,
+      "duration_s": 14.5,
+      "log_sha256": "eddaa1366bb9c7e3ee9ecc5341f50c628bda51b56b9ce94515b729df2be63c81",
+      "log_bytes": 7803
+    },
+    {
+      "name": "method",
+      "command": "python3 .method/tools/method.py validate",
+      "exit_code": 0,
+      "duration_s": 0.4,
+      "log_sha256": "45252b8657b05d7ea0563e7fada9ee26b25e848633edec36a4f1870ff0606363",
+      "log_bytes": 16
+    }
+  ],
+  "integrity": {
+    "base": "c0b21bca718ef125aee4246b09da9170c988f4df",
+    "deleted_tests": [],
+    "skips_added": [],
+    "assertions_removed": [],
+    "flags": 0
+  }
+}
