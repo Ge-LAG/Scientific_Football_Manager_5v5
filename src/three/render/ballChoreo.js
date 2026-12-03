@@ -15,7 +15,7 @@ const holdEnv = u => smooth(0, 0.14, u) * (1 - smooth(0.74, 1, u));
 // geste qui libère le ballon au contact c : tenu jusqu'au contact, rendu à la simulation juste après
 const releaseEnv = (u, c) => (u < c ? smooth(0, 0.12, u) : 1 - smooth(c, c + 0.12, u));
 
-export const CHOREO_MOVES = ["feint", "cut", "roulette", "stepover", "nutmeg", "wallpass", "wallkick"];
+export const CHOREO_MOVES = ["feint", "cut", "roulette", "stepover", "nutmeg", "wallpass", "wallkick", "elastico", "rainbow", "fakeshot"];
 
 /**
  * Position locale du ballon et poids de mélange avec la simulation.
@@ -33,6 +33,17 @@ export function choreoLocal(move, u, side = 1, { height = 1.8, contact = 0.45 } 
       return { x: -s * 0.2 * smooth(0.45, 0.92, u), y: BALL_Y, z: 0.44 - 0.08 * Math.sin(Math.PI * u), w: holdEnv(u) };
     case "cut": // appui puis intérieur du pied : le ballon glisse latéralement dans la direction du crochet
       return { x: s * 0.42 * smooth(0.12, 0.7, u), y: BALL_Y, z: 0.42 - 0.14 * smooth(0.08, 0.5, u), w: holdEnv(u) };
+    case "elastico": { // virgule : extérieur rapide d'un côté puis fouetté sec de l'intérieur vers l'opposé
+      const out = smooth(0.05, 0.38, u) * (1 - smooth(0.38, 0.58, u));
+      const snap = smooth(0.4, 0.82, u);
+      return { x: s * (-0.34 * out + 0.46 * snap), y: BALL_Y + 0.04 * Math.sin(Math.PI * snap), z: 0.44 + 0.1 * snap - 0.06 * out, w: holdEnv(u) };
+    }
+    case "fakeshot": // armé de frappe annulé : semelle qui bloque puis glisse sur le côté
+      return { x: s * 0.34 * smooth(0.46, 0.9, u), y: BALL_Y, z: 0.46 - 0.16 * smooth(0.2, 0.52, u) + 0.12 * smooth(0.55, 0.92, u), w: holdEnv(u) };
+    case "rainbow": { // coup du sombrero : talon qui pince le ballon vers l'arrière puis le catapulte au-dessus de la tête
+      const lift = smooth(0.15, contact, u);
+      return { x: 0, y: BALL_Y + 0.65 * lift, z: 0.34 - 0.45 * smooth(0, 0.25, u) + 0.35 * lift, w: releaseEnv(u, contact) };
+    }
     case "roulette": { // semelle : le ballon tourne autour des appuis avec le bassin (léger retard)
       const e = ease(clamp01(u / 0.9)), a = TAU * e - 0.55 * Math.sin(Math.PI * e), r = 0.3 - 0.08 * Math.sin(Math.PI * e);
       return { x: Math.sin(a) * r, y: BALL_Y, z: Math.cos(a) * r, w: holdEnv(u) };

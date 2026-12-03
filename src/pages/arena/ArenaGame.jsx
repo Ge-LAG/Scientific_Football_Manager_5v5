@@ -26,6 +26,7 @@ import { TouchControls, RotatePrompt } from "./TouchControls.jsx";
 import { touchSizeOf, touchVibrateOn } from "./touchModel.js";
 import { adaptTeams } from "../../../shared/colors.js";
 import { colorBlindOn } from "../../ui/a11yPrefs.js";
+import { LiveControlsBar, SkillCallout, ControlsTutorialModal } from "../../ui/ArenaControlsHud.jsx";
 
 // écran de fin : boutons inactifs pendant 1 s après le coup de sifflet final (A, Espace ou clic martelés en jeu)
 const END_GRACE_MS = 1000;
@@ -38,6 +39,8 @@ export function ArenaGame({ room, init, end, onLeave }) {
   const toast = useToast(); const noticeRef = useRef(null);
   noticeRef.current = n => toast?.(t("ctl.notice." + n.kind, { name: n.name || "" }), n.kind === "padConnected" ? "var(--lime)" : "var(--gold)");
   const [hud, setHud] = useState(null); const [feed, setFeed] = useState([]); const [banner, setBanner] = useState(null); const [emote, setEmote] = useState(null);
+  const [callout, setCallout] = useState(null); const [tutOpen, setTutOpen] = useState(false);
+  const comboRef = useRef({ count: 0, at: 0 }); const calloutTimer = useRef(null);
   const mod = room.opts.training ? room.opts.module || "bases" : null; // module d'entraînement actif
   const modKeys = useRef(new Set(MODULES[mod || "bases"]));
   const ctxRef = useRef(newCtx()); // suivi : situation arrêtée en cours, faute commise
@@ -82,6 +85,14 @@ export function ArenaGame({ room, init, end, onLeave }) {
         if (ev.type === "EMOTE_KEY") { game.send({ t: "emote", e: ["👏", "🔥", "😱", "😂", "GG"][ev.n - 1] }); return; }
         if (ev.local) return;
         comm.event(ev);
+        if (ev.type === "SKILL" && ev.slot === ms && ev.move) {
+          const now = Date.now();
+          const combo = now - comboRef.current.at < 5000 ? comboRef.current.count + 1 : 1;
+          comboRef.current = { count: combo, at: now };
+          setCallout({ move: ev.move, combo, beat: ev.beat >= 0, at: now });
+          clearTimeout(calloutTimer.current);
+          calloutTimer.current = setTimeout(() => setCallout(null), 1700);
+        }
         if (ev.type === "GOAL") { setBanner({ ev, at: Date.now() }); setTimeout(() => setBanner(null), 3000); }
         if (FEED_TYPES.has(ev.type)) setFeed(f => [...f.slice(-5), { ...ev, key: Math.random() }]);
       },
@@ -218,10 +229,17 @@ export function ArenaGame({ room, init, end, onLeave }) {
         {hud?.phase === "kickoff" && hud.clock >= room.opts.halfSeconds - 1 && <div className="hud-center"><div className="h1" style={{ animation: "pop .5s" }}>{t("arena.kickoff")}</div></div>}
         {emote && <div className="emote-float">{emote.e} <span className="small">{emote.from}</span></div>}
         {hud?.board && <Scoreboard slots={slots} hud={hud} teams={T} keyBoard={kbm("board")} />}
+        {callout && !ended && !menu && <SkillCallout callout={callout} reducedFx={reducedFxOn(settings)} />}
+        {!isTouch && !spectator && !ended && !menu && !tutOpen && me && (
+          <LiveControlsBar keys={keys} hud={hud} me={me} onOpenTutorial={() => { setTutOpen(true); viewRef.current?.setMenu(true); }} />
+        )}
         {isTouch && viewRef.current && !ended && !spectator && <TouchControls touch={viewRef.current.touch} t={t} lang={lang} hud={hud} slots={slots} mySlot={mySlot} contextKeys={keys.controls.contextKeys !== false} canSwitch={canSwitch} size={touchSizeOf(settings)} vibrate={touchVibrateOn(settings, reducedFxOn(settings))} color={myChar?.color} onMenu={() => viewRef.current?.setMenu(true)} />}
         {isTouch && !ended && !spectator && <RotatePrompt t={t} />}
         <Subtitles sub={comm.subtitle} label={t("comm.region")} concealed={!!menu || ended} />
-        {(menu || ended) && (
+        {tutOpen && !ended && (
+          <ControlsTutorialModal keys={keys} pad={!!hud?.usingPad} onClose={() => { setTutOpen(false); viewRef.current?.setMenu(false); }} />
+        )}
+        {(menu || ended) && !tutOpen && (
           <div className="hud-menu">
             {ended && end ? <EndScreen end={end} slots={slots} mySlot={mySlot} training={room.opts.training} roomCode={room.code} onLeave={onLeave} again={() => { const kind = game.joined?.kind; const o = room.opts; onLeave(); if (kind === "local") setTimeout(() => game.create("local", "arena", { botLevel: o.botLevel, halfSeconds: o.halfSeconds, training: o.training, module: o.module }), 50); }} rematch={game.joined?.kind === "online" ? room.rematch : null} onRematch={() => game.send({ t: "a.rematch" })} onJoinRematch={code => game.send({ t: "room.join", code })} />
               : ended ? <Card elevated><p>{t("common.loading")}</p></Card> : (
@@ -229,6 +247,7 @@ export function ArenaGame({ room, init, end, onLeave }) {
                 <div className="h2 row nowrap"><Icon name={room.canPause ? "pause" : "more"} />{room.canPause ? t("arena.menu") : t("arena.menuLive")}</div>
                 <p className={"small mb8" + (room.paused ? "" : " muted")} role="status">{room.paused ? t("arena.pausedNote") : room.canPause ? t("arena.pausing") : t("arena.liveNote")}</p>
                 <button className="btn primary block mb8" autoFocus onClick={() => viewRef.current?.setMenu(false)}><Icon name="play" />{t("arena.resume")}</button>
+                <button className="btn magenta block mb8" onClick={() => setTutOpen(true)}>🎓 {t("tutorial.title")}</button>
                 {/* entraînement : mises en situation au clavier / à la manette (le panneau d'objectifs est à la souris) */}
                 {room.opts.training && drillMenu(mod).length > 0 && (
                   <div className="mt8" role="group" aria-label={t("training.title")}>

@@ -1092,3 +1092,41 @@ html.reduced-fx .sc-sheen { display: none; }
 .seg button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .controls-table td, .controls-table th { padding: 5px 6px; } .controls-table td:not(:first-child), .controls-table th:not(:first-child) { text-align: right; white-space: nowrap; }
 .pu-card .row.between.nowrap > .row { min-width: 0; flex: 1; } .pu-card .row.between.nowrap > .row > div { min-width: 0; overflow-wrap: anywhere; }
+
+/* HUD interactif des touches en direct, callout dribbles & tutoriel (T-005) */
+.live-keys { position: absolute; left: 50%; bottom: max(12px, var(--safe-b)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(7, 10, 24, 0.78); border: 1px solid rgba(0, 240, 255, 0.28); backdrop-filter: blur(8px); pointer-events: none; z-index: 12; max-width: calc(100vw - 260px); }
+.live-mode { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.live-mode.atk { background: rgba(0, 240, 255, 0.16); color: var(--cyan); border: 1px solid rgba(0, 240, 255, 0.4); }
+.live-mode.def { background: rgba(255, 196, 0, 0.16); color: var(--gold); border: 1px solid rgba(255, 196, 0, 0.4); }
+.live-dpad { display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1; }
+.live-dpad-row { display: flex; gap: 2px; }
+.live-dir { font-size: 0.58rem; width: 14px; height: 13px; display: grid; place-items: center; border-radius: 3px; background: rgba(255, 255, 255, 0.07); color: rgba(255, 255, 255, 0.45); transition: background 0.08s, color 0.08s, transform 0.08s; }
+.live-dir.lit { background: var(--cyan); color: #050814; transform: scale(1.15); box-shadow: 0 0 8px var(--cyan); }
+.live-keys-list { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow: hidden; }
+.live-key { display: flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); transition: transform 0.08s, background 0.08s, border-color 0.08s, box-shadow 0.08s; white-space: nowrap; }
+.live-key.accent { border-color: rgba(255, 0, 229, 0.42); background: rgba(255, 0, 229, 0.08); }
+.live-key.lit { transform: translateY(-2px) scale(1.06); background: rgba(0, 240, 255, 0.24); border-color: var(--cyan); box-shadow: 0 0 12px rgba(0, 240, 255, 0.55); }
+.live-key.accent.lit { background: rgba(255, 0, 229, 0.3); border-color: var(--magenta); box-shadow: 0 0 14px rgba(255, 0, 229, 0.65); }
+.live-key-lbl { font-size: 0.72rem; font-weight: 600; color: rgba(255, 255, 255, 0.9); }
+.live-tut-btn { pointer-events: auto; white-space: nowrap; padding: 3px 8px; font-size: 0.72rem; }
+
+.skill-callout { position: absolute; left: 50%; top: 82px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; padding: 7px 16px; border-radius: 999px; background: rgba(8, 12, 28, 0.86); border: 2px solid var(--sc, var(--cyan)); box-shadow: 0 0 22px color-mix(in srgb, var(--sc, var(--cyan)) 55%, transparent); pointer-events: none; z-index: 15; animation: skillPop 0.28s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.skill-callout.reduced { animation: none; box-shadow: none; }
+.skill-callout-ico { font-size: 1.15rem; }
+.skill-callout-name { font-family: var(--font-disp); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--sc, var(--cyan)); font-size: 0.95rem; }
+.skill-callout-combo { font-weight: 900; font-size: 0.85rem; padding: 2px 7px; border-radius: 999px; background: var(--sc, var(--cyan)); color: #050814; }
+.skill-callout-beat { font-size: 0.72rem; font-weight: 800; color: var(--lime); letter-spacing: 0.05em; text-transform: uppercase; }
+@keyframes skillPop { 0% { opacity: 0; transform: translateX(-50%) scale(0.72) translateY(8px); } 100% { opacity: 1; transform: translateX(-50%) scale(1) translateY(0); } }
+
+.tut-modal { width: min(680px, 94vw); max-height: calc(100dvh - 36px); overflow-y: auto; }
+.tut-steps { display: grid; gap: 8px; }
+.tut-step { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.09); transition: border-color 0.12s, background 0.12s; }
+.tut-step.lit { border-color: var(--cyan); background: rgba(0, 240, 255, 0.12); }
+.tut-step.ok { border-color: rgba(184, 255, 0, 0.45); background: rgba(184, 255, 0, 0.07); }
+.tut-check { font-size: 1.15rem; }
+.tut-done { margin-top: 4px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 215, 0, 0.14); border: 1px solid rgba(255, 215, 0, 0.45); color: var(--gold); font-weight: 800; text-align: center; }
+.tut-dribbles { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 8px; }
+.tut-dribble { padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.09); border-left: 3px solid var(--sc, var(--cyan)); }
+.reduced-fx .live-key, .reduced-fx .live-dir, .reduced-fx .skill-callout { transition: none; animation: none; box-shadow: none; }
+@media (max-width: 900px) { .live-keys { display: none; } }
+

@@ -18,17 +18,19 @@ const THIGH = 0.42, SHIN = 0.417, ANKLE = 0.088, HIP_DROP = 0.05, PELVIS = 0.975
 // la phase u calée sur le début réel de l'action (render/avatarState.js)
 const DUR = { kick: 0.55, pass: 0.45, header: 0.62, tackle: 0.75, poke: 0.45, dive: 0.9, throw: 0.6,
   // gestes techniques de l'Arène
-  roulette: 0.45, feint: 0.35, stepover: 0.35, nutmeg: 0.3, wallpass: 0.35, wallkick: 0.4, cut: 0.3 };
+  roulette: 0.45, feint: 0.35, stepover: 0.38, nutmeg: 0.3, wallpass: 0.35, wallkick: 0.4, cut: 0.3,
+  elastico: 0.42, rainbow: 0.52, fakeshot: 0.38 };
 const ONE_SHOT = new Set(Object.keys(DUR));
 // états en boucle à variante (déterministe quand la vue la fournit)
 const LOOPS = new Set(["celebrate", "stunned", "charge", "press", "cheer", "dejected", "stop", "wall", "hold"]);
 const VARIANTS = { celebrate: CELEBRATIONS.length, cheer: CHEERS.length, dejected: DEJECTIONS.length, stop: STOP_IDLES.length };
 // Poids du regard selon l'état
 const LOOK = { loco: 1, charge: 0.45, kick: 0.25, pass: 0.5, header: 0.1, tackle: 0.25, poke: 0.4, dive: 0.15, celebrate: 0, stunned: 0,
-  roulette: 0.1, feint: 0.5, stepover: 0.4, nutmeg: 0.3, wallpass: 0.5, wallkick: 0.2, cut: 0.4, press: 0.9,
+  roulette: 0.1, feint: 0.5, stepover: 0.4, nutmeg: 0.3, wallpass: 0.5, wallkick: 0.2, cut: 0.4,
+  elastico: 0.35, rainbow: 0.2, fakeshot: 0.45, press: 0.9,
   throw: 0.3, hold: 0.6, cheer: 0.15, dejected: 0, stop: 0.7, wall: 0.5 };
 // gestes orientés (côté donné par diveDir : +1 = gauche du joueur)
-const SIDED = new Set(["feint", "stepover", "cut", "wallkick"]);
+const SIDED = new Set(["feint", "stepover", "cut", "wallkick", "elastico", "fakeshot"]);
 export { CELEBRATIONS };
 const ARM_BONES = ["upperArmL", "forearmL", "handL", "upperArmR", "forearmR", "handR"];
 
@@ -510,18 +512,89 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
     p[FURROW] = 0.6;
     return p;
   }
-  // Passement de jambe : une jambe décrit un cercle au-dessus du ballon (intérieur -> extérieur)
+  // Passement de jambe double : deux ciseaux alternés nerveux au-dessus du ballon puis poussée d'épaule
   function poseStepover(p, u, s) {
     p.fill(0);
-    const k = smoothstep(0, 0.15, u) * (1 - smoothstep(0.85, 1, u)), a = TAU * smoothstep(0.05, 0.9, u), lg = s > 0 ? 1 : 0;
-    rot(p, "hips", 0.1, 0.18 * s * Math.sin(a) * k, 0.1 * s * Math.sin(a / 2) * k);
-    rot(p, "spine", 0.14 * k, -0.1 * s * Math.sin(a) * k, -0.12 * s * Math.sin(a / 2) * k); rot(p, "head", 0.32 * k, 0, 0);
-    leg(p, lg, 0.55 * Math.sin(a / 2) * k + 0.05, 0.06 + 0.5 * Math.sin(a - 0.7) * k, 0.3 * k, 0.1 + 0.95 * Math.sin(a / 2) * k, 0.25 * k);
-    leg(p, 1 - lg, 0.18 + 0.12 * k, 0.08, 0.1, 0.1 + 0.4 * k);
-    arm(p, 0, 0.2, 0.3 + 0.55 * k, 0, 0.5); arm(p, 1, 0.2, 0.3 + 0.55 * k, 0, 0.5);
+    const k = smoothstep(0, 0.12, u) * (1 - smoothstep(0.88, 1, u));
+    const half = u < 0.5 ? 0 : 1;
+    const localU = half === 0 ? u * 2 : (u - 0.5) * 2;
+    const a = TAU * smoothstep(0.04, 0.96, localU);
+    const curS = half === 0 ? s : -s;
+    const lg = curS > 0 ? 1 : 0;
+    rot(p, "hips", 0.14 * k, 0.22 * curS * Math.sin(a) * k, 0.14 * curS * Math.sin(a / 2) * k);
+    rot(p, "spine", 0.18 * k, -0.14 * curS * Math.sin(a) * k, -0.16 * curS * Math.sin(a / 2) * k);
+    rot(p, "head", 0.34 * k, 0, 0);
+    leg(p, lg, 0.6 * Math.sin(a / 2) * k + 0.06, 0.08 + 0.55 * Math.sin(a - 0.65) * k, 0.35 * k, 0.12 + 1.0 * Math.sin(a / 2) * k, 0.28 * k);
+    leg(p, 1 - lg, 0.2 + 0.14 * k, 0.08, 0.1, 0.12 + 0.45 * k);
+    arm(p, 0, 0.24, 0.34 + 0.6 * k, 0, 0.55); arm(p, 1, 0.24, 0.34 + 0.6 * k, 0, 0.55);
     flatFoot(p, 1 - lg);
     p[PY] = groundY(p);
+    p[FURROW] = 0.55 * k;
+    return p;
+  }
+  // Elastico (virgule) : fouetté extérieur de la cheville puis claquement intérieur explosif vers l'opposé
+  function poseElastico(p, u, s) {
+    p.fill(0);
+    const k = smoothstep(0, 0.1, u) * (1 - smoothstep(0.88, 1, u));
+    const whipOut = smoothstep(0.05, 0.38, u) * (1 - smoothstep(0.38, 0.56, u));
+    const snapIn = smoothstep(0.38, 0.72, u) * (1 - smoothstep(0.78, 1, u));
+    const lg = s > 0 ? 1 : 0;
+    const sway = (-0.28 * whipOut + 0.45 * snapIn) * s;
+    rot(p, "hips", 0.22 * k, 0.32 * sway, 0.2 * sway);
+    rot(p, "spine", 0.26 * k, -0.18 * sway, -0.26 * sway);
+    rot(p, "chest", 0.1 * k, 0.22 * sway, -0.12 * sway);
+    rot(p, "head", 0.24 * k, 0.18 * sway, 0.14 * sway);
+    leg(p, lg, 0.42 * k + 0.18 * snapIn, 0.12 + 0.58 * whipOut - 0.18 * snapIn, (-0.38 * whipOut + 0.48 * snapIn), 0.35 + 0.62 * whipOut + 0.25 * snapIn, 0.3 * snapIn - 0.2 * whipOut);
+    leg(p, 1 - lg, 0.34 * k, 0.14, 0.1, 0.62 * k, 0);
+    arm(p, lg, 0.28, 0.35 + 0.72 * k, 0, 0.65);
+    arm(p, 1 - lg, 0.46 * k, 0.28 + 0.48 * snapIn, 0, 0.8);
+    flatFoot(p, 1 - lg);
+    p[PX] = s * (0.09 * snapIn - 0.04 * whipOut);
+    p[PY] = groundY(p) + 0.04 * snapIn;
+    p[FURROW] = 0.75 * k;
+    return p;
+  }
+  // Arc-en-ciel (sombrero) : talon qui pince le ballon, impulsion en l'air, talon arrière qui le catapulte au-dessus
+  function poseRainbow(p, u) {
+    p.fill(0);
+    const pinch = smoothstep(0.05, 0.34, u) * (1 - smoothstep(0.38, 0.55, u));
+    const flick = smoothstep(0.32, 0.56, u) * (1 - smoothstep(0.68, 0.96, u));
+    const air = Math.sin(Math.PI * smoothstep(0.28, 0.86, u));
+    const k = smoothstep(0, 0.1, u) * (1 - smoothstep(0.9, 1, u));
+    rot(p, "hips", 0.24 * pinch - 0.22 * flick, 0.15 * pinch, 0);
+    rot(p, "spine", 0.3 * pinch - 0.26 * flick, 0, 0);
+    rot(p, "chest", 0.12 * pinch - 0.18 * flick, 0, 0);
+    rot(p, "head", 0.25 * pinch - 0.35 * flick, 0, 0);
+    // jambe gauche : appui puis saut
+    leg(p, 0, 0.35 * pinch + 0.55 * air, 0.1, 0.08, 0.55 * pinch + 0.75 * air, 0.3 * air);
+    // jambe droite : talon plié haut derrière pour soulever le ballon
+    leg(p, 1, -0.35 * pinch - 0.55 * flick, 0.12, -0.15 * flick, 1.35 * pinch + 1.65 * flick, 0.5 * flick);
+    arm(p, 0, 0.35 + 0.45 * flick, 0.35 + 0.85 * air, 0, 0.5);
+    arm(p, 1, 0.35 + 0.45 * flick, 0.35 + 0.85 * air, 0, 0.5);
+    if (air < 0.05) flatFoot(p, 0);
+    p[PY] = groundY(p) + 0.24 * air;
+    p[SMILE] = 0.6 * flick;
     p[FURROW] = 0.5 * k;
+    return p;
+  }
+  // Feinte de frappe : grand armé de tir stoppé net en plein vol puis crochet ravageur
+  function poseFakeShot(p, u, s) {
+    p.fill(0);
+    const wind = smoothstep(0, 0.38, u) * (1 - smoothstep(0.42, 0.62, u));
+    const cut = smoothstep(0.42, 0.78, u) * (1 - smoothstep(0.84, 1, u));
+    const k = smoothstep(0, 0.08, u) * (1 - smoothstep(0.9, 1, u));
+    const lg = s > 0 ? 1 : 0;
+    rot(p, "hips", -0.14 * wind + 0.24 * cut, -0.38 * wind + 0.42 * s * cut, 0.18 * s * cut);
+    rot(p, "spine", -0.1 * wind + 0.28 * cut, -0.22 * wind + 0.18 * s * cut, -0.24 * s * cut);
+    rot(p, "head", 0.15 * k, 0.28 * s * cut, 0.12 * s * cut);
+    leg(p, lg, -0.78 * wind + 0.45 * cut, 0.14 + 0.42 * cut, 0.2 * cut, 1.45 * wind + 0.65 * cut, 0.35 * wind);
+    leg(p, 1 - lg, 0.26 * wind + 0.42 * cut, 0.12, 0.1, 0.35 * wind + 0.75 * cut, 0);
+    arm(p, 1 - lg, 0.45 * wind + 0.2 * cut, 0.65 * wind + 0.5 * cut, 0, 0.45);
+    arm(p, lg, -0.35 * wind + 0.45 * cut, 0.35 + 0.45 * k, 0, 0.7);
+    flatFoot(p, 1 - lg);
+    p[PX] = s * 0.08 * cut;
+    p[PY] = groundY(p);
+    p[FURROW] = 0.8 * k;
     return p;
   }
   // Petit pont : pointe du pied courte et sèche entre les jambes de l'adversaire
@@ -595,8 +668,8 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
   function fadeFor(prev, next) {
     if (next === "kick" && prev === "charge") return 0.05;
     if (next === "throw" && prev === "hold") return 0.08;
-    if (next === "dive" || next === "tackle" || next === "roulette" || next === "cut" || next === "nutmeg" || next === "poke") return 0.08;
-    if (prev === "roulette" || prev === "wallkick") return 0.14;
+    if (next === "dive" || next === "tackle" || next === "roulette" || next === "cut" || next === "nutmeg" || next === "poke" || next === "elastico" || next === "rainbow" || next === "fakeshot") return 0.08;
+    if (prev === "roulette" || prev === "wallkick" || prev === "rainbow") return 0.14;
     if (prev === "dive" || prev === "tackle" || prev === "dejected" || (prev === "celebrate" && CELEBRATIONS[st.variant] === "kneeSlide")) return 0.35;
     if (next === "celebrate" || next === "cheer" || next === "dejected" || next === "hold") return 0.2;
     if (next === "stop" || next === "wall") return 0.3;
@@ -706,6 +779,9 @@ export function createAnimator({ bones, rest, keeper = false, height = 1.8, root
       case "wallpass": posePass(live, u, 1); break;
       case "wallkick": poseWallkick(live, u, st.side); break;
       case "cut": poseCut(live, u, st.side); break;
+      case "elastico": poseElastico(live, u, st.side); break;
+      case "rainbow": poseRainbow(live, u); break;
+      case "fakeshot": poseFakeShot(live, u, st.side); break;
       case "press": {
         // pressing : garde basse de biais, piétinement ; se fond dans la course quand on accélère
         const run = smoothstep(2.5, 5.5, v);

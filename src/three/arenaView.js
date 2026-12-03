@@ -360,7 +360,27 @@ export function createArenaView(container, options) {
       case "SECOND_HALF": goalNow = null; break;
       case "KICKOFF": goalNow = null; break;
       case "CALL": if (fx) effects.ring(pos, "#FFD700", { radius: 1.4, duration: 0.5 }); break;
-      case "SKILL": if (fx) { effects.burst(pos, color, { count: ev.move === "roulette" ? 22 : 14, speed: 2.5, up: 0.5 }); if (ev.move === "wallkick" || ev.move === "wallpass") effects.dust?.(pos); } break;
+      case "SKILL": if (fx) {
+        const mv = ev.move;
+        if (mv === "rainbow") {
+          effects.burst(pos, "#FF00E5", { count: reducedFx ? 12 : 28, speed: 3.4, up: 2.2 });
+          if (!reducedFx) { effects.ring(pos.clone().setY(0.06), "#FFD700", { radius: 1.35, duration: 0.55 }); effects.sparks?.(pos.clone().setY(0.9), "#00F0FF", { count: 14, speed: 3.2, up: 2.6, life: 0.55, gravity: 4.5, bright: 2.4 }); }
+        } else if (mv === "elastico") {
+          effects.burst(pos, "#00F0FF", { count: reducedFx ? 10 : 24, speed: 3.6, up: 0.7 });
+          if (!reducedFx) { effects.ring(pos.clone().setY(0.05), "#00F0FF", { radius: 1.15, duration: 0.42 }); effects.sparks?.(pos, "#B8FF00", { count: 10, speed: 3.8, up: 0.6, life: 0.35, gravity: 3, bright: 2.0 }); }
+        } else if (mv === "fakeshot") {
+          effects.burst(pos, "#FFD700", { count: reducedFx ? 10 : 20, speed: 2.8, up: 0.5 });
+          effects.dust?.(pos);
+          if (!reducedFx) effects.ring(pos.clone().setY(0.05), "#FFD700", { radius: 1.05, duration: 0.38 });
+        } else if (mv === "nutmeg") {
+          effects.burst(pos, "#B8FF00", { count: reducedFx ? 10 : 20, speed: 3.2, up: 0.4 });
+          if (!reducedFx) effects.sparks?.(pos, "#FFD700", { count: 10, speed: 3.5, up: 0.4, life: 0.4, gravity: 3, bright: 2.2 });
+        } else {
+          effects.burst(pos, color, { count: mv === "roulette" ? (reducedFx ? 12 : 24) : 14, speed: 2.6, up: 0.5 });
+          if (mv === "roulette" && !reducedFx) effects.ring(pos.clone().setY(0.05), color, { radius: 1.1, duration: 0.45 });
+          if (mv === "wallkick" || mv === "wallpass") effects.dust?.(pos);
+        }
+      } break;
       case "FREEKICK": case "PENALTY": if (fx) { effects.ring(new THREE.Vector3(ev.x ?? pos.x, 0.05, ev.z ?? pos.z), ev.type === "PENALTY" ? "#FF3366" : "#FFD700", { radius: 1.2, duration: 1.2 }); } break;
       case "DRILL": if (fx && pos) effects.ring(pos.setY(0.05), "#39FF14", { radius: 1.6, duration: 0.8 }); break; // entraînement : mise en situation (W-050)
     }
@@ -654,6 +674,13 @@ export function createArenaView(container, options) {
       yaw, pitch: input.state.pitch, zoom: input.state.zoom, me: mySlot != null && interactive ? avatars[mySlot]?.group : null,
       ball: ballPos, ballVel, owner: latest ? latest.b[6] : -1, avatars, phase: latest?.ph,
     });
+    // effet de vitesse dynamique : léger élargissement du champ de vision au sprint ou sur un élan (désactivé en effets réduits)
+    const meFlags = mySlot != null && latest?.p?.[mySlot] ? (latest.p[mySlot][6] || 0) : 0;
+    const targetFov = (!reducedFx && replayRt == null && interactive && mySlot != null && (meFlags & 129)) ? 68 : 62;
+    if (Math.abs(camera.fov - targetFov) > 0.04) {
+      camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 8);
+      camera.updateProjectionMatrix();
+    }
     // étiquettes de nom : masquées près de la caméra (caméras joueur / proche) et au-dessus de son propre joueur ;
     // marqueurs au sol sous chaque joueur (calque instancié)
     for (let i = 0; i < avatars.length; i++) {
@@ -802,9 +829,10 @@ export function createArenaView(container, options) {
     const L = latest; const me = mySlot != null ? L.p[mySlot] : null;
     const lo = mySlot != null ? loadoutOf(mySlot) : [];
     const skillLeft = skillBuf.left(serverNow());
+    const nearWall = me ? (FIELD.HZ - Math.abs(me[1]) < 3.0 || (Math.abs(me[1]) > FIELD.GOAL_HW + 0.5 && FIELD.HX - Math.abs(me[0]) < 3.0)) : false;
     return {
       score: L.s, clock: L.c, half: L.h, phase: L.ph, mySlot, sp: L.sp || null,
-      me: me && { stamina: me[5], charging: !!(me[6] & 16), charge: me[7], puActive: !!(me[6] & 8), puCd: me[9], hasBall: L.b[6] === mySlot,
+      me: me && { stamina: me[5], charging: !!(me[6] & 16), charge: me[7], sprinting: !!(me[6] & 1), nearWall, puActive: !!(me[6] & 8), puCd: me[9], hasBall: L.b[6] === mySlot,
         pus: lo.map((id, k) => ({ id, cd: k === 0 ? me[9] : me[11] || 0, active: !!((me[12] || 0) & (1 << k)) })),
         skill: { cd: skillLeft, max: skillBuf.length, pending: skillBuf.pending } },
       fps: lastFps, quality: qm.level, replay: !!replay && performance.now() / 1000 >= replay.beginAt, locked: input.state.locked, menu: menuOpen, paused: pausedRt != null, board: boardOpen, cam: rig.mode, follow: rig.follow, usingPad: input.state.usingPad,

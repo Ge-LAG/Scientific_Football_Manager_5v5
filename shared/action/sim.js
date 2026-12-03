@@ -140,7 +140,7 @@ export const GESTURE = { REF_WINDOW: 0.4, REF_TURN: 0.6, FLAT_FOOTED: 1.0, STICK
 /**
  * @param {{ own: boolean, stick: {x:number,z:number}|null, heading: number, wall: {d:number,nx:number,nz:number}|null,
  *           ahead: {speed:number}|null, sprint?: boolean }} c
- * @returns {"feint"|"roulette"|"cut"|"stepover"|"nutmeg"|"wallpass"|"wallkick"|null}
+ * @returns {"feint"|"roulette"|"cut"|"stepover"|"nutmeg"|"wallpass"|"wallkick"|"elastico"|"rainbow"|null}
  */
 export function classifyGesture({ own, stick, heading, wall, ahead, sprint }) {
   const sx = stick?.x || 0, sz = stick?.z || 0, m = hyp(sx, sz);
@@ -153,8 +153,11 @@ export function classifyGesture({ own, stick, heading, wall, ahead, sprint }) {
   if (m <= GESTURE.STICK) return "feint";
   const rel = wrap(Math.atan2(sz, sx) - heading);
   if (Math.abs(rel) > 2.2) return "roulette";
-  if (Math.abs(rel) < 0.7) return ahead && (sprint || ahead.speed < GESTURE.FLAT_FOOTED) ? "nutmeg" : "stepover";
-  return "cut";
+  if (Math.abs(rel) < 0.7) {
+    if (ahead) return (sprint || ahead.speed < GESTURE.FLAT_FOOTED) ? "nutmeg" : "stepover";
+    return sprint ? "rainbow" : "stepover";
+  }
+  return sprint ? "elastico" : "cut";
 }
 
 export class ArenaSim {
@@ -494,13 +497,18 @@ export class ArenaSim {
     if (inp.call && this.ball.owner !== p.slot && p.callUntil <= t) { p.callUntil = t + 1.6; this.event("CALL", p.slot); } // appel de balle
     const own = this.ball.owner === p.slot;
     const aim = this.phase === "setpiece" && this.setPiece?.taker === p.slot ? p.facing : inp.aim; // coup de pied arrêté : direction choisie
-    // tir chargé : on charge tant que le bouton est maintenu, on frappe au relâchement
+    // tir chargé : on charge tant que le bouton est maintenu, on frappe au relâchement (passe/geste pendant la charge → feinte de frappe)
     if (p.shootLock && !inp.shoot) p.shootLock = false; // la touche de tir doit être relâchée après une récupération
-    if (own && inp.shoot && p.kickCd <= 0 && !p.shootLock) { p.charging = true; p.charge = Math.min(1, p.charge + DT / 0.85); }
+    let didFakeShot = false;
+    if (own && p.charging && (inp.pass || inp.skill) && p.skillCd <= t && p.stunUntil <= t && this.phase !== "setpiece") {
+      p.charging = false; p.charge = 0; p.shootLock = true; didFakeShot = true;
+      const heading = t - p.refAt <= GESTURE.REF_WINDOW + 1e-9 ? p.refHeading : face0;
+      this.skillMove(p, inp, heading, "fakeshot");
+    } else if (own && inp.shoot && p.kickCd <= 0 && !p.shootLock) { p.charging = true; p.charge = Math.min(1, p.charge + DT / 0.85); }
     else if (own && p.charging && !inp.shoot) { this.shoot(p, aim, p.charge, inp); p.charging = false; p.charge = 0; }
     else if (!own) { p.charging = false; p.charge = 0; }
-    if (own && (inp.pass || inp.lob) && p.kickCd <= 0 && !p.charging) this.pass(p, aim, inp.lob, inp);
-    if (inp.skill && p.skillCd <= t && p.stunUntil <= t && this.phase !== "setpiece") {
+    if (!didFakeShot && own && (inp.pass || inp.lob) && p.kickCd <= 0 && !p.charging) this.pass(p, aim, inp.lob, inp);
+    if (!didFakeShot && inp.skill && p.skillCd <= t && p.stunUntil <= t && this.phase !== "setpiece") {
       const heading = t - p.refAt <= GESTURE.REF_WINDOW + 1e-9 ? p.refHeading : face0;
       this.skillMove(p, inp, heading);
     }
@@ -1088,12 +1096,12 @@ export class ArenaSim {
   // vers l'arrière → roulette ; de côté → crochet ; vers l'avant → passement de jambes, ou petit pont
   // (défenseur devant ET sprint maintenu ou défenseur à l'arrêt) ; vers une paroi proche → une-deux avec
   // la paroi ; dos à une paroi → appui mural (aussi sans ballon). Un seul événement SKILL par geste.
-  skillMove(p, inp, heading = p.facing) {
+  skillMove(p, inp, heading = p.facing, forcedMove = null) {
     const t = this.time; const q = statOf(p, "Dribble", this) / 99; const own = this.ball.owner === p.slot;
     const m = hyp(inp.mx || 0, inp.mz || 0); const ix = m > 0.2 ? inp.mx / m : 0, iz = m > 0.2 ? inp.mz / m : 0;
     const wall = this.nearWall(p);
     const ahead = own ? this.defenderAhead(p, heading) : null;
-    const move = classifyGesture({ own, stick: { x: inp.mx || 0, z: inp.mz || 0 }, heading, wall, ahead: ahead ? { speed: hyp(ahead.vx, ahead.vz) } : null, sprint: !!inp.sprint });
+    const move = forcedMove || classifyGesture({ own, stick: { x: inp.mx || 0, z: inp.mz || 0 }, heading, wall, ahead: ahead ? { speed: hyp(ahead.vx, ahead.vz) } : null, sprint: !!inp.sprint });
     if (!move) return;
     if (!own) { this.wallKick(p, ix, iz, wall, q); this.event("SKILL", p.slot, { move: "wallkick", ok: true, beat: -1 }); return; } // appui mural sans ballon
     const rel = m > 0.2 ? wrap(Math.atan2(iz, ix) - heading) : 0;
@@ -1102,6 +1110,34 @@ export class ArenaSim {
     const burst = (ang, s) => { p.vx += Math.cos(ang) * s; p.vz += Math.sin(ang) * s; };
     switch (move) {
       case "cut": { const side = Math.sign(rel) || 1; burst(heading + side * Math.PI / 2, 4 + q * 3); dodge(0.4, 0.3); p.diveDir = -side; break; }
+      case "elastico": { // virgule (flip-flap) : fouetté extérieur-intérieur explosif, très efficace contre le défenseur proche
+        const side = Math.sign(rel) || 1;
+        const opp = this.nearestOpp(p, 3.6);
+        if (opp && this.rng() < 0.48 + q * 0.42 - (statOf(opp, "Réflexes", this) - 60) / 220) {
+          opp.feintedUntil = t + 0.35 + q * 0.4; beat = opp.slot;
+        }
+        burst(heading + side * 1.15, 5.2 + q * 3.2); dodge(0.45, 0.42); p.dashUntil = t + 0.25; p.diveDir = -side; break;
+      }
+      case "rainbow": { // coup du sombrero (arc-en-ciel) : lob par-dessus la tête + accélération pour reprendre derrière
+        this.release(p); const b = this.ball;
+        const spd = 6.4 + q * 2.4;
+        b.vx = Math.cos(heading) * spd; b.vz = Math.sin(heading) * spd; b.vy = 5.4 + q * 1.2;
+        this.pendingPass = { from: p.slot, t, self: true };
+        const opp = this.nearestOpp(p, 3.4);
+        if (opp && this.rng() < 0.45 + q * 0.4) { opp.feintedUntil = t + 0.45 + q * 0.3; beat = opp.slot; }
+        p.facing = heading; burst(heading, 4.8 + q * 2.6); dodge(0.42, 0.35); p.boostUntil = t + 0.7; break;
+      }
+      case "fakeshot": { // feinte de frappe : annule l'armé, met dans le vent les défenseurs proches et change brusquement d'appui
+        let bd = 99;
+        for (const o of this.players) {
+          if (o.team === p.team) continue; const d = hyp(o.x - p.x, o.z - p.z);
+          if (d < 4.2 && this.rng() < 0.52 + q * 0.38 - (statOf(o, "Réflexes", this) - 60) / 220) {
+            o.feintedUntil = t + 0.4 + q * 0.4; if (d < bd) { bd = d; beat = o.slot; }
+          }
+        }
+        const side = m > 0.2 ? (Math.sign(rel) || 1) : (this.rng() < 0.5 ? 1 : -1);
+        burst(heading + side * 1.25, 4.2 + q * 2.6); dodge(0.42, 0.38); p.diveDir = -side; break;
+      }
       case "feint": { // les défenseurs proches sont mis dans le vent, on repart du côté opposé au plus proche
         const opp = this.nearestOpp(p, 3.5); let bd = 99;
         for (const o of this.players) {
@@ -1141,8 +1177,9 @@ export class ArenaSim {
       case "wallkick": this.wallKick(p, ix, iz, wall, q); break; // sa propre recharge et son action (un seul SKILL, B2)
     }
     if (move !== "wallkick") {
-      p.skillCd = t + 1.5 - q * 0.6 + (move === "roulette" || move === "nutmeg" ? 0.4 : 0);
-      p.action = move; p.actionUntil = t + (move === "roulette" ? 0.45 : 0.35);
+      p.skillCd = t + 1.5 - q * 0.6 + (move === "roulette" || move === "nutmeg" || move === "rainbow" ? 0.4 : move === "elastico" ? 0.2 : 0);
+      const actDur = move === "rainbow" ? 0.52 : move === "roulette" ? 0.45 : move === "elastico" ? 0.42 : move === "fakeshot" || move === "stepover" ? 0.38 : 0.35;
+      p.action = move; p.actionUntil = t + actDur;
     }
     if (ok && beat >= 0) this.bump(p, "dribbles"); // dribble = geste réussi qui élimine un défenseur (événement DRIBBLE)
     this.event("SKILL", p.slot, { move, ok, beat }, ok ? "dribble_reussi" : null);

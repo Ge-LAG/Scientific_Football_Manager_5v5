@@ -423,7 +423,8 @@ test("gestes : correspondance attendue direction (relative à la course) → ges
   assert.equal(skillForDirection(0.3, { defenderAhead: true }), "stepover", "défenseur en mouvement, sans sprint");
   assert.equal(skillForDirection(0.3, { defenderAhead: true, sprint: true }), "nutmeg");
   assert.equal(skillForDirection(-0.3, { defenderAhead: true, defenderStill: true }), "nutmeg");
-  assert.equal(skillForDirection(0.3, { sprint: true }), "stepover", "personne devant");
+  assert.equal(skillForDirection(0.3, { sprint: true }), "rainbow", "personne devant en sprint : arc-en-ciel");
+  assert.equal(skillForDirection(Math.PI / 2, { sprint: true }), "elastico", "côté en sprint : elastico");
   // la direction compte par rapport à la course, pas au monde : course vers +z, stick vers -z = roulette
   assert.equal(expectedSkill({ mx: 0, mz: -1, heading: Math.PI / 2 }), "roulette");
   assert.equal(expectedSkill({ mx: 1, mz: 0, heading: Math.PI / 2 }), "cut");

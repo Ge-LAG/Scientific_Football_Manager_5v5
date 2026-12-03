@@ -7,7 +7,7 @@
 //  - priorité des états (plongeon > geste > étourdi > charge > ballon en main du gardien > pressing > course) ;
 //  - lissage de l'orientation (le serveur fait pivoter instantanément).
 
-export const SKILLS = new Set(["cut", "feint", "roulette", "stepover", "nutmeg", "wallpass", "wallkick"]);
+export const SKILLS = new Set(["cut", "feint", "roulette", "stepover", "nutmeg", "wallpass", "wallkick", "elastico", "rainbow", "fakeshot"]);
 
 // Minutage visuel par geste : contact = phase de la pose (0..1) à l'instant de l'action côté simulation (départ du
 // ballon), dur = durée visuelle (s) du geste, lead = anticipation (s) prise dans le tampon d'interpolation.
@@ -20,11 +20,14 @@ export const ACTION_TIMING = Object.freeze({
   dive: { contact: 0, dur: 0.9, lead: 0 },
   roulette: { contact: 0, dur: 0.45, lead: 0 },
   feint: { contact: 0, dur: 0.35, lead: 0 },
-  stepover: { contact: 0, dur: 0.35, lead: 0 },
+  stepover: { contact: 0, dur: 0.38, lead: 0 },
   cut: { contact: 0, dur: 0.35, lead: 0 },
+  elastico: { contact: 0, dur: 0.42, lead: 0 },
+  fakeshot: { contact: 0, dur: 0.38, lead: 0 },
   wallkick: { contact: 0, dur: 0.4, lead: 0 },
   // gestes qui libèrent le ballon dès le départ : la pointe / l'intérieur du pied frappe à l'instant du départ
   nutmeg: { contact: 0.42, dur: 0.35, lead: 0.08 },
+  rainbow: { contact: 0.46, dur: 0.52, lead: 0.08 },
   wallpass: { contact: 0.48, dur: 0.35, lead: 0.08 },
 });
 export const WINDUP_SPEED = 1.5; // élan (avant le contact) joué 1,5× plus vite pour tenir dans l'anticipation disponible

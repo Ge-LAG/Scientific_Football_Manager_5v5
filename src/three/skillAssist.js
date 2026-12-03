@@ -5,7 +5,7 @@
 // - recharge estimée après un geste (anneau du HUD) ;
 // - tampon d'appui : un appui pendant la fin de recharge est conservé ~150 ms et part dès qu'elle se termine.
 
-export const SKILL_MOVES = ["cut", "feint", "roulette", "stepover", "nutmeg", "wallpass", "wallkick"];
+export const SKILL_MOVES = ["cut", "feint", "roulette", "stepover", "nutmeg", "wallpass", "wallkick", "elastico", "rainbow", "fakeshot"];
 export const SKILL_BUFFER_S = 0.15;
 export const FLAT_FOOTED = 1.0; // m/s : défenseur « arrêté » (petit pont possible sans sprint)
 
@@ -17,8 +17,11 @@ export function skillForDirection(rel, { defenderAhead = false, sprint = false, 
   if (rel == null) return "feint";
   const a = Math.abs(wrap(rel));
   if (a > 2.2) return "roulette";
-  if (a < 0.7) return defenderAhead && (sprint || defenderStill) ? "nutmeg" : "stepover";
-  return "cut";
+  if (a < 0.7) {
+    if (defenderAhead) return (sprint || defenderStill) ? "nutmeg" : "stepover";
+    return sprint ? "rainbow" : "stepover";
+  }
+  return sprint ? "elastico" : "cut";
 }
 
 // Geste attendu (porteur ou non) : paroi proche d'abord (une-deux vers la paroi, appui mural en s'en éloignant),
@@ -37,7 +40,7 @@ export function expectedSkill({ mx = 0, mz = 0, heading = 0, hasBall = true, wal
 export function skillCooldown(move, dribble) {
   const q = Math.max(1, Math.min(99, Number.isFinite(dribble) ? dribble : 50)) / 99;
   if (move === "wallkick") return 1.2 - 0.4 * q;
-  return 1.5 - 0.6 * q + (move === "roulette" || move === "nutmeg" ? 0.4 : 0);
+  return 1.5 - 0.6 * q + (move === "roulette" || move === "nutmeg" || move === "rainbow" ? 0.4 : move === "elastico" ? 0.2 : 0);
 }
 
 // Tampon d'appui du geste technique. Temps : t = horloge locale (s), serverNow = temps de simulation estimé
