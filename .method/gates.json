@@ -1,6 +1,31 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "checkout": "clean",
-  "setup": [],
-  "checks": []
+  "setup": [
+    {
+      "name": "install",
+      "command": "npm ci",
+      "timeout_s": 900
+    }
+  ],
+  "checks": [
+    {
+      "name": "tests",
+      "kind": "unit",
+      "command": "npm test",
+      "timeout_s": 600
+    },
+    {
+      "name": "build",
+      "kind": "build",
+      "command": "npm run build",
+      "timeout_s": 180
+    },
+    {
+      "name": "method",
+      "kind": "lint",
+      "command": "python3 .method/tools/method.py validate",
+      "timeout_s": 60
+    }
+  ]
 }

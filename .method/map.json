@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "next": 4,
+  "next": 13,
   "tickets": [
     {
       "id": "T-001",
@@ -20,7 +20,15 @@
       "needs_card": true,
       "card": {
         "why": "Vérification que seul un humain peut faire. Facultative.",
-        "if_nothing": "Rien n’est bloqué : la vérification reste notée comme non faite."
+        "if_nothing": "Rien n’est bloqué : la vérification reste notée comme non faite.",
+        "where": "Serveur local (npm start) ou instance de préproduction dans votre navigateur",
+        "how": [
+          "Ouvrir l'application et vérifier l'accueil en français puis le basculement EN",
+          "Lancer un match solo Manager et un match solo Arène et vérifier la fluidité et les commandes",
+          "Créer un compte test, tester un salon privé par code, puis supprimer le compte test"
+        ],
+        "expect": "Tous les parcours fonctionnent sans erreur console et le rendu est fluide sur votre poste.",
+        "minutes": 15
       }
     },
     {
@@ -28,7 +36,7 @@
       "title": "Adapter la CI, les scripts et les consignes qui appellent encore les commandes de l’ancienne méthode",
       "type": "deliver",
       "for": "agent",
-      "status": "open",
+      "status": "resolved",
       "detail": "The V9 tool no longer has context, search, read, reindex, health, fingerprint, replace, new, close, backlog, loop or po ask, and `validate --project-ready` is now `validate` (docs/reference.md lists every command; docs/migration.md maps old to new). The old records moved to .method/archive/v8.0.0-2026-11-27/. The migration left the project's own files untouched; these still call or cite what is gone: .github/workflows/ci.yml line 22 (validate --project-ready); scripts/ci-local.mjs (calls validate --project-ready and falls back on scan() and main() of the old method.py, which no longer exist); tests/platform-ci.test.js, tests/platform-hardening.test.js and tests/platform-production.test.js (they assert on those calls); docs/PRODUCTION.md. Replace or remove each call, then run the project's checks.",
       "criteria": [
         "A1 No tracked file outside .method/archive calls a command the V9 tool does not have",
@@ -38,17 +46,23 @@
       "blocked_by": [],
       "origin": "migration V9",
       "created": "2026-11-27",
-      "closed": null,
-      "claimed_by": null,
+      "closed": "2026-12-03",
+      "claimed_by": "builder-t002",
       "risk": "normal",
-      "kind": "debt"
+      "kind": "debt",
+      "claimed_on": "2026-12-03",
+      "model": "antigravity",
+      "branch": "update-method-9.0.1",
+      "base": "9c337e240d494454dfc607382bbcc20a24e9e077",
+      "commit": "25c716bb6fb120a99b9a79b10dfe3fc358b7b6da",
+      "delivery": 1
     },
     {
       "id": "T-003",
       "title": "Reprendre sur la carte ce que l’ancienne méthode tenait encore ouvert",
       "type": "task",
       "for": "agent",
-      "status": "open",
+      "status": "resolved",
       "detail": "The migration from METHOD 8.0.0 carried backlog items, product questions and what waited for the PO. It did not carry the HTML records of the earlier method: they are whole under .method/archive/v8.0.0-2026-11-27/, and the tool no longer reads them. What they still held open:\nWork records not finished (11, in .method/archive/v8.0.0-2026-11-27/work/): W-030 [active] Recette exploratoire joueur et backlog de corrections; W-040 [ready] Temps forts d'après-match (Arène); W-042 [ready] Carte de résumé de match partageable (image); W-043 [ready] Jeu hors ligne installable (PWA); W-046 [ready] Nouveaux scientifiques invités et domaines; W-047 [ready] Tournoi entre amis (Manager); W-048 [ready] Séries entre amis (au meilleur des 3 ou 5); W-051 [ready] Carrière du Labo : réglages de match, style adverse et sauvegarde compte; W-053 [ready] Arène : prolongation « But en or » ou tirs au but en cas d'égalité; W-054 [ready] Carrière du Labo : statistiques individuelles et distinctions de saison; W-063 [ready] Progression RPG horizontale : XP, niveaux et spécialisations des scientifiques.\nFindings not closed (1, in .method/archive/v8.0.0-2026-11-27/records/): TD-005 [blocked] Évaluer Higgsfield pour les assets et les commentaires du jeu.\nAlso there, built and never formally closed: 53 work record(s) and 10 finding(s) in status review. They need no ticket.\nFor each work record and finding listed: add a ticket (ticket add, with its real risk, the promises it serves, a severity for a defect), or note why not: done since, superseded, or already on the map (ticket list --grep). Read the resume point first: it says what the PO paused or postponed, and that still holds. Decide where the constraints and decisions that still bind must live now: Vision.md part B for product rules, the entry file for technical ones. Then ticket resolve.",
       "criteria": [
         "A1 Every work record and finding listed is a ticket, or has a stated reason not to be",
@@ -58,10 +72,205 @@
       "blocked_by": [],
       "origin": "migration V9",
       "created": "2026-11-27",
+      "closed": "2026-12-03",
+      "claimed_by": null,
+      "answer": "Les 11 lots ouverts V8 et le constat TD-005 ont été repris sur la carte V9 : W-030 est couvert par la carte PO T-001 ; W-053 -> T-007 ; W-048+W-047 -> T-008 ; W-051+W-054 -> T-009 ; W-040+W-042 -> T-010 ; W-043 -> T-011 ; W-063+W-046 -> T-012 ; TD-005 placé dans fog (bloqué sur le compte PO). Les demandes prioritaires du PO ont été créées en T-004, T-005 et T-006. Les contraintes produit vivent désormais dans Vision.md.",
+      "resolved_by": "orchestrator"
+    },
+    {
+      "id": "T-004",
+      "title": "Créateur de personnage personnalisé (en plus des 16 consultants)",
+      "type": "deliver",
+      "for": "agent",
+      "status": "open",
+      "detail": "Ajouter un mode dédié permettant de créer jusqu'à 8 scientifiques personnalisés (identité, domaine, poste, slogan, apparence 3D complète, répartition de caractéristiques au même budget de 612 pts, choix de 2 power-ups), sauvegardés en local et sur le compte, jouables dans l'Arène et visibles par les autres joueurs, sans modifier les 16 personnages d'origine.",
+      "criteria": [
+        "A1 Page Créateur accessible avec aperçu 3D temps réel, édition identité/look/stats/2 power-ups",
+        "A2 Personnages custom sauvegardés (localStorage + API /api/me + profil WS) et sélectionnables dans l'Arène et visibles dans le Roster",
+        "A3 Les 16 personnages d'origine restent strictement inchangés ; tests automatisés ajoutés"
+      ],
+      "serves": [
+        "R4",
+        "P3"
+      ],
+      "blocked_by": [],
+      "origin": "PO",
+      "created": "2026-12-03",
       "closed": null,
-      "claimed_by": null
+      "claimed_by": null,
+      "risk": "normal",
+      "kind": "feature"
+    },
+    {
+      "id": "T-005",
+      "title": "Améliorations gameplay et graphismes Arène : tutoriel de touches, HUD interactif et dribbles avancés",
+      "type": "deliver",
+      "for": "agent",
+      "status": "open",
+      "detail": "Ajouter un tutoriel interactif de touches (validation en direct à l'appui des vraies touches via useBindings), un affichage interactif des touches en cours de jeu (illumination temps réel, contexte attaque/défense, prédiction du dribble actif), 3 nouvelles techniques de dribbles (elastico, arc-en-ciel, feinte de frappe) avec animations squelettiques 3D poussées, effets visuels dédiés, callouts néon/combos et FOV dynamique de sprint (respectant reducedFx).",
+      "criteria": [
+        "A1 Tutoriel interactif de touches accessible en jeu et adapté aux touches réelles du joueur (FR/EN, zéro touche figée)",
+        "A2 Barre interactive des touches en cours de jeu qui s'illumine en direct et s'adapte au contexte ballon/défense",
+        "A3 Nouveaux dribbles (elastico, rainbow, fakeshot) simulés côté serveur/partagé, animés en 3D avec FX dédiés et tests automatisés"
+      ],
+      "serves": [
+        "R3",
+        "P2"
+      ],
+      "blocked_by": [],
+      "origin": "PO",
+      "created": "2026-12-03",
+      "closed": null,
+      "claimed_by": null,
+      "risk": "normal",
+      "kind": "feature"
+    },
+    {
+      "id": "T-006",
+      "title": "Préparation production et déploiement (sécurité, robustesse, vérification complète)",
+      "type": "deliver",
+      "for": "agent",
+      "status": "open",
+      "detail": "Rendre l'application prête pour déploiement en production selon Vision.md : CSP compatible WebSocket (ws:/wss:), React ErrorBoundary de récupération, manifest web app et métadonnées OpenGraph, docker-compose.yml prêt à l'emploi, vérification de la porte de qualité complète (tests, build, serveur, /api/health).",
+      "criteria": [
+        "A1 En-têtes de sécurité et CSP compatibles WebSocket, ErrorBoundary actif, manifest.webmanifest servi",
+        "A2 Build production, tests unitaires et vérification serveur (/api/health, compression, headers) verts",
+        "A3 Guide et configuration de déploiement (Dockerfile, docker-compose.yml, docs/PRODUCTION.md) à jour"
+      ],
+      "serves": [
+        "R5",
+        "P6"
+      ],
+      "blocked_by": [],
+      "origin": "PO",
+      "created": "2026-12-03",
+      "closed": null,
+      "claimed_by": null,
+      "risk": "high",
+      "kind": "feature"
+    },
+    {
+      "id": "T-007",
+      "title": "Arène : prolongation « But en or » ou tirs au but en cas d'égalité (ex W-053)",
+      "type": "deliver",
+      "for": "agent",
+      "status": "open",
+      "detail": "",
+      "criteria": [],
+      "serves": [
+        "R2"
+      ],
+      "blocked_by": [],
+      "origin": "roadmap",
+      "created": "2026-12-03",
+      "closed": null,
+      "claimed_by": null,
+      "risk": "normal",
+      "kind": "feature"
+    },
+    {
+      "id": "T-008",
+      "title": "Séries et tournois entre amis (ex W-048, W-047)",
+      "type": "deliver",
+      "for": "agent",
+      "status": "open",
+      "detail": "",
+      "criteria": [],
+      "serves": [
+        "R2",
+        "P4"
+      ],
+      "blocked_by": [],
+      "origin": "roadmap",
+      "created": "2026-12-03",
+      "closed": null,
+      "claimed_by": null,
+      "risk": "normal",
+      "kind": "feature"
+    },
+    {
+      "id": "T-009",
+      "title": "Carrière du Labo enrichie : réglages, statistiques individuelles et distinctions (ex W-051, W-054)",
+      "type": "deliver",
+      "for": "agent",
+      "status": "open",
+      "detail": "",
+      "criteria": [],
+      "serves": [
+        "P5"
+      ],
+      "blocked_by": [],
+      "origin": "roadmap",
+      "created": "2026-12-03",
+      "closed": null,
+      "claimed_by": null,
+      "risk": "normal",
+      "kind": "feature"
+    },
+    {
+      "id": "T-010",
+      "title": "Spectacle d'après-match : temps forts Arène et carte de résumé partageable (ex W-040, W-042)",
+      "type": "deliver",
+      "for": "agent",
+      "status": "open",
+      "detail": "",
+      "criteria": [],
+      "serves": [
+        "R3"
+      ],
+      "blocked_by": [],
+      "origin": "roadmap",
+      "created": "2026-12-03",
+      "closed": null,
+      "claimed_by": null,
+      "risk": "normal",
+      "kind": "feature"
+    },
+    {
+      "id": "T-011",
+      "title": "Jeu hors ligne installable en PWA complète (ex W-043)",
+      "type": "deliver",
+      "for": "agent",
+      "status": "open",
+      "detail": "",
+      "criteria": [],
+      "serves": [
+        "R1",
+        "R5"
+      ],
+      "blocked_by": [],
+      "origin": "roadmap",
+      "created": "2026-12-03",
+      "closed": null,
+      "claimed_by": null,
+      "risk": "normal",
+      "kind": "feature"
+    },
+    {
+      "id": "T-012",
+      "title": "Progression RPG horizontale et nouveaux scientifiques invités (ex W-063, W-046)",
+      "type": "deliver",
+      "for": "agent",
+      "status": "open",
+      "detail": "",
+      "criteria": [],
+      "serves": [
+        "R4"
+      ],
+      "blocked_by": [],
+      "origin": "roadmap",
+      "created": "2026-12-03",
+      "closed": null,
+      "claimed_by": null,
+      "risk": "normal",
+      "kind": "feature"
     }
   ],
-  "fog": [],
+  "fog": [
+    {
+      "text": "TD-005 : Évaluer Higgsfield pour les assets et commentaires du jeu (bloqué sur le compte du PO)",
+      "added": "2026-12-03"
+    }
+  ],
   "out_of_scope": []
 }

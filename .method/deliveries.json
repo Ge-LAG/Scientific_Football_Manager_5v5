@@ -1,6 +1,73 @@
 {
   "schema_version": 1,
   "pending": [],
-  "deliveries": [],
+  "deliveries": [
+    {
+      "n": 1,
+      "date": "2026-12-03",
+      "at": "2026-12-03T10:38",
+      "commit": "25c716bb6fb120a99b9a79b10dfe3fc358b7b6da",
+      "tip": "25c716bb6fb120a99b9a79b10dfe3fc358b7b6da",
+      "merge_brought": 0,
+      "action": "push-branch",
+      "ref": "update-method-9.0.1",
+      "tickets": [
+        "T-002"
+      ],
+      "titles": [
+        "Adapter la CI, les scripts et les consignes qui appellent encore les commandes de l’ancienne méthode"
+      ],
+      "risk": "normal",
+      "by": "orchestrator",
+      "model": "Claude Sonnet 5.5",
+      "builders": [
+        {
+          "by": "builder-t002",
+          "model": "antigravity"
+        }
+      ],
+      "verdicts": [
+        {
+          "kind": "review",
+          "by": "reviewer-t002",
+          "model": "antigravity",
+          "tier": null,
+          "result": "pass",
+          "report": "evidence/reports/review-T-002.md",
+          "missing_means": null,
+          "limits": null
+        },
+        {
+          "kind": "use",
+          "by": "tester-t002",
+          "model": "antigravity",
+          "tier": null,
+          "result": "pass",
+          "report": "evidence/reports/use-T-002.md",
+          "missing_means": [
+            "web-ui"
+          ],
+          "limits": null
+        }
+      ],
+      "gate": "evidence/gates/25c716bb6fb1.json",
+      "integrity": {
+        "flags": 2,
+        "explained": "Suppression des assertions portant sur l'ancien repli V8 METHOD_SAME_CONTENT / --project-ready (disparu en METHOD V9) dans tests/platform-ci.test.js et tests/platform-hardening.test.js ; remplacées par les vérifications V9 équivalentes (validate, -B, absence de __pycache__, échec franc)."
+      },
+      "covers": {},
+      "vision_sha256": "b3aa5b3b4cadf04809448251250a216d1b53273f3288e244b0700587f6eef690",
+      "unverified": "Parcours navigateur complet non rejoué sur T-002 (changement limité à la CI et aux scripts de validation méthode).",
+      "note": "CI, scripts locaux, tests plateforme et guide de production adaptés à METHOD 9.0.1 (porte verte : tous les tests, build et validate).",
+      "tokens": null,
+      "late": {
+        "review": [],
+        "use": []
+      },
+      "severe_found": 0,
+      "skills_named": [],
+      "skills_opened": []
+    }
+  ],
   "briefs": []
 }

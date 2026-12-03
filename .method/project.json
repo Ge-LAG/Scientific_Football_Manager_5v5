@@ -4,43 +4,47 @@
   "template": false,
   "name": "Pro Scientific Soccer (anciennement Lab League — Scientific Football Manager 5v5)",
   "po": "Guillaume",
-  "revision": 3,
-  "updated_at": "2026-11-27",
+  "revision": 26,
+  "updated_at": "2026-12-03",
   "autonomy": {
     "level": "branch",
-    "chosen_by": null,
-    "chosen_on": null,
+    "chosen_by": "default",
+    "chosen_on": "2026-12-03",
     "quote": null,
     "question": null
   },
   "vision": {
-    "revision": 0,
-    "foundations_sha256": null,
-    "sha256": null,
-    "accepted_by": null,
-    "accepted_on": null
+    "revision": 1,
+    "foundations_sha256": "8c1398b3ea230c592468aa037456d093cbe9d107bb292314aea5468d21860f9a",
+    "sha256": "b3aa5b3b4cadf04809448251250a216d1b53273f3288e244b0700587f6eef690",
+    "accepted_by": "Guillaume",
+    "accepted_on": "2026-12-03"
   },
   "run": {
-    "state": "idle",
-    "started_on": null,
-    "deliveries": null,
+    "state": "running",
+    "started_on": "2026-12-03",
+    "deliveries": 4,
     "until": null,
-    "delivered": 0,
+    "delivered": 1,
     "reason": null,
-    "resume_on": null
+    "resume_on": null,
+    "po_said": "1. Branch / 2. Je valide la Vision"
   },
   "resume": {
-    "state": "Projet passé de la méthode 8.0.0 à la 9.0.0 le 2026-11-27. L’ancien état est conservé sous .method/archive.",
-    "next": "Vague 3 en cours sur sprint-8 (arbitrages D-004) : lots matchs (W-053 → W-048 → W-047), carriere (W-054 → W-051 → W-040 → W-042) et rpg (W-063 → W-046), plus le lot w2fix (smokes intégrés de la vague 2 : étape Manager du smoke audio, smoke-input N1, smoke-ui U10, PUBLIC_URL du smoke de la marque). Ensuite : fusion et vérification de la vague 3, W-043 (PWA) seule, puis vague 4 ; Guillaume relit, pousse et fusionne sur main.",
-    "how": "python .method/tools/method.py next",
-    "by": "migrate",
-    "at": "2026-11-27T09:27",
+    "state": "Livraison 1 : CI, scripts locaux, tests plateforme et guide de production adaptés à METHOD 9.0.1 (porte verte : tous les tests, build et validate).",
+    "next": "Construire et livrer T-004 (Créateur de personnage personnalisé), T-005 (Gameplay/Graphismes/Dribbles/Tutoriel Arène) et T-006 (Préparation production).",
+    "how": "cd \"/home/antigravity/Ge-LAG/Scientific_Football_Manager_5v5\" ; python .method/tools/method.py next",
+    "by": "orchestrator",
+    "at": "2026-12-03T10:38",
     "blocker": null
   },
   "checkpoint": {
     "journal": null,
     "project": null
   },
-  "required_means": [],
+  "required_means": [
+    "web-ui",
+    "api"
+  ],
   "deployments": {}
 }
