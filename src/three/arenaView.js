@@ -25,7 +25,9 @@ import { createTurfMarks } from "./visual/turf.js";
 import { createTeamPatternMarkers } from "./visual/teamPatterns.js";
 import { goalReplay, createFeedbackGate, createTouchTracker } from "./render/matchMoments.js";
 import { getPlayer, getPowerUp, defaultLoadout, withStats } from "../../shared/data/content.js";
+import { buildCustomPlayer } from "../../shared/data/customChars.js";
 import { FIELD, GOAL_PAUSE, statOf, stepMovement } from "../../shared/action/sim.js";
+const slotPlayer = s => (s?.customChar ? buildCustomPlayer(s.customChar) : getPlayer(s?.charId));
 import { reducedFxOn } from "../ui/reducedFx.js";
 import { canvasFont, fontsReady } from "../ui/fonts.js";
 import { registerPadOwner } from "../ui/padNav.js";
@@ -167,7 +169,7 @@ export function createArenaView(container, options) {
     const key = s.human && s.pseudo && s.slot !== mySlot ? s.pseudo : "";
     if (key === a.tagKey) return;
     dropTag(a);
-    if (key) { a.tag = tagSprite("👤 " + key, teams[s.team].color); a.tag.position.y = (getPlayer(s.charId)?.taille || 1.8) + 0.78; a.group.add(a.tag); a.tagKey = key; }
+    if (key) { a.tag = tagSprite("👤 " + key, teams[s.team].color); a.tag.position.y = (slotPlayer(s)?.taille || 1.8) + 0.78; a.group.add(a.tag); a.tagKey = key; }
   }
 
   // avatars (reconstruits individuellement : personnage ou apparence modifiés) ; étiquettes de nom et marqueurs au sol
@@ -187,11 +189,12 @@ export function createArenaView(container, options) {
     for (const a of avatars) if (a?.setQuality?.(level)) blob = true;
     overlays.setBlob(blob);
   }
-  const lookKey = s => JSON.stringify(s.look || null);
+  const lookKey = s => JSON.stringify(s.look || s.customChar?.look || null);
   function makeAvatar(s, i) {
-    const p = getPlayer(s.charId); const team = teams[s.team];
+    const p = slotPlayer(s); const team = teams[s.team];
+    const app = s.look || s.customChar?.look || undefined;
     // matériaux et géométrie du niveau initial (programmes déjà compilés), réglages du niveau courant (B5)
-    const a = createAvatar(p, { teamColor: team.color, teamColor2: "#10131f", isKeeper: s.slot % 5 === 0, quality, appearance: s.look || undefined, ownOverlays: false });
+    const a = createAvatar(p, { teamColor: team.color, teamColor2: "#10131f", isKeeper: s.slot % 5 === 0, quality, appearance: app, ownOverlays: false });
     Object.assign(a, { slot: s.slot, charId: s.charId, team: s.team, lookKey: lookKey(s), tagKey: "", holdT: 0, ctl: null });
     a.setQuality?.(qm.level);
     overlays.setLabel(i, a.labelInfo); overlays.setMarkerColor(i, team.color);
@@ -210,7 +213,7 @@ export function createArenaView(container, options) {
         swapLog.push({ slot: i, from, to: s.charId, ms: +(performance.now() - t0).toFixed(1) }); if (swapLog.length > 12) swapLog.shift();
       }
       else if (!a) a = avatars[i] = makeAvatar(s, i);
-      else if (a.lookKey !== lookKey(s)) { a.lookKey = lookKey(s); a.lblVis = undefined; if (a.setAppearance) a.setAppearance(s.look || undefined); }
+      else if (a.lookKey !== lookKey(s)) { a.lookKey = lookKey(s); a.lblVis = undefined; if (a.setAppearance) a.setAppearance(s.look || s.customChar?.look || undefined); }
       refreshTag(a, s);
       a.setHighlight(i === mySlot);
     }
@@ -300,7 +303,7 @@ export function createArenaView(container, options) {
     const route = eventAudioRoute(ev, { replay: inReplay, late: soundLate, lag: soundLate ? renderClock() - evT : 0, hidden: pageHidden(), visibleFor: visibleFor() });
     if (route === "replay") audio.replayEvent(ev); else if (route === "live") audio.event(ev);
     const pos = posOf(ev.slot) || new THREE.Vector3(ballPos.x, 0.2, ballPos.z);
-    const color = ev.slot >= 0 ? getPlayer(slots[ev.slot]?.charId)?.color || "#fff" : "#fff";
+    const color = ev.slot >= 0 ? slotPlayer(slots[ev.slot])?.color || "#fff" : "#fff";
     const mine = ev.slot === mySlot && mySlot != null && !inReplay;
     const fx = !late, live = !inReplay;
     // vibration déjà donnée à la réception (actions du joueur local) : pas une deuxième fois au rendu
@@ -316,7 +319,7 @@ export function createArenaView(container, options) {
         stadium.goal({ team: ev.team, color: teams[ev.team].color, side: gx > 0 ? 1 : -1, reduced: reducedFx || late }); if (!reducedFx && fx) pipeline.flash?.(teams[ev.team].color, 0.2);
         // buteur affiché : contre son camp (slot −1), l'auteur suivi au fil des touches, sinon « CSC » seul
         const author = ev.slot >= 0 ? ev.slot : ownAuthor.get(ev) ?? -1;
-        lastScorer = author >= 0 ? { name: getPlayer(slots[author]?.charId)?.nom || "", team: slots[author]?.team ?? ev.team, own: !!ev.own }
+        lastScorer = author >= 0 ? { name: slotPlayer(slots[author])?.nom || "", team: slots[author]?.team ?? ev.team, own: !!ev.own }
           : ev.own ? { name: "", team: 1 - ev.team, own: true } : null;
         stadium.netImpact?.(Math.sign(gx), new THREE.Vector3(gx, ballPos.y || 1, ballPos.z));
         if (fx && mySlot != null && slots[mySlot].team === ev.team) input.rumble?.(0.8, 0.6, 450);
@@ -424,7 +427,7 @@ export function createArenaView(container, options) {
     if (!txt) return false;
     const s = slots[slot], dur = Math.max(400, Math.min(6000, Number(ms) || 1500));
     bubbles.show(slot, txt, dur, performance.now() / 1000, { color: teams[s.team]?.color || "#00F0FF" });
-    mirror.show(bubbleTexts(jumboLang).line(getPlayer(s.charId)?.nom || "", txt));
+    mirror.show(bubbleTexts(jumboLang).line(slotPlayer(s)?.nom || "", txt));
     bubbleLog.push({ slot, text: txt, ms: dur, w: Math.round(performance.now()) }); if (bubbleLog.length > 20) bubbleLog.shift();
     return true;
   }
@@ -468,7 +471,7 @@ export function createArenaView(container, options) {
   function noteSkill(ev) {
     const slot = ev.slot, L = latest?.p?.[slot], s = slots[slot]; if (!L || !s) return;
     const lo = loadoutOf(slot); const mask = L[12] || 0;
-    const fakeP = { char: withStats(getPlayer(s.charId), s.stats), stamina: L[5], team: s.team, pus: lo.map((id, k) => ({ def: getPowerUp(id), until: mask & (1 << k) ? 1e9 : 0 })) };
+    const fakeP = { char: withStats(slotPlayer(s), s.stats), stamina: L[5], team: s.team, pus: lo.map((id, k) => ({ def: getPowerUp(id), until: mask & (1 << k) ? 1e9 : 0 })) };
     const len = skillCooldown(ev.move, statOf(fakeP, "Dribble", { time: 0, auras: [], slows: [] }));
     const end = (Number.isFinite(ev.t) ? ev.t : latest.t) + len;
     skillCds.note(slot, end, len);
@@ -575,7 +578,7 @@ export function createArenaView(container, options) {
         ctl.side = SKILL_ACTIONS.has(ctl.action) ? (pb[10] || 1) : Math.sign(-Math.sin(av.group.rotation.y) * (pb[10] || 1)) || 1;
         av.holdT = ctl.action === "hold" ? av.holdT + animDt : 0;
         av.setState({ speed, action: ctl.action, u: ctl.u ?? undefined, actionT: ctl.actionT, diveDir: ctl.side, variant: ctl.variant, dribble: ctl.dribble }, animDt);
-        av.setPowerUp(!!(flags & 8), getPlayer(av.charId)?.color || "#fff");
+        av.setPowerUp(!!(flags & 8), slotPlayer(slots[av.slot])?.color || "#fff");
         if (av.setLookAt) av.setLookAt(ballPos);
       }
       // ballon chorégraphié : au pied pendant les gestes, en main du gardien, poussé à chaque touche de conduite
@@ -781,7 +784,7 @@ export function createArenaView(container, options) {
   }
 
   function predictStep(p, i, mx, mz, sprint, dt, L, aim, aimFace) {
-    const char = withStats(getPlayer(slots[i].charId), slots[i].stats); const lo = loadoutOf(i); const mask = L[12] || 0; // mêmes caractéristiques que le serveur
+    const char = withStats(slotPlayer(slots[i]), slots[i].stats); const lo = loadoutOf(i); const mask = L[12] || 0; // mêmes caractéristiques que le serveur
     // élan (dash) décidé par le serveur : on reprend sa vitesse dès qu'il apparaît
     if (L[6] & 128) { if (!p.dashSeen) { p.vx = L[2]; p.vz = L[3]; p.dashSeen = true; } } else p.dashSeen = false;
     // auras d'équipe actives (vitesse) des coéquipiers

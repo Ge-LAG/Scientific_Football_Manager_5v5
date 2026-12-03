@@ -114,7 +114,10 @@ export default function LookEditor({ id, tab: routeTab, navigate }) {
     <div className="page">
       <div className="row between end mb8">
         <div><h1 className="h1 mb4"><Icon name="shirt" />{t("look.title")}</h1><p className="muted small m0">{t("look.lead")}</p></div>
-        <Chip tone="lime" icon="eye">{t("look.visible")}</Chip>
+        <div className="row gap-1">
+          <button className="btn sm magenta" onClick={() => navigate("/create")}><Icon name="plus" />{t("creator.cta")}</button>
+          <Chip tone="lime" icon="eye">{t("look.visible")}</Chip>
+        </div>
       </div>
       <div className="look-chars" role="tablist" aria-label={t("look.chooseChar")}>
         {PLAYERS.map(x => (

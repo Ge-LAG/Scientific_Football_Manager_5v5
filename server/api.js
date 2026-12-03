@@ -2,6 +2,7 @@
 import { publicUser } from './db.js';
 import { sanitizeLooks, plain, sanitizeProfileDelta, applyProfileUpdate } from '../shared/profile.js';
 import { sanitizeLoadouts, sanitizeStatsMap } from '../shared/data/content.js';
+import { sanitizeCustomChars } from '../shared/data/customChars.js';
 import { rateLimiter } from './ratelimit.js';
 import { applyMatchResult } from '../shared/progression.js';
 import { PROTOCOL_VERSION } from '../shared/protocol.js';
@@ -152,13 +153,17 @@ function sanitizePatch(body, user) {
     if (!isObj(body.statAlloc) || jsonSize(body.statAlloc) > 8192) throw bad();
     patch.statAlloc = plain(sanitizeStatsMap(body.statAlloc));
   }
+  if (body.customChars !== undefined) {
+    if (!Array.isArray(body.customChars) || jsonSize(body.customChars) > 20480) throw bad();
+    patch.customChars = sanitizeCustomChars(body.customChars);
+  }
   if (!Object.keys(patch).length) throw bad();
   return patch;
 }
 
 function publicProfile(user) {
   const u = publicUser(user);
-  delete u.settings; delete u.loadouts; delete u.statAlloc;
+  delete u.settings; delete u.loadouts; delete u.statAlloc; delete u.customChars;
   return u;
 }
 

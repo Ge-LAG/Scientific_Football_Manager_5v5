@@ -58,6 +58,8 @@ export function SessionProvider({ children }) {
   const [loadouts, setLoadoutsState] = useState(() => ls.get("ll.loadouts", {}));
   // répartition des points de caractéristiques de chaque scientifique (budget identique pour tous)
   const [statAlloc, setStatAllocState] = useState(() => ls.get("ll.statAlloc", {}));
+  const [customChars, setCustomCharsState] = useState(() => ls.get("ll.customChars", []));
+  const customCharsRef = useRef(customChars); customCharsRef.current = customChars;
   const profileRef = useRef({ looks, loadouts, statAlloc }); // toujours à jour (modifié par les setters, hors rendu)
   const [serverUp, setServerUp] = useState(null);
   const [conn, setConn] = useState(null);
@@ -103,11 +105,14 @@ export function SessionProvider({ children }) {
   // profil du compte : le serveur fait foi s'il a des données, sinon on y envoie les préférences locales
   function adoptProfile(u, tk) {
     const hasLooks = u.looks && Object.keys(u.looks).length, hasLo = u.loadouts && Object.keys(u.loadouts).length, hasSt = u.statAlloc && Object.keys(u.statAlloc).length; // (u.stats = progression, à ne pas confondre)
+    const hasCustom = Array.isArray(u.customChars) && u.customChars.length;
     const body = {}; if (!hasLooks && Object.keys(profileRef.current.looks).length) body.looks = profileRef.current.looks; if (!hasLo && Object.keys(profileRef.current.loadouts).length) body.loadouts = profileRef.current.loadouts;
     if (!hasSt && Object.keys(profileRef.current.statAlloc || {}).length) body.statAlloc = profileRef.current.statAlloc;
+    if (!hasCustom && (customCharsRef.current || []).length) body.customChars = customCharsRef.current;
     if (hasSt) { profileRef.current = { ...profileRef.current, statAlloc: u.statAlloc }; setStatAllocState(u.statAlloc); ls.set("ll.statAlloc", u.statAlloc); }
     if (hasLooks) { profileRef.current = { ...profileRef.current, looks: u.looks }; setLooksState(u.looks); ls.set("ll.looks", u.looks); }
     if (hasLo) { profileRef.current = { ...profileRef.current, loadouts: u.loadouts }; setLoadoutsState(u.loadouts); ls.set("ll.loadouts", u.loadouts); }
+    if (hasCustom) { customCharsRef.current = u.customChars; setCustomCharsState(u.customChars); ls.set("ll.customChars", u.customChars); }
     if (Object.keys(body).length) api("/api/me", { method: "PATCH", token: tk, body }).catch(() => {});
     if (hasLooks || hasLo || hasSt) for (const f of profileFrames(profileRef.current)) connRef.current?.send(f); // connexion déjà ouverte (B1 : découpé)
   }
@@ -136,6 +141,20 @@ export function SessionProvider({ children }) {
     profileRef.current = { ...profileRef.current, loadouts: n };
     setLoadoutsState(n); ls.set("ll.loadouts", n); pushProfile("loadouts", charId);
   }, [pushProfile]);
+  const saveCustomChar = useCallback(charDef => {
+    const list = [...(customCharsRef.current || [])];
+    const idx = list.findIndex(c => c.id === charDef.id);
+    if (idx >= 0) list[idx] = charDef; else list.push(charDef);
+    customCharsRef.current = list;
+    setCustomCharsState(list); ls.set("ll.customChars", list);
+    if (token) api("/api/me", { method: "PATCH", token, body: { customChars: list } }).catch(() => {});
+  }, [token]);
+  const deleteCustomChar = useCallback(id => {
+    const list = (customCharsRef.current || []).filter(c => c.id !== id);
+    customCharsRef.current = list;
+    setCustomCharsState(list); ls.set("ll.customChars", list);
+    if (token) api("/api/me", { method: "PATCH", token, body: { customChars: list } }).catch(() => {});
+  }, [token]);
   const saveLang = useCallback(lang => { if (token) api("/api/me", { method: "PATCH", token, body: { lang } }).catch(() => {}); }, [token]);
 
   function dropConn() { connRef.current?.close(); connRef.current = null; setConn(null); }
@@ -168,8 +187,8 @@ export function SessionProvider({ children }) {
     return c;
   }, [user, guestName, club, token]);
 
-  const value = useMemo(() => ({ token, user, club, settings, guestName, serverUp, online, conn, looks, loadouts, statAlloc, setLook, setLoadout, setCharStats, login, logout, deleteAccount, changePassword, refreshUser, setClub, setSettings, setGuestName, saveLang, openConnection, closeConnection: dropConn, api: (p, o = {}) => api(p, { ...o, token }).then(d => (p.startsWith("/api/rooms") ? localizeGuests(d, guestFmt) : d)) }),
-    [token, user, club, settings, guestName, serverUp, online, conn, looks, loadouts, statAlloc, setLook, setLoadout, setCharStats, login, logout, deleteAccount, changePassword, refreshUser, setClub, setSettings, setGuestName, saveLang, openConnection]);
+  const value = useMemo(() => ({ token, user, club, settings, guestName, serverUp, online, conn, looks, loadouts, statAlloc, customChars, setLook, setLoadout, setCharStats, saveCustomChar, deleteCustomChar, login, logout, deleteAccount, changePassword, refreshUser, setClub, setSettings, setGuestName, saveLang, openConnection, closeConnection: dropConn, api: (p, o = {}) => api(p, { ...o, token }).then(d => (p.startsWith("/api/rooms") ? localizeGuests(d, guestFmt) : d)) }),
+    [token, user, club, settings, guestName, serverUp, online, conn, looks, loadouts, statAlloc, customChars, setLook, setLoadout, setCharStats, saveCustomChar, deleteCustomChar, login, logout, deleteAccount, changePassword, refreshUser, setClub, setSettings, setGuestName, saveLang, openConnection]);
   return <SessionCtx.Provider value={value}>{children}</SessionCtx.Provider>;
 }
 

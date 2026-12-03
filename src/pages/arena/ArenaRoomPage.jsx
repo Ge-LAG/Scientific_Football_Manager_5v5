@@ -6,11 +6,15 @@ import { useGame } from "../../game/GameProvider.jsx";
 import { Card, Kicker, Avatar, Spinner, Seg, useToast, Button, Chip, Icon } from "../../ui/components.jsx";
 import { ScientistCard } from "../../ui/ScientistCard.jsx";
 import { PLAYERS, getPlayer, sanitizeLoadout } from "../../../shared/data/content.js";
+import { buildCustomPlayer } from "../../../shared/data/customChars.js";
+import { useCustomPlayers } from "../../ui/profile.jsx";
 import { LoadoutPicker } from "../../ui/LoadoutPicker.jsx";
 import { BOT_LEVELS } from "../../../shared/action/bot.js";
 import { ArenaGame } from "./ArenaGame.jsx";
 import { peekPlayIntent, takePlayIntent } from "../../ui/quickPlay.js";
 import { useMedia, PHONE_QUERY } from "../../ui/useMedia.js";
+
+const slotPlayer = (s, lang) => (s?.customChar ? buildCustomPlayer(s.customChar, lang) : getPlayer(s?.charId));
 
 export default function ArenaRoomPage({ navigate }) {
   const { t } = useI18n(); const game = useGame(); const room = game.room;
@@ -26,6 +30,7 @@ export default function ArenaRoomPage({ navigate }) {
 
 function ArenaLobby({ room, onLeave, navigate }) {
   const { t, lang } = useI18n(); const game = useGame(); const toast = useToast(); const { club, loadouts, setLoadout } = useSession();
+  const customPlayers = useCustomPlayers();
   const mySlot = room.you.slot; const me = mySlot != null ? room.slots[mySlot] : null;
   const sentTeams = useRef(null);
   useEffect(() => {
@@ -64,7 +69,7 @@ function ArenaLobby({ room, onLeave, navigate }) {
   const teamCards = [0, 1].map(team => (
     <Card key={team} className="team-card" style={{ "--cc": room.teams[team].color }}>
       <Kicker color={room.teams[team].color}>{room.teams[team].name}</Kicker>
-      {room.slots.filter(s => s.team === team).map(s => { const p = getPlayer(s.charId); const mine = s.slot === mySlot; return (
+      {room.slots.filter(s => s.team === team).map(s => { const p = slotPlayer(s, lang); const mine = s.slot === mySlot; return (
         <button key={s.slot} className={"card tight row nowrap mb8 slot-btn" + (mine ? " mine" : "") + (s.human && !mine ? " busy" : "")} onClick={() => !s.human && game.send({ t: "a.slot", slot: s.slot })}>
           {p && <Avatar player={p} size={38} ring={s.slot % 5 === 0 ? "#FFD700" : undefined} />}
           <div className="grow"><div className="fw-800">{p?.nom || "?"} <span className="tiny muted">{posName(s.slot)}</span></div><div className={"tiny " + (s.human ? "t-lime" : "t-muted")}>{s.human ? `👤 ${s.pseudo}${mine ? ` (${t("mr.you")})` : ""}` : `🤖 ${t("ah.botSlot")}`}</div></div>
@@ -90,24 +95,33 @@ function ArenaLobby({ room, onLeave, navigate }) {
       </Card>
     </div>
   );
+  const mySelected = me ? slotPlayer(me, lang) : null;
   const charCard = me && (
     <Card className={"char-card " + (phone ? "mb16" : "mt16")}>
-      <Kicker icon="users">{t("ah.chooseChar")}</Kicker>
+      <div className="row between mb8" style={{ flexWrap: "wrap", gap: 8 }}>
+        <Kicker icon="users" style={{ margin: 0 }}>{t("ah.chooseChar")}</Kicker>
+        {navigate && <button type="button" className="btn small ghost" onClick={() => navigate("/create")}>✨ {t("creator.cta")}</button>}
+      </div>
       <div className="char-layout">
         <div className="card-grid sm char-grid" role="group" aria-label={t("ah.chooseChar")}>
+          {customPlayers.map(p => { const taken = takenByHuman.has(p.id); const sel = me.charId === p.id; return (
+            <ScientistCard key={p.id} player={p} size="S" fluid taken={taken} selected={sel} pressed={sel} badge={"✨"} loadout={p.customDef.powerUps}
+              onClick={() => game.send({ t: "a.char", charId: p.id, customChar: p.customDef })} hitProps={{ className: "char-pick" }} />); })}
           {PLAYERS.map(p => { const taken = takenByHuman.has(p.id); const sel = me.charId === p.id; return (
             <ScientistCard key={p.id} id={p.id} size="S" fluid taken={taken} selected={sel} pressed={sel} loadout={loadouts[p.id]}
               onClick={() => game.send({ t: "a.char", charId: p.id, loadout: loadouts[p.id] })} hitProps={{ className: "char-pick" }} />); })}
         </div>
-        {me.charId && getPlayer(me.charId) && (() => { const p = getPlayer(me.charId); return (
+        {mySelected && (() => { const p = mySelected; return (
           <div className="char-detail" style={{ "--pc": p.color }}>
-            <ScientistCard id={p.id} size="M" mine loadout={me.loadout} />
-            {navigate && <button className="btn small ghost" onClick={() => navigate("/look/" + p.id)}><Icon name="palette" />{t("look.customize")}</button>}
-            <div className="w-full">
-              <Kicker tone="magenta" icon="bolt">{t("ah.loadout")}</Kicker>
-              <p className="tiny muted mb8">{t("ah.loadoutHelp")}</p>
-              <LoadoutPicker charId={p.id} value={me.loadout} mode="arena" onChange={ids => { const v = sanitizeLoadout(p.id, ids); setLoadout(p.id, v); game.send({ t: "a.loadout", ids: v }); }} />
-            </div>
+            <ScientistCard player={p} size="M" mine loadout={me.loadout} />
+            {navigate && <button className="btn small ghost" onClick={() => navigate(p.isCustom ? "/create/" + p.id : "/look/" + p.id)}><Icon name="palette" />{t("look.customize")}</button>}
+            {!p.isCustom && (
+              <div className="w-full">
+                <Kicker tone="magenta" icon="bolt">{t("ah.loadout")}</Kicker>
+                <p className="tiny muted mb8">{t("ah.loadoutHelp")}</p>
+                <LoadoutPicker charId={p.id} value={me.loadout} mode="arena" onChange={ids => { const v = sanitizeLoadout(p.id, ids); setLoadout(p.id, v); game.send({ t: "a.loadout", ids: v }); }} />
+              </div>
+            )}
           </div>); })()}
       </div>
     </Card>

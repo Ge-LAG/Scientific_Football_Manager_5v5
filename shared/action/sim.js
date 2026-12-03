@@ -8,6 +8,7 @@
 // ═══════════════════════════════════════════════════════════════
 import { makeRng } from "../rng.js";
 import { getPlayer, getPowerUp, sanitizeLoadout, withStats, narrKey, FORMATIONS, STRATEGY_BY_ID, TEAM_TALK_BY_ID, ALL_ATTRS } from "../data/content.js";
+import { buildCustomPlayer } from "../data/customChars.js";
 import { shapeOf, rolesOf, kickoffIndex, tacticFor, FATIGUE, DEFAULT_FORMATION, ARENA_AURA_MALUS } from "./tactics.js";
 import { shotXg, shotGeometry, pressureOf, blockersBetween } from "./xg.js";
 
@@ -241,11 +242,12 @@ export class ArenaSim {
   }
 
   makePlayer(slot, s) {
-    const base = getPlayer(s.charId);
+    const base = s.customChar ? buildCustomPlayer(s.customChar) : getPlayer(s.charId);
     if (!base) throw new Error("Personnage inconnu : " + s.charId);
-    const char = withStats(base, s.stats); // répartition du joueur (sinon profil par défaut)
+    const char = s.customChar ? base : withStats(base, s.stats); // répartition du joueur (sinon profil par défaut)
     const team = slot < 5 ? 0 : 1; const cfg = this.teamCfg[team];
     const facing = team === 0 ? 0 : Math.PI;
+    const puIds = s.customChar ? (char.powerUps || []).map(u => u.id) : sanitizeLoadout(char.id, s.loadout);
     return {
       slot, team, role: cfg.roles[slot % 5] || ROLES[slot % 5], duty: cfg.shape.duties[slot % 5], char, name: s.name || char.nom, human: !!s.human,
       x: 0, z: 0, vx: 0, vz: 0, facing, stamina: 100, energy: 100, sprinting: false,
@@ -254,13 +256,13 @@ export class ArenaSim {
       dodgeUntil: 0, dodge: 0, feintedUntil: 0, spinUntil: 0, pressCd: 0, pressedUntil: 0, pressing: false,
       refHeading: facing, refStick: null, refAt: -9, // cap de référence des gestes (B1)
       // sélection de 2 power-ups (chacun avec sa durée et sa recharge)
-      pus: sanitizeLoadout(char.id, s.loadout).map(id => ({ def: getPowerUp(id), until: 0, cd: 0 })),
+      pus: puIds.map(id => ({ def: getPowerUp(id), until: 0, cd: 0 })).filter(u => u.def),
     };
   }
 
   setSlot(slot, s) { // un humain remplace un bot (ou l'inverse) en conservant la position
     const old = this.players[slot];
-    const np = this.makePlayer(slot, { loadout: old.pus.map(u => u.def.id), stats: old.char.custom ? old.char.attributs : undefined, ...s });
+    const np = this.makePlayer(slot, { customChar: old.char.customDef || undefined, loadout: old.pus.map(u => u.def.id), stats: old.char.custom ? old.char.attributs : undefined, ...s });
     for (const k of ["x", "z", "vx", "vz", "facing", "stamina", "energy"]) np[k] = old[k];
     if (old.char.id === np.char.id) for (const u of np.pus) { const o = old.pus.find(x => x.def.id === u.def.id); if (o) { u.until = o.until; u.cd = o.cd; } }
     this.players[slot] = np; this.inputs[slot] = emptyInput();

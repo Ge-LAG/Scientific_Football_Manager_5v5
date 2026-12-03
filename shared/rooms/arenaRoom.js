@@ -5,6 +5,7 @@ import { ArenaSim, TICK_HZ, ROLES, bestSwitchTarget } from "../action/sim.js";
 import { ArenaBrain, BOT_LEVELS } from "../action/bot.js";
 import { drillKind, drillAllowed, setupSituation, drillInputs, SITUATIONS } from "../action/drills.js";
 import { PLAYERS, getPlayer, sanitizeLoadout, defaultLoadout, sanitizeStats } from "../data/content.js";
+import { buildCustomPlayer, sanitizeCustomChar } from "../data/customChars.js";
 import { sanitizeAppearance } from "../data/appearance.js";
 import { ROLE_SCORE } from "../manager/ai.js";
 import { makeRng, randomSeed } from "../rng.js";
@@ -96,6 +97,15 @@ export class ArenaRoom extends BaseRoom {
   // apparence et power-ups choisis par le joueur pour SON scientifique (visibles par tous)
   applyProfile(s, client) {
     if (!s.charId) return;
+    if (s.customChar && s.customChar.id === s.charId) {
+      s.look = s.customChar.look || null;
+      if (this.phase === "lobby" || !this.sim) {
+        s.stats = s.customChar.stats || null;
+        s.loadout = s.customChar.powerUps || null;
+      }
+      return;
+    }
+    s.customChar = null;
     const look = client.looks?.[s.charId]; s.look = look ? sanitizeAppearance(look, s.charId) : null;
     if (this.phase === "lobby" || !this.sim) s.stats = client.statAlloc?.[s.charId] ? sanitizeStats(s.charId, client.statAlloc[s.charId]) : null;
     if (this.phase === "lobby" || !this.sim) s.loadout = sanitizeLoadout(s.charId, client.loadouts?.[s.charId]);
@@ -149,7 +159,7 @@ export class ArenaRoom extends BaseRoom {
     this.removeMember(clientId);
     if (s) {
       s.memberId = null;
-      if (this.phase === "lobby") Object.assign(s, { identity: null, pseudo: null, userId: null, charId: null, loadout: null, look: null, stats: null });
+      if (this.phase === "lobby") Object.assign(s, { identity: null, pseudo: null, userId: null, charId: null, customChar: null, loadout: null, look: null, stats: null });
       else { s.left = true; if (this.sim) { this.sim.setControl(s.slot, false); this.brain?.forget(s.slot); } }
       delete this.inputs[s.slot];
     }
@@ -171,12 +181,17 @@ export class ArenaRoom extends BaseRoom {
     switch (msg.t) {
       case "a.in": if (s && this.phase === "playing") this.onInput(s.slot, msg); break;
       case "a.slot": if (this.phase === "lobby") this.moveTo(clientId, msg.slot); break;
-      case "a.char": if (s && this.phase === "lobby" && getPlayer(msg.charId) && !this.slots.some(o => o !== s && o.memberId && o.charId === msg.charId)) {
-        s.charId = msg.charId;
-        for (const o of this.slots) if (o !== s && o.charId === msg.charId) o.charId = this.suggestChar(o.slot); // un bot cède son personnage
-        this.applyProfile(s, m.client);
-        if (Array.isArray(msg.loadout)) s.loadout = sanitizeLoadout(s.charId, msg.loadout);
-        this.broadcastState();
+      case "a.char": if (s && this.phase === "lobby") {
+        const customDef = msg.customChar ? sanitizeCustomChar(msg.customChar) : null;
+        const targetId = customDef ? customDef.id : msg.charId;
+        if ((customDef || getPlayer(msg.charId)) && !this.slots.some(o => o !== s && o.memberId && o.charId === targetId)) {
+          s.charId = targetId;
+          s.customChar = customDef || null;
+          for (const o of this.slots) if (o !== s && o.charId === targetId) { o.charId = this.suggestChar(o.slot); o.customChar = null; } // un bot cède son personnage
+          this.applyProfile(s, m.client);
+          if (!customDef && Array.isArray(msg.loadout)) s.loadout = sanitizeLoadout(s.charId, msg.loadout);
+          this.broadcastState();
+        }
       } break;
       case "a.loadout": if (s && this.phase === "lobby" && s.charId) { s.loadout = sanitizeLoadout(s.charId, msg.ids); this.broadcastState(); } break;
       case "a.switch": if (s && this.phase === "playing") this.switchTo(clientId, msg.to); break;
@@ -263,10 +278,10 @@ export class ArenaRoom extends BaseRoom {
     const m = this.members.get(clientId); const target = this.slots[slot];
     if (!target || target.memberId) return;
     const cur = typeof m.seat === "number" ? this.slots[m.seat] : null;
-    const keepChar = cur?.charId, keepLoadout = cur?.loadout;
-    if (cur) Object.assign(cur, { memberId: null, identity: null, pseudo: null, userId: null, charId: null, loadout: null, look: null, stats: null });
+    const keepChar = cur?.charId, keepCustom = cur?.customChar, keepLoadout = cur?.loadout;
+    if (cur) Object.assign(cur, { memberId: null, identity: null, pseudo: null, userId: null, charId: null, customChar: null, loadout: null, look: null, stats: null });
     this.occupy(target, m.client, BaseRoom.identity(m.client));
-    if (keepChar && !this.slots.some(o => o !== target && o.charId === keepChar)) { target.charId = keepChar; this.applyProfile(target, m.client); if (keepLoadout) target.loadout = keepLoadout; }
+    if (keepChar && !this.slots.some(o => o !== target && o.charId === keepChar)) { target.charId = keepChar; target.customChar = keepCustom || null; this.applyProfile(target, m.client); if (keepLoadout) target.loadout = keepLoadout; }
     this.broadcastState();
   }
 
@@ -292,12 +307,16 @@ export class ArenaRoom extends BaseRoom {
     for (const s of this.slots) {
       if (!s.charId) s.charId = this.suggestChar(s.slot);
       // les bots emportent leur power-up d'origine + un autre au hasard
-      if (!s.memberId || !s.loadout) { const own = getPlayer(s.charId).powerUps; s.loadout = s.memberId ? defaultLoadout(s.charId) : [own[0].id, own[1 + Math.floor(this.rng() * (own.length - 1))]?.id || own[0].id]; }
+      if (!s.memberId || !s.loadout) {
+        const pl = s.customChar ? buildCustomPlayer(s.customChar) : getPlayer(s.charId);
+        const own = pl.powerUps;
+        s.loadout = s.memberId ? (s.customChar ? s.customChar.powerUps : defaultLoadout(s.charId)) : [own[0].id, own[1 + Math.floor(this.rng() * (own.length - 1))]?.id || own[0].id];
+      }
       s.pick = s.memberId ? s.charId : null;
       if (!s.memberId) s.stats = null; // les bots jouent le profil par défaut
     }
     this.phase = "playing";
-    this.sim = new ArenaSim({ seed: randomSeed(), halfSeconds: this.opts.halfSeconds, slots: this.slots.map(s => ({ charId: s.charId, name: s.pseudo || undefined, human: !!s.memberId, loadout: s.loadout, stats: s.stats || undefined })) });
+    this.sim = new ArenaSim({ seed: randomSeed(), halfSeconds: this.opts.halfSeconds, slots: this.slots.map(s => ({ charId: s.charId, customChar: s.customChar || undefined, name: s.pseudo || undefined, human: !!s.memberId, loadout: s.loadout, stats: s.stats || undefined })) });
     this.acc = Object.create(null); this.touchBy = new Array(10).fill(null); this.lastSeen = -1;
     for (const s of this.slots) if (s.memberId && s.identity) this.noteDomain(s.identity, s.charId);
     this.brain = new ArenaBrain(this.sim, this.opts.botLevel);
@@ -380,7 +399,7 @@ export class ArenaRoom extends BaseRoom {
     this.after(10 * 60 * 1000, () => this.lobby?.closeRoom(this));
   }
 
-  slotInfo() { return this.slots.map(s => ({ slot: s.slot, team: s.team, charId: s.charId, pseudo: s.pseudo, human: !!s.memberId, left: s.left, loadout: s.loadout, look: s.look, stats: s.stats })); }
+  slotInfo() { return this.slots.map(s => ({ slot: s.slot, team: s.team, charId: s.charId, customChar: s.customChar || null, pseudo: s.pseudo, human: !!s.memberId, left: s.left, loadout: s.loadout, look: s.look, stats: s.stats })); }
 
   stateFor(clientId) {
     const m = this.members.get(clientId);

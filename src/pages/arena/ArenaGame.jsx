@@ -6,6 +6,7 @@ import { useGame } from "../../game/GameProvider.jsx";
 import { Card, Kicker, Avatar, fmtSec, Seg, useToast } from "../../ui/components.jsx";
 import { createArenaView } from "../../three/arenaView.js";
 import { getPlayer, getPowerUp, narrText, puText, withStats } from "../../../shared/data/content.js";
+import { buildCustomPlayer } from "../../../shared/data/customChars.js";
 import { CamBar } from "../../ui/CamBar.jsx";
 import { useBindings } from "../../ui/bindings.js";
 import { ACHIEVEMENTS } from "../../../shared/progression.js";
@@ -109,9 +110,10 @@ export function ArenaGame({ room, init, end, onLeave }) {
   // retirer les entrées du fil au bout de 6 s
   useEffect(() => { const h = setInterval(() => setFeed(f => f.filter(x => Date.now() - (x.shownAt ||= Date.now()) < 6000)), 1000); return () => clearInterval(h); }, []);
 
-  const nameOf = s => (slots[s]?.human ? slots[s].pseudo : getPlayer(slots[s]?.charId)?.nom) || "?";
+  const slotPlayer = s => (s?.customChar ? buildCustomPlayer(s.customChar, lang) : getPlayer(s?.charId));
+  const nameOf = s => (slots[s]?.human ? slots[s].pseudo : slotPlayer(slots[s])?.nom) || "?";
   const evText = ev => {
-    const p = ev.slot >= 0 ? getPlayer(slots[ev.slot]?.charId) : null;
+    const p = ev.slot >= 0 ? slotPlayer(slots[ev.slot]) : null;
     const skill = ev.type === "SKILL" && ev.move ? t("skill." + ev.move) + (ev.ok === false ? " ✗" : "") + " — " : "";
     if (ev.n) return skill + narrText(ev.n, { joueur: p?.nom || "", pu: ev.pu ? puText(getPowerUp(ev.pu) || p.powerUp, lang).nom : "" }, lang);
     if (ev.type === "SKILL") return t("skill." + (ev.move || "cut")) + (ev.ok === false ? " ✗" : "");
@@ -123,7 +125,7 @@ export function ArenaGame({ room, init, end, onLeave }) {
     if (ev.type === "POST") return t("ev.post", { name: p?.nom || "" });
     return t("ev." + ({ HALFTIME: "halftime", SECOND_HALF: "secondHalf", END: "end" }[ev.type] || "end"));
   };
-  const myChar = mySlot != null ? getPlayer(slots[mySlot].charId) : null;
+  const myChar = mySlot != null ? slotPlayer(slots[mySlot]) : null;
   const me = hud?.me; const menu = hud?.menu; const ended = room.phase === "ended";
   // audio : la page tient la foule dès son montage ; à la fin, applaudissements, murmure puis silence (B5) — même
   // montée directement sur l'écran de fin (rechargement, spectateur tardif) ; menu ouvert : son étouffé
@@ -170,7 +172,7 @@ export function ArenaGame({ room, init, end, onLeave }) {
         )}
         {me && canSwitch && !ended && (
           <div className="hud-team" role="group" aria-label={t("arena.switchTitle")}>
-            {mates.map(s => { const p = getPlayer(s.charId); const cur = s.slot === mySlot; const st = hud?.players?.[s.slot];
+            {mates.map(s => { const p = slotPlayer(s); const cur = s.slot === mySlot; const st = hud?.players?.[s.slot];
               return (
                 <button key={s.slot} type="button" className={"hud-mate" + (cur ? " cur" : "") + (s.human && !cur ? " human" : "")} disabled={s.human || s.left} title={s.human && !cur ? `👤 ${s.pseudo}` : s.left ? t("arena.reserved") : cur ? t("arena.youControl") : t("arena.switchTo", { name: p.nom })} onClick={() => viewRef.current?.switchTo(s.slot)} style={{ "--pc": p.color }}>
                   <Avatar player={p} size={30} showNum={false} ring={cur ? "#fff" : undefined} />
@@ -309,10 +311,11 @@ const END_COLS = [["goals", "ball"], ["assists", "pass"], ["shots", "target"], [
 
 function Scoreboard({ slots, hud, teams, keyBoard }) {
   const { t } = useI18n();
+  const slotPlayer = s => (s?.customChar ? buildCustomPlayer(s.customChar) : getPlayer(s?.charId));
   return (
     <div className="hud-center" style={{ pointerEvents: "none" }}>
       <Card elevated style={{ width: "min(700px, 94vw)" }}>
-        <div className="grid g2">{[0, 1].map(team => <div key={team}><Kicker color={teams[team].color}>{teams[team].name}</Kicker>{slots.filter(s => s.team === team).map(s => { const p = getPlayer(s.charId); return <div key={s.slot} className="row nowrap small mb8"><Avatar player={p} size={24} showNum={false} /><span className="grow">{p.nom}</span><span className="tiny muted row nowrap gap-1">{s.human ? <><Icon name="user" />{s.pseudo}</> : <Icon name="bot" label={t("ah.botSlot")} />}</span><span className="num tiny">{hud.players[s.slot]?.stamina}%</span></div>; })}</div>)}</div>
+        <div className="grid g2">{[0, 1].map(team => <div key={team}><Kicker color={teams[team].color}>{teams[team].name}</Kicker>{slots.filter(s => s.team === team).map(s => { const p = slotPlayer(s); return <div key={s.slot} className="row nowrap small mb8"><Avatar player={p} size={24} showNum={false} /><span className="grow">{p.nom}</span><span className="tiny muted row nowrap gap-1">{s.human ? <><Icon name="user" />{s.pseudo}</> : <Icon name="bot" label={t("ah.botSlot")} />}</span><span className="num tiny">{hud.players[s.slot]?.stamina}%</span></div>; })}</div>)}</div>
         <p className="tiny muted center">{t("arena.boardHint", { key: keyBoard })}</p>
       </Card>
     </div>
@@ -321,6 +324,7 @@ function Scoreboard({ slots, hud, teams, keyBoard }) {
 
 function EndScreen({ end, slots, mySlot, training, roomCode, onLeave, again, rematch, onRematch, onJoinRematch }) {
   const { t, lang } = useI18n(); const { settings } = useSession();
+  const slotPlayer = s => (s?.customChar ? buildCustomPlayer(s.customChar, lang) : getPlayer(s?.charId));
   const teams = adaptTeams(end.teams, colorBlindOn(settings)); // mêmes couleurs que pendant le match (option daltonisme)
   // défis du jour : enregistrer mes stats personnelles de fin de match et afficher le bilan (W-049 A2) — spectateur ou
   // entraînement : rien à mesurer, pas de bilan
@@ -329,7 +333,7 @@ function EndScreen({ end, slots, mySlot, training, roomCode, onLeave, again, rem
     if (mySlot == null || training) return;
     const s = end.slots?.[mySlot], st = end.personal?.[mySlot] || end.stats?.[mySlot];
     if (!s || !st) return;
-    const dom = getPlayer(s.charId)?.domaine;
+    const dom = slotPlayer(s)?.domaine;
     setRecap(recordMatchResult({
       id: roomCode ? `a:${roomCode}:${mySlot}` : undefined,
       mode: "arena", win: end.score[s.team] > end.score[1 - s.team], mvp: st.mvp ?? (end.mvp === mySlot),
@@ -352,6 +356,7 @@ function EndScreen({ end, slots, mySlot, training, roomCode, onLeave, again, rem
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const order = slots.map((s, i) => ({ ...s, rating: end.ratings[i], st: end.stats[i] })).sort((a, b) => b.rating - a.rating);
   const mvp = end.slots[end.mvp];
+  const mvpPlayer = mvp ? slotPlayer(mvp) : null;
   // pas de « Rejouer » involontaire : A (passe), Espace (sprint / tir) ou un clic martelés au coup de sifflet final ne
   // valident rien ; les boutons s'activent après END_GRACE_MS, puis « Rejouer » (ou le vote de revanche) prend le focus.
   // Une touche encore tenue depuis la fin du match est ignorée jusqu'à son relâchement (input.js, uiHeld).
@@ -369,14 +374,14 @@ function EndScreen({ end, slots, mySlot, training, roomCode, onLeave, again, rem
       <div className={"end-body" + (mvp || recap ? "" : " solo")}>
         {(mvp || recap) && (
           <div className="end-side">
-            {mvp && getPlayer(mvp.charId) && <div className="mvp-col"><div className="mini-head t-gold"><Icon name="trophy" />{t("report.mvp")}{mvp.pseudo ? ` · ${mvp.pseudo}` : ""}</div><ScientistCard player={withStats(getPlayer(mvp.charId), mvp.stats)} look={mvp.look || null} loadout={mvp.loadout} size="S" foil="gold" className="mvp-card" /></div>}
+            {mvp && mvpPlayer && <div className="mvp-col"><div className="mini-head t-gold"><Icon name="trophy" />{t("report.mvp")}{mvp.pseudo ? ` · ${mvp.pseudo}` : ""}</div><ScientistCard player={withStats(mvpPlayer, mvp.stats)} look={mvp.look || mvp.customChar?.look || null} loadout={mvp.loadout} size="S" foil="gold" className="mvp-card" /></div>}
             {recap && <ChallengeRecap recap={recap} />}
           </div>
         )}
         <div className="table-wrap">
           <table className="table end-table">
             <thead><tr><th>{t("arena.player")}</th>{END_COLS.map(([k, icon]) => <th key={k} className="num-col" title={t("arena.col." + k)}><Icon name={icon} label={t("arena.col." + k)} /></th>)}<th>{t("arena.rating")}</th></tr></thead>
-            <tbody>{order.map(s => { const p = getPlayer(s.charId); return <tr key={s.slot} className={s.slot === mySlot ? "me" : ""}><td><span className="dot mr6" style={{ background: teams[s.team].color }} />{p.nom} <span className="tiny muted">{s.human ? s.pseudo : <Icon name="bot" label={t("ah.botSlot")} />}</span></td><td className="num">{s.st.goals}</td><td className="num">{s.st.assists}</td><td className="num">{s.st.onTarget}/{s.st.shots}</td><td className="num">{s.st.saves}</td><td className="num">{s.st.tackles}</td><td className={"num " + (s.rating >= 7.5 ? "t-lime" : "t-cyan")}>{s.rating.toFixed(1)}</td></tr>; })}</tbody>
+            <tbody>{order.map(s => { const p = slotPlayer(s); return <tr key={s.slot} className={s.slot === mySlot ? "me" : ""}><td><span className="dot mr6" style={{ background: teams[s.team].color }} />{p.nom} <span className="tiny muted">{s.human ? s.pseudo : <Icon name="bot" label={t("ah.botSlot")} />}</span></td><td className="num">{s.st.goals}</td><td className="num">{s.st.assists}</td><td className="num">{s.st.onTarget}/{s.st.shots}</td><td className="num">{s.st.saves}</td><td className="num">{s.st.tackles}</td><td className={"num " + (s.rating >= 7.5 ? "t-lime" : "t-cyan")}>{s.rating.toFixed(1)}</td></tr>; })}</tbody>
           </table>
         </div>
       </div>

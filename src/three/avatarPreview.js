@@ -5,7 +5,7 @@ import { createAvatar } from "./visual/index.js";
 import { PREVIEW_DETAIL } from "./visual/avatar/kit.js";
 import { getPlayer } from "../../shared/data/content.js";
 
-export function createAvatarPreview(container, { charId, appearance, teamColor = "#00F0FF", quality = "high", action = "idle" } = {}) {
+export function createAvatarPreview(container, { charId, player = null, appearance, teamColor = "#00F0FF", quality = "high", action = "idle" } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
@@ -29,13 +29,14 @@ export function createAvatarPreview(container, { charId, appearance, teamColor =
   const glow = new THREE.Mesh(new THREE.CircleGeometry(1.6, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(teamColor), transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending }));
   glow.rotation.x = -Math.PI / 2; glow.position.y = -0.11; scene.add(glow);
 
-  let avatar = null, cur = { charId, appearance, teamColor, action };
+  let avatar = null, cur = { charId, player, appearance, teamColor, action };
+  const resolvePlayer = () => cur.player || getPlayer(cur.charId);
   let yaw = 0.35, targetYaw = 0.35, zoom = 0, targetZoom = 0, drag = null, auto = true, t = 0, actionT = 0, celebN = 0;
   function build() {
     if (avatar) { scene.remove(avatar.group); avatar.dispose(); avatar = null; }
-    const p = getPlayer(cur.charId); if (!p) return;
+    const p = resolvePlayer(); if (!p) return;
     // vu de près : finesse complète et contour à la même finesse que le corps (pas de niveau de détail de match)
-    avatar = createAvatar(p, { teamColor: cur.teamColor, teamColor2: "#10131f", isKeeper: false, quality, appearance: cur.appearance || undefined, teamMarker: false, detail: PREVIEW_DETAIL[quality === "low" || quality === "medium" ? quality : "high"], outlineLod: false });
+    avatar = createAvatar(p, { teamColor: cur.teamColor, teamColor2: "#10131f", isKeeper: false, quality, appearance: cur.appearance || p.look || undefined, teamMarker: false, detail: PREVIEW_DETAIL[quality === "low" || quality === "medium" ? quality : "high"], outlineLod: false });
     avatar.group.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
     avatar.setLabelVisible?.(false);
     scene.add(avatar.group);
@@ -49,6 +50,7 @@ export function createAvatarPreview(container, { charId, appearance, teamColor =
   canvas.addEventListener("pointerdown", onDown); window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onUp);
   canvas.addEventListener("wheel", onWheel, { passive: false });
 
+  const LOOP_SKILLS = new Set(["roulette", "elastico", "rainbow", "fakeshot", "stepover"]);
   let raf = 0, last = performance.now(), alive = true;
   function frame(now) {
     if (!alive) return; raf = requestAnimationFrame(frame);
@@ -58,13 +60,15 @@ export function createAvatarPreview(container, { charId, appearance, teamColor =
     if (avatar) {
       avatar.group.rotation.y = yaw;
       // boucle d'animation de démonstration
-      actionT = (actionT + dt / (cur.action === "charge" ? 1.2 : 0.9)) % 1;
+      actionT = (actionT + dt / (cur.action === "charge" ? 1.2 : LOOP_SKILLS.has(cur.action) ? 1.15 : 0.9)) % 1;
       const a = cur.action;
       const st = a === "run" ? { speed: 5.5, action: "run" } : a === "sprint" ? { speed: 8, action: "sprint" } : a === "charge" ? { speed: 0, action: actionT < 0.75 ? "charge" : "kick", actionT: Math.min(1, actionT / 0.75) }
-        : a === "kick" ? { speed: 0, action: actionT < 0.5 ? "kick" : "idle" } : { speed: 0, action: a };
+        : a === "kick" ? { speed: 0, action: actionT < 0.5 ? "kick" : "idle" }
+        : LOOP_SKILLS.has(a) ? { speed: 2.5, action: actionT < 0.72 ? a : "idle", actionT: Math.min(1, actionT / 0.72) }
+        : { speed: 0, action: a };
       avatar.setState({ actionT: 0.5, diveDir: 1, variant: celebN, ...st }, dt); // célébration : variante explicite (B3)
     }
-    const h = getPlayer(cur.charId)?.taille || 1.8;
+    const h = resolvePlayer()?.taille || 1.8;
     const lookY = h * (0.55 + zoom * 0.36), dist = 4.2 - zoom * 2.2;
     camera.position.set(0, lookY + 0.25 - zoom * 0.1, dist); camera.lookAt(0, lookY, 0);
     ring.material.opacity = 0.7 + Math.sin(t * 2.4) * 0.2;
@@ -76,7 +80,8 @@ export function createAvatarPreview(container, { charId, appearance, teamColor =
 
   return {
     setAppearance(a) { cur.appearance = a; if (avatar?.setAppearance) avatar.setAppearance(a || undefined); else build(); },
-    setChar(id, a) { cur.charId = id; cur.appearance = a; build(); },
+    setChar(id, a) { cur.charId = id; cur.player = null; cur.appearance = a; build(); },
+    setPlayer(p, a) { cur.player = p; cur.charId = p?.id || cur.charId; cur.appearance = a || p?.look; build(); },
     setTeamColor(c) { cur.teamColor = c; ringMat.color.set(c); glow.material.color.set(c); if (avatar?.setTeamColors) avatar.setTeamColors(c, "#10131f"); else build(); },
     setAction(a) { if (a === "celebrate" && cur.action !== a) celebN++; cur.action = a; actionT = 0; }, // chaque clic sur « célébrer » : la célébration suivante
     setZoom(z) { targetZoom = z; },

@@ -34,6 +34,7 @@ import { versionLabel } from "./net/version.js";
 // Three.js chargé à la demande ; si les fichiers ont changé (nouvelle version déployée), on recharge la page une fois.
 const ArenaRoomPage = lazy(() => import("./pages/arena/ArenaRoomPage.jsx").catch(reloadOnChunkError));
 const LookEditor = lazy(() => import("./pages/LookEditor.jsx").catch(reloadOnChunkError));
+const CharacterCreator = lazy(() => import("./pages/CharacterCreator.jsx").catch(reloadOnChunkError));
 const Bench = lazy(() => import("./pages/Bench.jsx").catch(reloadOnChunkError));
 const LegalPage = lazy(() => import("./pages/legal/LegalPage.jsx").catch(reloadOnChunkError)); // W-064 A5
 
@@ -77,6 +78,7 @@ function Shell({ path, navigate }) {
     case "help": page = <Help navigate={navigate} />; break;
     case "settings": page = <Settings navigate={navigate} />; break;
     case "look": page = <Suspense fallback={<Spinner label={t("common.loading")} />}><LookEditor id={seg[1]} tab={seg[2]} navigate={navigate} /></Suspense>; break;
+    case "create": page = <Suspense fallback={<Spinner label={t("common.loading")} />}><CharacterCreator id={seg[1]} navigate={navigate} /></Suspense>; break;
     case "bench": page = <Suspense fallback={<Spinner label={t("common.loading")} />}><Bench navigate={navigate} /></Suspense>; break;
     case "legal": page = <Suspense fallback={<Spinner label={t("common.loading")} />}><LegalPage doc={seg[1]} /></Suspense>; break;
     case "manager": page = seg[1] === "play" ? <ManagerRoomPage navigate={navigate} /> : seg[1] === "season" ? <SeasonPage navigate={navigate} /> : <ManagerHub navigate={navigate} />; break;

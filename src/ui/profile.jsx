@@ -1,16 +1,29 @@
 // Profil d'un scientifique tel que le joueur l'a configuré : archétype, poste idéal, forces / faiblesses, bio adaptée.
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useI18n } from "../i18n/index.jsx";
 import { useSession } from "../store/session.jsx";
 import { getPlayer, withStats } from "../../shared/data/content.js";
+import { buildCustomPlayer } from "../../shared/data/customChars.js";
 import { archetypeOf, roleFit } from "../../shared/data/profileText.js";
 import { Icon } from "./icons.jsx";
 import { archetypeIcon } from "./cardModel.js";
 
-// Renvoie une fonction id → scientifique avec MA répartition de points (profil par défaut sinon).
+// Renvoie la liste des scientifiques personnalisés construits.
+export function useCustomPlayers() {
+  const { customChars } = useSession();
+  const { lang } = useI18n();
+  return useMemo(() => (customChars || []).map(c => buildCustomPlayer(c, lang)).filter(Boolean), [customChars, lang]);
+}
+
+// Renvoie une fonction id → scientifique avec MA répartition de points (ou scientifique personnalisé).
 export function useMyPlayer() {
   const { statAlloc } = useSession();
-  return useCallback(id => withStats(getPlayer(id), statAlloc?.[id]), [statAlloc]);
+  const customPlayers = useCustomPlayers();
+  return useCallback(id => {
+    const std = getPlayer(id);
+    if (std) return withStats(std, statAlloc?.[id]);
+    return customPlayers.find(c => c.id === id) || null;
+  }, [statAlloc, customPlayers]);
 }
 
 export function ArchetypeBadge({ player, small }) {
